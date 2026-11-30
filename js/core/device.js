@@ -22,8 +22,8 @@
   get landscape(){return w.innerWidth>=w.innerHeight},
   get label(){return type==='phone'?(iOS?'iPhone':os+' phone'):type==='tablet'?(iOS?'iPad':os+' tablet'):(os==='macOS'?'Mac':os==='Windows'?'Windows PC':os==='Linux'?'Linux PC':os==='ChromeOS'?'Chromebook':'PC')},
   help:function(){return D.touchUI
-   ?'Left thumb: move (push to the edge to run)  ·  Right thumb: look, pinch to zoom  ·  Buttons: jump, enter/exit vehicle, crouch, horn, map, radio'
-   :'W A S D move  ·  Mouse look  ·  Space jump  ·  Shift run  ·  C crouch  ·  F enter/exit vehicle  ·  H horn  ·  M map  ·  R radio  ·  N time of day'},
+   ?'Left thumb: move (push to the edge to run)  ·  Right thumb: look, pinch to zoom  ·  Buttons: jump, enter/exit vehicle, crouch, horn, GPS pin, map, radio'
+   :'W A S D move  ·  Mouse look  ·  Space jump  ·  Shift run  ·  C crouch  ·  F enter/exit vehicle  ·  H horn  ·  M map  ·  G GPS route  ·  R radio  ·  N time of day'},
   setControls:function(mode){D.pref=(mode==='touch'||mode==='keyboard')?mode:'auto';store('mta_ctrl',D.pref);apply();return D.controls}};
  function apply(){
   var q=(w.location.search.match(/[?&]controls=(touch|keyboard)\b/)||[])[1];
