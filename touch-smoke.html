@@ -1,0 +1,10 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0}.bd{position:relative;width:100vw;height:100vh}.ov{display:none}</style></head><body>
+<div class="bd" tabindex="0"><div class="ov" style="display:none"></div></div>
+<script>
+window.DEVICE={touchUI:true,phone:false,tablet:true,landscape:true,pref:'touch',label:'Touch smoke',os:'test',browser:'test',setControls:function(){}};
+window.__keys=[];document.addEventListener('keydown',e=>window.__keys.push(e.code));
+</script>
+<script src="js/touch/touch-controls.js"></script>
+<script>
+setTimeout(()=>{const f=document.querySelector('.mtc-b.fire'),a=document.querySelector('.mtc-b.aim'),r=document.querySelector('.mtc-b.reload');if(f)f.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerId:17}));const ok=!!f&&!!a&&!!r&&document.querySelector('.mtc').classList.contains('show')&&window.__keys.includes('KeyJ');document.body.setAttribute('data-touch-smoke',ok?'PASS':'FAIL');},350);
+</script></body></html>

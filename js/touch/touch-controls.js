@@ -44,6 +44,11 @@ var css=[
 '.mtc-b.run{--w:calc(var(--u)*1.05);right:calc(var(--sr) + var(--m) + var(--u)*1.78);bottom:calc(var(--sb) + var(--m) + var(--u)*.1)}',
 '.mtc-b.crouch{--w:calc(var(--u)*.95);right:calc(var(--sr) + var(--m) + var(--u)*1.78);bottom:calc(var(--sb) + var(--m) + var(--u)*1.35)}',
 '.mtc-b.horn{--w:calc(var(--u)*.9);right:calc(var(--sr) + var(--m) + var(--u)*3.0);bottom:calc(var(--sb) + var(--m) + var(--u)*.55)}',
+'.mtc-b.fire{--w:calc(var(--u)*1.25);right:calc(var(--sr) + var(--m));bottom:calc(var(--sb) + var(--m) + var(--u)*2.92);background:rgba(105,28,34,.62);border-color:rgba(255,160,150,.75)}',
+'.mtc-b.aim{--w:calc(var(--u)*.9);right:calc(var(--sr) + var(--m) + var(--u)*1.42);bottom:calc(var(--sb) + var(--m) + var(--u)*2.92)}',
+'.mtc-b.reload{--w:calc(var(--u)*1.08);right:calc(var(--sr) + var(--m) + var(--u)*2.28);bottom:calc(var(--sb) + var(--m) + var(--u)*2.03)}',
+'html[data-controls="touch"] .mtaAmmo{right:calc(env(safe-area-inset-right,0px) + 10px)!important;top:calc(env(safe-area-inset-top,0px) + 104px)!important;bottom:auto!important;min-width:118px!important;padding:6px 9px!important}',
+'html[data-controls="touch"] .mtaAmmo .mtaAmmoNum{font-size:20px!important}',
 /* top-right utility row (under the health bar) */
 '.mtc-util{position:absolute;right:calc(var(--sr) + 8px);top:calc(env(safe-area-inset-top,0px) + 62px);display:flex;gap:6px;pointer-events:none}',
 '.mtc-util .mtc-b{position:relative;pointer-events:auto}',
@@ -68,7 +73,7 @@ var css=[
 var st=doc.createElement('style');st.id='mtcStyle';st.textContent=css;(doc.head||doc.documentElement).appendChild(st);
 
 /* ---------- synthetic input (same events as keyboard + mouse) ---------- */
-var KN={KeyW:'w',KeyA:'a',KeyS:'s',KeyD:'d',Space:' ',ShiftLeft:'Shift',KeyC:'c',KeyF:'f',KeyH:'h',KeyM:'m',KeyR:'r',KeyN:'n',KeyY:'y',KeyG:'g'};
+var KN={KeyW:'w',KeyA:'a',KeyS:'s',KeyD:'d',Space:' ',ShiftLeft:'Shift',KeyC:'c',KeyF:'f',KeyH:'h',KeyM:'m',KeyR:'r',KeyN:'n',KeyY:'y',KeyG:'g',KeyJ:'j',KeyK:'k',KeyX:'x',KeyQ:'q'};
 var held={};
 function gameEl(){return doc.querySelector('.bd')}
 function focusGame(){var g=gameEl();if(g&&doc.activeElement!==g){try{g.focus({preventScroll:true})}catch(e){}}}
@@ -108,6 +113,9 @@ useBtn=btn(root,'use','🚗','ENTER',tapKey('KeyF'));
 btn(root,'crouch','⬇','CROUCH',holdKey('KeyC'));
 runBtn=btn(root,'run','🏃','RUN',{down:function(b){shiftLatch=!shiftLatch;b.classList.toggle('latch',shiftLatch);syncShift()},up:function(){}});
 btn(root,'horn','📣','HORN',{down:function(){tap('KeyH')},rep:260});
+btn(root,'fire','●','FIRE',holdKey('KeyJ'));
+btn(root,'aim','⌖','AIM',holdKey('KeyK'));
+btn(root,'reload','↻','RELOAD',tapKey('KeyX'));
 var util=doc.createElement('div');util.className='mtc-util';root.appendChild(util);
 btn(util,'s','📍','',tapKey('KeyG'));
 btn(util,'s','🗺','',tapKey('KeyM'));
