@@ -18,15 +18,27 @@ Runs on **PC** (keyboard + mouse) and **phones / tablets** (on-screen touch cont
 ## Controls
 
 **PC:** `W A S D` move · mouse look (drag / pointer lock) · `Space` jump (handbrake in a car) · `Shift` run · `C` crouch ·
-`F` enter/exit vehicle · `M` map size · `N` time of day · while driving: `H` horn · `R` radio · `Y` repair · `T` reset trip
+`F` enter/exit vehicle · `M` map size · `G` GPS route (cycles Church → Pier → Ciabrus → off) · `N` time of day · while driving: `H` horn · `R` radio · `Y` repair · `T` reset trip
 
 **Phone / tablet:** left thumb = joystick (push past the outer ring to run) · right thumb = look · pinch = zoom ·
-buttons: JUMP, ENTER (vehicle), CROUCH, RUN (toggle), HORN, plus map / radio / day-night / repair / fullscreen / settings.
+buttons: JUMP, ENTER (vehicle), CROUCH, RUN (toggle), HORN, plus GPS pin / map / radio / day-night / repair / fullscreen / settings.
 
 The ⚙ button opens settings: look sensitivity, control scheme (auto / touch / keyboard), graphics quality,
 fullscreen and a **performance overlay** (FPS, JS time per frame, draw calls, triangles and a bottleneck verdict).
 
 URL options: `?controls=touch` or `?controls=keyboard` (force a scheme) · `?perf=1` (show the performance overlay)
+
+## HUD (GTA 6 style)
+
+- **Minimap** — wide rounded panel, light lavender-grey by day and deep navy at night (follows the game's time of day).
+  The white-ringed **N** orbits the panel edge; the player is the white arrow. `M` enlarges it (landmark labels appear).
+- **GPS** — press `G` (touch: the 📍 button) to route to the Church, then the Pier, then Ciabrus, then off. A pink route follows the real
+  roads (a graph built from the road data; gaps up to ~28 m are bridged), with the distance in the top-left of the map. If no road path
+  exists it falls back to a dashed straight line. You arrive within 18 m of the target and the route clears.
+- **Health bar** — slim pill under the map (above it on phones). **Wanted stars** — top-right, 6 stars + investigation badges
+  (witnesses, CCTV in the village, vehicle/person, outfit at 3+ stars). The game has no police yet, so the level is driven by crashes:
+  each hard collision adds heat, it cools down after ~7 s without trouble, and it resets when you respawn. Code: `addWanted` /
+  `wantUp` in `js/apps/game.js`; GPS and map palette: `GPS` / `mapPal` just above `mapUp`.
 
 ## Device detection
 
