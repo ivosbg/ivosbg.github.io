@@ -435,6 +435,25 @@ def build_scheduled_metro_arrivals(now_utc: datetime | None = None) -> list[dict
             if any((service_id, d.strftime("%Y%m%d")) in active_services for d in service_dates):
                 trip_lookup[(trip.get("trip_id") or "").strip()] = (route_id, route, service_id)
 
+        # Resolve each trip's true first and last stops from stop_sequence.
+        trip_endpoints = {}
+        for time_row in times_rows:
+            trip_key = (time_row.get("trip_id") or "").strip()
+            stop_key = (time_row.get("stop_id") or "").strip()
+            try:
+                sequence = int(time_row.get("stop_sequence") or 0)
+            except ValueError:
+                continue
+            if not trip_key or not stop_key:
+                continue
+            endpoint = trip_endpoints.get(trip_key)
+            if endpoint is None:
+                trip_endpoints[trip_key] = {"first": (sequence, stop_key), "last": (sequence, stop_key)}
+            else:
+                if sequence < endpoint["first"][0]:
+                    endpoint["first"] = (sequence, stop_key)
+                if sequence > endpoint["last"][0]:
+                    endpoint["last"] = (sequence, stop_key)
         departures = []
         for row in times_rows:
             trip_id = (row.get("trip_id") or "").strip()
@@ -450,6 +469,11 @@ def build_scheduled_metro_arrivals(now_utc: datetime | None = None) -> list[dict
             if hours < 0 or minutes > 59 or seconds > 59:
                 continue
             route_id, route, service_id = trip
+            endpoints = trip_endpoints.get(trip_id, {})
+            first_stop_id = endpoints.get("first", (0, ""))[1]
+            last_stop_id = endpoints.get("last", (0, ""))[1]
+            from_stop_name = stop_names.get(first_stop_id, "")
+            to_stop_name = stop_names.get(last_stop_id, "")
             for service_date in service_dates:
                 if (service_id, service_date.strftime("%Y%m%d")) not in active_services:
                     continue
@@ -469,6 +493,8 @@ def build_scheduled_metro_arrivals(now_utc: datetime | None = None) -> list[dict
                         "arrivalTime": int(timestamp),
                         "scheduled": True,
                         "stopName": stop_names.get(stop_id, ""),
+                        "fromStopName": from_stop_name,
+                        "toStopName": to_stop_name,
                     })
     departures.sort(key=lambda item: (item["stopId"], item["arrivalTime"]))
     # Keep a compact set of upcoming trains per station; duplicates are removed by trip/time.
