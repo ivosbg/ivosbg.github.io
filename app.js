@@ -4,9 +4,10 @@
   const SOFIA = [42.6977, 23.3219];
   const STATIC_PAGES = true;
   const REFRESH_MS = 60_000;
+  const SNAPSHOT_STORAGE_KEY = 'sofia-motion-last-vehicles-v1';
 
   function apiUrl(endpoint) {
-    return `./data/${endpoint}.json?cache=${Date.now()}`;
+    return `/data/${endpoint}.json?cache=${Date.now()}`;
   }
   const $ = (id) => document.getElementById(id);
 
@@ -289,19 +290,65 @@
     if (pan) map.flyTo([vehicle.latitude, vehicle.longitude], Math.max(map.getZoom(), 15), { duration: 0.7 });
   }
 
+  function restoreCachedSnapshot() {
+    try {
+      const cached = JSON.parse(localStorage.getItem(SNAPSHOT_STORAGE_KEY) || 'null');
+      if (!cached || !Array.isArray(cached.vehicles) || cached.vehicles.length === 0) return false;
+      vehicleData = cached.vehicles.map((vehicle) => ({
+        ...vehicle,
+        mode: modeFromRoute(vehicle.routeId, vehicle.routeType),
+        routeNumber: vehicle.routeNumber ? String(vehicle.routeNumber) : null,
+      }));
+      lastFeedTimestamp = cached.feedTimestamp || null;
+      renderAll();
+      if (!firstFitDone) {
+        const bounds = L.latLngBounds(vehicleData.map(v => [v.latitude, v.longitude]));
+        if (bounds.isValid()) map.fitBounds(bounds.pad(0.08), { maxZoom: 14, animate: false });
+        firstFitDone = true;
+      }
+      setConnection('stale', 'SAVED SNAPSHOT · RECONNECTING');
+      els.fresh.textContent = 'SAVED SNAPSHOT';
+      els.updated.textContent = formatTime(lastFeedTimestamp);
+      return true;
+    } catch (error) {
+      // Local storage may be unavailable in private or restricted browsing modes.
+      return false;
+    }
+  }
+
   async function loadVehicles({ manual = false } = {}) {
     if (manual) els.refresh.classList.add('spinning');
     try {
-      const response = await fetch(apiUrl('vehicles', manual), { cache: 'no-store' });
+      const url = apiUrl('vehicles');
+      const response = await fetch(url, { cache: 'no-store' });
+      const contentType = response.headers.get('content-type') || '';
+      if (!response.ok) throw new Error(`HTTP ${response.status} while loading ${url}`);
+      if (!contentType.toLowerCase().includes('application/json')) {
+        throw new Error(`Expected JSON from ${url}, received ${contentType || 'unknown content type'}`);
+      }
       const data = await response.json();
-      if (!response.ok || data.error) throw new Error(data.error || `HTTP ${response.status}`);
-      const incoming = Array.isArray(data.vehicles) ? data.vehicles : [];
+      if (data.error) throw new Error(data.error);
+      if (!Array.isArray(data.vehicles)) throw new Error('The published snapshot is missing its vehicles array.');
+      const incoming = data.vehicles;
+      if (incoming.length === 0 && vehicleData.length > 0) {
+        throw new Error('The new snapshot has no vehicles; keeping the last non-empty snapshot.');
+      }
       vehicleData = incoming.map((vehicle) => ({
         ...vehicle,
         mode: modeFromRoute(vehicle.routeId, vehicle.routeType),
         routeNumber: vehicle.routeNumber ? String(vehicle.routeNumber) : null,
       }));
       lastFeedTimestamp = data.feedTimestamp || null;
+      if (vehicleData.length > 0) {
+        try {
+          localStorage.setItem(SNAPSHOT_STORAGE_KEY, JSON.stringify({
+            feedTimestamp: lastFeedTimestamp,
+            vehicles: incoming,
+          }));
+        } catch (storageError) {
+          // The live map still works when local storage is unavailable or full.
+        }
+      }
       renderAll();
       const freshness = lastFeedTimestamp ? Date.now() - lastFeedTimestamp * 1000 : null;
       const staleAfter = STATIC_PAGES ? 8 * 60_000 : 180_000;
@@ -332,13 +379,17 @@
         ? `Loaded the latest published snapshot: ${vehicleData.length} vehicles. New source data is published about every 5 minutes.`
         : `${vehicleData.length} live vehicles received from Sofia Traffic`);
     } catch (error) {
-      setConnection('error', STATIC_PAGES ? 'PUBLISHED SNAPSHOT UNAVAILABLE' : 'LIVE FEED UNAVAILABLE');
-      els.fresh.textContent = 'OFFLINE';
-      els.updated.textContent = 'Not connected';
-      if (!vehicleData.length) {
+      if (vehicleData.length) {
+        setConnection('stale', STATIC_PAGES ? 'SHOWING LAST SAVED SNAPSHOT' : 'SHOWING LAST VEHICLE DATA');
+        els.fresh.textContent = 'UPDATE FAILED';
+        els.updated.textContent = formatTime(lastFeedTimestamp);
+      } else {
+        setConnection('error', STATIC_PAGES ? 'PUBLISHED SNAPSHOT UNAVAILABLE' : 'LIVE FEED UNAVAILABLE');
+        els.fresh.textContent = 'OFFLINE';
+        els.updated.textContent = 'Not connected';
         els.list.innerHTML = `<div class="empty-state error-empty"><strong>${STATIC_PAGES ? 'Could not load published snapshot' : 'Could not load live locations'}</strong><span>${escapeHtml(error.message)}<br/>Check your internet connection and refresh.</span></div>`;
       }
-      if (manual) showToast(`Live feed error: ${error.message}`);
+      if (manual) showToast(`Snapshot refresh failed: ${error.message}`);
     } finally {
       els.refresh.classList.remove('spinning');
     }
@@ -427,6 +478,7 @@
     }
     initMap();
     bindEvents();
+    restoreCachedSnapshot();
     await loadVehicles();
     if (STATIC_PAGES) {
       const listHeading = document.querySelector('.list-head .eyebrow');
