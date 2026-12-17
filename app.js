@@ -1554,5 +1554,13 @@
     window.addEventListener('beforeunload', () => clearInterval(refreshTimer));
   }
 
-  start();
+  start().catch((error) => {
+    console.error('Sofia Motion startup failed:', error);
+  }).finally(() => {
+    const loadingScreen = document.getElementById('loadingScreen');
+    if (loadingScreen) {
+      loadingScreen.classList.add('is-hidden');
+      loadingScreen.setAttribute('aria-hidden', 'true');
+    }
+  });
 })();
