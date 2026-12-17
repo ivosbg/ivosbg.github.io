@@ -380,3 +380,47 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
 @media(prefers-reduced-motion:reduce){.mobile-nav button{transition:none!important}}
 
 @keyframes metro-pulse{0%{transform:scale(.82);opacity:.9}100%{transform:scale(1.38);opacity:0}}
+
+
+/* Premium refresh control — standout action, matching Sofia Motion blue */
+.map-action.refresh-btn{
+  position:relative;
+  width:42px;height:42px;
+  overflow:visible;
+  border:1px solid rgba(255,255,255,.55);
+  border-radius:13px;
+  background:linear-gradient(145deg,#3478f6 0%,#1450d6 58%,#103fb4 100%);
+  color:#fff;
+  box-shadow:0 5px 14px rgba(20,80,214,.28),0 1px 3px rgba(22,32,46,.14),inset 0 1px 0 rgba(255,255,255,.28);
+  transition:transform .22s var(--ease),box-shadow .22s var(--ease),filter .22s var(--ease);
+}
+.map-action.refresh-btn::before{
+  content:"";
+  position:absolute;inset:-4px;
+  border:1px solid rgba(20,80,214,.18);
+  border-radius:16px;
+  pointer-events:none;
+  transition:inset .22s var(--ease),border-color .22s var(--ease);
+}
+.map-action.refresh-btn svg{
+  position:relative;
+  width:19px;height:19px;
+  stroke-width:2.1;
+  filter:drop-shadow(0 1px 1px rgba(0,0,0,.14));
+}
+.map-action.refresh-btn:hover{
+  color:#fff;
+  border-color:#6fa0ff;
+  filter:brightness(1.08);
+  transform:translateY(-2px);
+  box-shadow:0 8px 20px rgba(20,80,214,.34),0 2px 5px rgba(22,32,46,.12),inset 0 1px 0 rgba(255,255,255,.32);
+}
+.map-action.refresh-btn:hover::before{inset:-6px;border-color:rgba(20,80,214,.28)}
+.map-action.refresh-btn:active{transform:translateY(0) scale(.94);filter:brightness(.96)}
+.map-action.refresh-btn.spinning{box-shadow:0 0 0 4px rgba(20,80,214,.14),0 5px 16px rgba(20,80,214,.3)}
+.map-action.refresh-btn.spinning svg{animation:spin .72s cubic-bezier(.5,.1,.5,.9) infinite}
+.map-action.refresh-btn:focus-visible{outline:3px solid rgba(20,80,214,.35);outline-offset:5px}
+@media (max-width:600px){
+  .map-action.refresh-btn{width:40px;height:40px;border-radius:12px}
+  .map-action.refresh-btn::before{border-radius:15px}
+}
