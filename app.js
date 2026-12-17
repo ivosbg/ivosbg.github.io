@@ -825,15 +825,19 @@
 
   function stopColor(stop) {
     const kinds = [stop[5].length && 'bus', stop[6].length && 'tram', stop[7].length && 'trolley', (stop[8] || []).length && 'metro'].filter(Boolean);
+    if ((stop[8] || []).length) return STOP_COLORS.metro;
     return STOP_COLORS[kinds.length === 1 ? kinds[0] : kinds.length ? 'mixed' : 'none'];
   }
 
   function stopPopup(stop) {
+    const labels = language === 'bg'
+      ? { Bus: 'Автобус', Tram: 'Трамвай', Trolleybus: 'Тролейбус', Metro: 'Метро' }
+      : { Bus: 'Bus', Tram: 'Tram', Trolleybus: 'Trolleybus', Metro: 'Metro' };
     const groups = [['Bus', stop[5]], ['Tram', stop[6]], ['Trolleybus', stop[7]], ['Metro', stop[8] || []]]
       .filter(([, lines]) => lines.length)
-      .map(([label, lines]) => `<div><strong>${label}</strong> ${lines.map(escapeHtml).join(', ')}</div>`)
+      .map(([label, lines]) => `<div><strong>${labels[label]}</strong> ${lines.map(escapeHtml).join(', ')}</div>`)
       .join('');
-    const code = stop[1] ? `<small>Stop ${escapeHtml(stop[1])}</small><br/>` : '';
+    const code = stop[1] ? `<small>${language === 'bg' ? 'Спирка' : 'Stop'} ${escapeHtml(stop[1])}</small><br/>` : '';
     const arrivals = (arrivalsByStop.get(String(stop[0])) || []).slice(0, 4);
     const etaTitle = language === 'bg' ? 'Следващи пристигания' : 'Next arrivals';
     const etaEmpty = language === 'bg' ? 'Няма налична прогноза за пристигане в реално време' : 'No real-time arrival prediction currently available';
@@ -846,10 +850,11 @@
     stopsGroup.clearLayers();
     if (!stopsOn || !stopsData || map.getZoom() < STOPS_MIN_ZOOM) return;
     const bounds = map.getBounds().pad(0.25);
-    const radius = map.getZoom() >= 16 ? 7 : 5;
     for (const stop of stopsData) {
       if (!bounds.contains([stop[3], stop[4]])) continue;
-      L.circleMarker([stop[3], stop[4]], { radius, weight: 2, color: '#fff', fillColor: stopColor(stop), fillOpacity: 1 })
+      const isMetroStop = (stop[8] || []).length > 0;
+      const radius = isMetroStop ? (map.getZoom() >= 16 ? 15 : 11) : (map.getZoom() >= 16 ? 7 : 5);
+      L.circleMarker([stop[3], stop[4]], { radius, weight: isMetroStop ? 3 : 2, color: '#fff', fillColor: stopColor(stop), fillOpacity: 1 })
         .bindPopup(() => stopPopup(stop))
         .addTo(stopsGroup);
     }
