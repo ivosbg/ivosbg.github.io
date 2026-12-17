@@ -309,6 +309,45 @@ def build_planner_data(archive: zipfile.ZipFile) -> dict[str, Any]:
             "mode": mode, "color": "#" + (route.get("routeColor") or ""),
             "minutes": max(0.5, round(median / 60, 1)),
         })
+    # Different GTFS stop IDs often represent platforms for different modes at
+    # the same physical stop. Add short pedestrian links so transfers can work.
+    def distance_m(first: dict[str, Any], second: dict[str, Any]) -> float:
+        lat1, lat2 = math.radians(first["lat"]), math.radians(second["lat"])
+        dlat = lat2 - lat1
+        dlon = math.radians(second["lon"] - first["lon"])
+        value = math.sin(dlat / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin(dlon / 2) ** 2
+        return 6_371_000 * 2 * math.asin(math.sqrt(value))
+
+    transfer_groups: dict[str, list[dict[str, Any]]] = {}
+    name_groups: dict[str, list[dict[str, Any]]] = {}
+    for stop in stops.values():
+        if stop["code"]:
+            transfer_groups.setdefault("code:" + stop["code"], []).append(stop)
+        name_key = stop["name"].strip().casefold()
+        if name_key:
+            name_groups.setdefault(name_key, []).append(stop)
+
+    transfer_pairs: set[tuple[str, str]] = set()
+    for group in list(transfer_groups.values()) + list(name_groups.values()):
+        for index, first in enumerate(group):
+            for second in group[index + 1:]:
+                if first["id"] == second["id"]:
+                    continue
+                pair = tuple(sorted((first["id"], second["id"])))
+                if pair in transfer_pairs:
+                    continue
+                distance = distance_m(first, second)
+                same_code = bool(first["code"] and first["code"] == second["code"])
+                if distance <= (180 if same_code else 75):
+                    transfer_pairs.add(pair)
+                    walk_minutes = max(1.0, round(distance / 80, 1))
+                    for origin, destination in ((first, second), (second, first)):
+                        edges.append({
+                            "from": origin["id"], "to": destination["id"],
+                            "routeId": "__walk__", "line": "WALK", "name": "Pedestrian transfer",
+                            "mode": "walk", "color": "#64748b", "minutes": walk_minutes,
+                        })
+
     edges.sort(key=lambda edge: (edge["from"], edge["to"], edge["line"], edge["routeId"]))
     stop_records = sorted(stops.values(), key=lambda stop: (stop["name"].casefold(), stop["id"]))
     if not edges:
@@ -320,6 +359,7 @@ def build_planner_data(archive: zipfile.ZipFile) -> dict[str, Any]:
         "durationBasis": "median scheduled time between consecutive stops",
         "stopCount": len(stop_records),
         "edgeCount": len(edges),
+        "count": len(edges),
         "stops": stop_records,
         "edges": edges,
     }
