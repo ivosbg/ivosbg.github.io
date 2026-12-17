@@ -330,7 +330,10 @@ def build_vehicles() -> dict[str, Any]:
             "vehicleStatus": optional_number(vehicle, "current_status"),
         })
 
-    trip_endpoints = build_trip_endpoints({item["tripId"] for item in vehicles if item.get("tripId")})
+    try:
+        trip_endpoints = build_trip_endpoints({item["tripId"] for item in vehicles if item.get("tripId")})
+    except Exception:
+        trip_endpoints = {}  # Endpoint labels are optional; never block live positions.
     for item in vehicles:
         endpoints = trip_endpoints.get(item.get("tripId") or "")
         if endpoints:
