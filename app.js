@@ -1010,7 +1010,6 @@
       const tab = button.dataset.nav;
       els.mobileNav.querySelectorAll('button').forEach(item => item.classList.toggle('active', item === button));
       if (tab === 'map') { setMobilePanelCollapsed(true); els.card.classList.add('hidden'); }
-      if (tab === 'fleet') setMobilePanelCollapsed(false);
       if (tab === 'stops') { setMobilePanelCollapsed(true); if (!stopsOn) toggleStopsLayer(); else map.flyTo(SOFIA, Math.max(map.getZoom(), 14)); }
     });
     if (els.mobilePanelToggle) els.mobilePanelToggle.addEventListener('click', () => setMobilePanelCollapsed(!els.sidePanel.classList.contains('is-collapsed')));
@@ -1050,7 +1049,7 @@
       els.languageToggle.setAttribute('aria-pressed', String(bg));
       els.languageToggle.title = bg ? 'Switch to English' : 'Смени на български';
     }
-    if(els.mobileNav){const names=bg?['Карта','Транспорт','Спирки']:['Map','Fleet','Stops'];els.mobileNav.querySelectorAll('small').forEach((el,i)=>el.textContent=names[i]);}
+    if(els.mobileNav){const names=bg?['Карта','Спирки']:['Map','Stops'];els.mobileNav.querySelectorAll('small').forEach((el,i)=>el.textContent=names[i]);}
     const about=els.aboutDialog?.querySelector('h2');if(about)about.textContent=t('Sofia, in real time.','София в реално време.');
     const kicker=els.aboutDialog?.querySelector('.dialog-kicker');if(kicker)kicker.textContent=t('OPEN CITY DATA','ОТВОРЕНИ ГРАДСКИ ДАННИ');
   }
