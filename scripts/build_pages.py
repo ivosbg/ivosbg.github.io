@@ -241,6 +241,35 @@ def feed_timestamp(feed: Any) -> int | float | None:
     return optional_number(feed.header, "timestamp") if message_has(feed, "header") else None
 
 
+def build_trip_endpoints(trip_ids: set[str]) -> dict[str, tuple[str, str]]:
+    """Resolve first and last scheduled stop names for the active vehicle trips."""
+    if not trip_ids:
+        return {}
+    with open_static_gtfs() as archive:
+        stop_rows = gtfs_rows(archive, "stops.txt")
+        if stop_rows is None:
+            return {}
+        stop_names = {(row.get("stop_id") or "").strip(): (row.get("stop_name") or "").strip() for row in stop_rows}
+        times_rows = gtfs_rows(archive, "stop_times.txt")
+        if times_rows is None:
+            return {}
+        first_last: dict[str, tuple[int, str, int, str]] = {}
+        for row in times_rows:
+            trip_id = (row.get("trip_id") or "").strip()
+            if trip_id not in trip_ids:
+                continue
+            stop_id = (row.get("stop_id") or "").strip()
+            try:
+                sequence = int(row.get("stop_sequence") or 0)
+            except ValueError:
+                continue
+            current = first_last.get(trip_id)
+            if current is None or sequence < current[0]:
+                first_last[trip_id] = (sequence, stop_id, sequence, stop_id)
+            elif sequence > current[2]:
+                first_last[trip_id] = (current[0], current[1], sequence, stop_id)
+    return {trip_id: (stop_names.get(first, first), stop_names.get(last, last)) for trip_id, (_, first, _, last) in first_last.items()}
+
 def build_vehicles() -> dict[str, Any]:
     route_lookup = None
     route_error = None
@@ -300,6 +329,12 @@ def build_vehicles() -> dict[str, Any]:
             "stopId": str(vehicle.stop_id or ""),
             "vehicleStatus": optional_number(vehicle, "current_status"),
         })
+
+    trip_endpoints = build_trip_endpoints({item["tripId"] for item in vehicles if item.get("tripId")})
+    for item in vehicles:
+        endpoints = trip_endpoints.get(item.get("tripId") or "")
+        if endpoints:
+            item["tripStartStop"], item["tripEndStop"] = endpoints
 
     unique_routes = {key.upper() for key in route_lookup} if route_lookup else set()
     return {
