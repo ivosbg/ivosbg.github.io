@@ -181,7 +181,18 @@ async function writeEndpoint(name, build) {
 const staticFiles = ['index.html', 'app.js', 'styles.css', 'favicon.svg'];
 await mkdir(output, { recursive: true });
 for (const name of staticFiles) await copyFile(path.join(root, name), path.join(output, name));
-await writeFile(path.join(output, 'config.js'), "window.SOFIA_MOTION_CONFIG = { mode: 'pages' };\n");
+const apiBaseUrl = (process.env.SOFIA_MOTION_API_URL || '').trim().replace(/\\/+$/, '');
+if (apiBaseUrl) {
+  const apiUrl = new URL(apiBaseUrl);
+  if (apiUrl.protocol !== 'https:') {
+    throw new Error('SOFIA_MOTION_API_URL must be an HTTPS URL.');
+  }
+}
+const browserConfig = {
+  mode: apiBaseUrl ? 'remote' : 'pages',
+  apiBaseUrl,
+};
+await writeFile(path.join(output, 'config.js'), `window.SOFIA_MOTION_CONFIG = ${JSON.stringify(browserConfig)};\\n`);
 await writeFile(path.join(output, '.nojekyll'), '');
 await mkdir(path.join(output, 'data'), { recursive: true });
 
