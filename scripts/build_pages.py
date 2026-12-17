@@ -272,14 +272,14 @@ def build_trip_endpoints(trip_ids: set[str]) -> dict[str, tuple[str, str]]:
                 first_last[trip_id] = (current[0], current[1], sequence, stop_id)
     return {trip_id: (stop_names.get(first, first), stop_names.get(last, last)) for trip_id, (_, first, _, last) in first_last.items()}
 
-def build_vehicle_shapes(trip_ids: set[str]) -> dict[str, list[list[float]]]:
-    """Return ordered GTFS shape coordinates for trips currently carrying vehicles."""
+def build_vehicle_shapes(trip_ids: set[str]) -> dict[str, Any]:
+    """Return one coordinate array per unique GTFS shape plus a trip-to-shape index."""
     if not trip_ids:
-        return {}
+        return {"tripToShape": {}, "shapes": {}}
     with open_static_gtfs() as archive:
         trips_rows = gtfs_rows(archive, "trips.txt")
         if trips_rows is None:
-            return {}
+            return {"tripToShape": {}, "shapes": {}}
         trip_shapes = {}
         for row in trips_rows:
             trip_id = (row.get("trip_id") or "").strip()
@@ -288,7 +288,7 @@ def build_vehicle_shapes(trip_ids: set[str]) -> dict[str, list[list[float]]]:
                 trip_shapes[trip_id] = shape_id
         wanted = set(trip_shapes.values())
         if not wanted or not gtfs_member(archive, "shapes.txt"):
-            return {}
+            return {"tripToShape": {}, "shapes": {}}
         points: dict[str, list[tuple[int, float, float]]] = {}
         for row in gtfs_rows(archive, "shapes.txt") or []:
             shape_id = (row.get("shape_id") or "").strip()
@@ -306,9 +306,10 @@ def build_vehicle_shapes(trip_ids: set[str]) -> dict[str, list[list[float]]]:
         shape_id: [[round(lat, 6), round(lon, 6)] for _, lat, lon in sorted(items)]
         for shape_id, items in points.items() if len(items) >= 2
     }
-    return {trip_id: by_shape[shape_id] for trip_id, shape_id in trip_shapes.items() if shape_id in by_shape}
-
-
+    return {
+        "tripToShape": {trip_id: shape_id for trip_id, shape_id in trip_shapes.items() if shape_id in by_shape},
+        "shapes": by_shape,
+    }
 def build_vehicles() -> dict[str, Any]:
     route_lookup = None
     route_error = None
