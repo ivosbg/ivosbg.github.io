@@ -23,7 +23,7 @@
     detailRoute: $('detailRoute'), detailType: $('detailType'), detailId: $('detailId'),
     detailTime: $('detailTime'), detailExtra: $('detailExtra'),
     closeCard: $('closeCard'), focusVehicle: $('focusVehicle'),
-    cityFocus: $('cityFocus'), zoomIn: $('zoomIn'), zoomOut: $('zoomOut'),
+    cityFocus: $('cityFocus'), cityRecenter: $('cityRecenter'), zoomIn: $('zoomIn'), zoomOut: $('zoomOut'),
     cyclingToggle: $('cyclingToggle'), stopsToggle: $('stopsToggle'), aboutBtn: $('aboutBtn'), aboutDialog: $('aboutDialog'),
     toast: $('toast'),
   };
@@ -1440,6 +1440,10 @@
       showToast(language === 'bg' ? 'Следването е спряно при местене на картата.' : 'Follow paused because you moved the map.');
     });
     els.cityFocus.addEventListener('click', showMyLocation);
+    els.cityRecenter.addEventListener('click', () => {
+      userCenteredMap = true;
+      map.flyTo(SOFIA, Math.max(map.getZoom(), 13), { duration: 0.75, easeLinearity: 0.22 });
+    });
     els.zoomIn.addEventListener('click', () => map.zoomIn());
     els.zoomOut.addEventListener('click', () => map.zoomOut());
     const cyclingSwitch = setupLiquidSwitch(els.cyclingToggle, toggleCyclingLayer);
