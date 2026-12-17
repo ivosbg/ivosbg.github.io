@@ -1501,3 +1501,106 @@ button:focus-visible, a:focus-visible, input:focus-visible {
     max-height: 65px;
   }
 }
+
+
+/* Mobile fleet list: keep the panel controls in place and scroll the vehicle rows. */
+@media (max-width: 600px) and (orientation: portrait) {
+  .side-panel {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .side-panel > .mobile-panel-toggle,
+  .side-panel > .panel-intro,
+  .side-panel > .metrics,
+  .side-panel > .tools-row,
+  .side-panel > .filter-row,
+  .side-panel > .list-head,
+  .side-panel > .panel-bottom {
+    flex: 0 0 auto;
+  }
+  .side-panel > .vehicle-list {
+    display: block;
+    flex: 1 1 0%;
+    width: 100%;
+    height: 0;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior-y: contain;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+    pointer-events: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(167,239,199,.35) transparent;
+  }
+  .vehicle-list .vehicle-row {
+    touch-action: pan-y;
+  }
+  .vehicle-list::-webkit-scrollbar { width: 4px; }
+  .vehicle-list::-webkit-scrollbar-track { background: transparent; }
+  .vehicle-list::-webkit-scrollbar-thumb {
+    border-radius: 99px;
+    background: rgba(167,239,199,.28);
+  }
+}
+
+/* Blue position marker for the visitor's one-time browser location request. */
+.my-location-icon-wrap {
+  border: 0;
+  background: transparent;
+  overflow: visible;
+}
+.my-location-pulse {
+  position: relative;
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border: 1px solid rgba(49,136,245,.24);
+  border-radius: 50%;
+  background: rgba(49,136,245,.13);
+  box-shadow: 0 0 0 3px rgba(49,136,245,.08), 0 3px 14px rgba(0,0,0,.24);
+}
+.my-location-pulse::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border: 1.5px solid rgba(49,136,245,.78);
+  border-radius: 50%;
+  animation: my-location-ripple 1.9s ease-out infinite;
+}
+.my-location-pulse i {
+  display: block;
+  width: 12px;
+  height: 12px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #3188f5;
+  box-shadow: 0 1px 5px rgba(0,0,0,.4);
+}
+.map-action.is-locating {
+  border-color: rgba(92,162,255,.55);
+  color: #a9d0ff;
+  box-shadow: 0 0 0 4px rgba(49,136,245,.1), 0 9px 28px rgba(0,0,0,.24);
+}
+.map-action.is-active {
+  border-color: rgba(92,162,255,.48);
+  background: rgba(20,46,75,.94);
+  color: #a9d0ff;
+}
+.map-action.is-locating svg { animation: my-location-button-pulse 1s ease-in-out infinite; }
+@keyframes my-location-ripple {
+  0% { transform: scale(.72); opacity: .8; }
+  100% { transform: scale(1.65); opacity: 0; }
+}
+@keyframes my-location-button-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .45; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .my-location-pulse::before, .map-action.is-locating svg {
+    animation: none !important;
+  }
+}
