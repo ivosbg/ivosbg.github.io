@@ -225,8 +225,10 @@ def build_vehicles() -> dict[str, Any]:
     }
 
 
-def translation_text(translations: Any) -> str:
-    items = list(translations)
+def translation_text(translated: Any) -> str:
+    # GTFS-Realtime exposes TranslatedString as a message containing a
+    # repeated .translation field; it is not itself an iterable.
+    items = list(getattr(translated, "translation", []))
     if not items:
         return ""
     bg = next((item for item in items if (item.language or "").lower().startswith("bg")), None)
