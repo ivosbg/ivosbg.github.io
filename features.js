@@ -189,7 +189,12 @@
       historyVisibleFor = null;
       return;
     }
-    const record = historyByVehicle[String(vehicle.id)];
+    const vehicleId = String(vehicle.id);
+    if (historyVisibleFor && historyVisibleFor !== vehicleId) {
+      api()?.clearHistory();
+      historyVisibleFor = null;
+    }
+    const record = historyByVehicle[vehicleId];
     const points = record?.points || [];
     historySummary.hidden = false;
     if (points.length < 2) {
@@ -209,7 +214,8 @@
       points.length + ' наблюдавани позиции · около ' + observedKm + ' км наблюдавани · последно засечен ' + formatObservedTime(record.lastSeen) + ' · само на това устройство'
     );
     historyButton.disabled = false;
-    historyButton.textContent = historyVisibleFor === String(vehicle.id)
+    if (historyVisibleFor === vehicleId) api()?.showHistory(points.map((point) => [point[1], point[2]]));
+    historyButton.textContent = historyVisibleFor === vehicleId
       ? t('Hide observed movement', 'Скрий историята')
       : t('Show observed movement', 'Покажи наблюдаваното движение');
   }
