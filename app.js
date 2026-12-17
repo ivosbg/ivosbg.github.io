@@ -1502,11 +1502,12 @@
           suppressNavClick = true;
           event.preventDefault();
         }
+        const settledTab = els.mobileNav.querySelector('button.active')?.dataset.nav || 'map';
         navPointer = null;
         navDragged = false;
         els.mobileNav.classList.remove('is-pressed', 'is-dragging');
         els.mobileNav.style.setProperty('--liquid-stretch', '1');
-        els.mobileNav.style.setProperty('--liquid-x', navPointer?.tab === 'stops' ? '73px' : '0px');
+        els.mobileNav.style.setProperty('--liquid-x', settledTab === 'stops' ? '73px' : '0px');
         if (suppressNavClick) setTimeout(() => { suppressNavClick = false; }, 0);
       };
       els.mobileNav.addEventListener('pointerup', finishNavPointer);
