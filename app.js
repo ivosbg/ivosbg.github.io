@@ -509,8 +509,7 @@
 
     for (const entityBytes of protoRepeatedBytes(feed, 2)) {
       const entity = readProtoFields(entityBytes);
-      const descriptor = protoBytes(entity, 1);
-      const descriptorFields = descriptor ? readProtoFields(descriptor) : new Map();
+      const entityId = protoString(entity, 1);
       const vehicleBytes = protoBytes(entity, 4);
       if (!vehicleBytes) continue;
 
@@ -533,7 +532,6 @@
       const routeInfo = routeInfoById.get(normalizedRouteId(routeId)) || {};
       const descriptorId = protoString(vehicleDescriptor, 1);
       const descriptorLabel = protoString(vehicleDescriptor, 2);
-      const entityId = protoString(descriptorFields, 1);
       const id = descriptorId || descriptorLabel || entityId || ('vehicle-' + (vehicles.length + 1));
       const timestamp = protoNumber(vehicle, 5);
 
