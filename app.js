@@ -1453,7 +1453,9 @@
         const button = els.mobileNav.querySelector(`button[data-nav="${tab}"]`);
         if (!button) return;
         els.mobileNav.querySelectorAll('button').forEach(item => item.classList.toggle('active', item === button));
+        const liquidX = tab === 'stops' ? 73 : 0;
         els.mobileNav.style.setProperty('--liquid-index', tab === 'stops' ? '1' : '0');
+        els.mobileNav.style.setProperty('--liquid-x', liquidX + 'px');
         if (tab === 'map') { setMobilePanelCollapsed(true); selectedVehicle = null; followSelectedVehicle = false; updateFollowButton(); clearSelectedRoute(); closeVehicleCard(); }
         if (tab === 'stops') { setMobilePanelCollapsed(true); if (!stopsOn) toggleStopsLayer(); else map.flyTo(SOFIA, Math.max(map.getZoom(), 14)); }
       };
@@ -1470,6 +1472,8 @@
         const button = event.target.closest('button[data-nav]');
         if (!button) return;
         navPointer = { id: event.pointerId, startX: event.clientX, startY: event.clientY, tab: button.dataset.nav };
+        const initialX = button.dataset.nav === 'stops' ? 73 : 0;
+        els.mobileNav.style.setProperty('--liquid-x', initialX + 'px');
         navDragged = false;
         els.mobileNav.classList.add('is-pressed');
         els.mobileNav.setPointerCapture?.(event.pointerId);
@@ -1483,7 +1487,11 @@
         const tab = tabAtPoint(event.clientX, event.clientY) || (event.clientX < els.mobileNav.getBoundingClientRect().left + els.mobileNav.getBoundingClientRect().width / 2 ? 'map' : 'stops');
         navPointer.tab = tab;
         els.mobileNav.classList.add('is-dragging');
-        els.mobileNav.style.setProperty('--liquid-stretch', String(Math.min(1.22, 1 + Math.abs(dx) / 170)));
+        const navRect = els.mobileNav.getBoundingClientRect();
+        const maxX = Math.max(0, navRect.width - 68 - 10);
+        const fingerX = Math.max(0, Math.min(maxX, event.clientX - navRect.left - 39));
+        els.mobileNav.style.setProperty('--liquid-x', fingerX.toFixed(1) + 'px');
+        els.mobileNav.style.setProperty('--liquid-stretch', String(Math.min(1.3, 1 + Math.abs(event.movementX || dx) / 90)));
         els.mobileNav.style.setProperty('--liquid-index', tab === 'stops' ? '1' : '0');
         els.mobileNav.querySelectorAll('button').forEach(item => item.classList.toggle('active', item.dataset.nav === tab));
       });
@@ -1498,6 +1506,7 @@
         navDragged = false;
         els.mobileNav.classList.remove('is-pressed', 'is-dragging');
         els.mobileNav.style.setProperty('--liquid-stretch', '1');
+        els.mobileNav.style.setProperty('--liquid-x', navPointer?.tab === 'stops' ? '73px' : '0px');
         if (suppressNavClick) setTimeout(() => { suppressNavClick = false; }, 0);
       };
       els.mobileNav.addEventListener('pointerup', finishNavPointer);
