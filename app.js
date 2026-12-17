@@ -1405,7 +1405,7 @@
 
   function bindEvents() {
     els.refresh.addEventListener('click', () => loadVehicles({ manual: true }));
-    plannerEls.open.addEventListener('click', openRoutePlanner);
+    if (plannerEls.open) plannerEls.open.addEventListener('click', openRoutePlanner);
     plannerEls.from.addEventListener('input', () => { plannerStartStop = null; renderPlannerSuggestions('from'); });
     plannerEls.to.addEventListener('input', () => { plannerEndStop = null; renderPlannerSuggestions('to'); });
     plannerEls.swap.addEventListener('click', () => {
