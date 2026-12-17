@@ -941,6 +941,7 @@
         if (!response.ok || data.error) throw new Error(data.error || `HTTP ${response.status}`);
         if (!Array.isArray(data.stops)) throw new Error('unexpected stops format');
         stopsData = data.stops;
+        document.dispatchEvent(new CustomEvent('sofia-motion:stops', { detail: { stops: stopsData } }));
       }
       if (!stopsGroup) stopsGroup = L.layerGroup().addTo(map);
       stopsOn = true;
