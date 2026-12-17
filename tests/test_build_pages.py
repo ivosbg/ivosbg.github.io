@@ -4,7 +4,7 @@ from types import SimpleNamespace
 import io
 import zipfile
 
-from scripts.build_pages import build_stops_data, build_route_lookup, lookup_route, normalize_route_id, translation_text
+from scripts.build_pages import build_stops_data, build_route_lookup, lookup_route, normalize_route_id, translation_text, optional_number
 
 
 class RouteLookupTests(unittest.TestCase):
@@ -77,3 +77,23 @@ class StopsTests(unittest.TestCase):
         data = build_stops_data(self.make_zip(with_times=False))
         self.assertFalse(data["linesAvailable"])
         self.assertEqual([s[0] for s in data["stops"]], ["S1", "S2", "S4"])
+
+
+class OdometerFieldTests(unittest.TestCase):
+    def test_optional_odometer_is_read_in_source_meters(self):
+        class Position:
+            odometer = 123456.0
+
+            def HasField(self, field):
+                return field == "odometer"
+
+        self.assertEqual(optional_number(Position(), "odometer"), 123456.0)
+
+    def test_missing_odometer_is_not_fabricated(self):
+        class Position:
+            odometer = 0.0
+
+            def HasField(self, field):
+                return False
+
+        self.assertIsNone(optional_number(Position(), "odometer"))
