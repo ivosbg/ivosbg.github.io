@@ -998,8 +998,21 @@
       const isMetroStop = (stop[8] || []).length > 0;
       const radius = isMetroStop ? (map.getZoom() >= 16 ? 15 : 11) : (map.getZoom() >= 16 ? 7 : 5);
       const marker = L.circleMarker([stop[3], stop[4]], { radius, weight: isMetroStop ? 3 : 2, color: '#fff', fillColor: stopColor(stop), fillOpacity: 1 })
-        .bindPopup(() => stopPopup(stop))
+        .bindPopup(() => stopPopup(stop), { autoPan: false, maxWidth: 300 })
         .addTo(stopsGroup);
+      marker.on('click', () => {
+        const stopId = String(stop[0]);
+        const target = L.latLng(stop[3], stop[4]);
+        const targetZoom = Math.max(map.getZoom(), 16);
+        const needsRecenter = map.getZoom() < 16 || map.getCenter().distanceTo(target) > 8;
+        if (needsRecenter) {
+          map.once('moveend', () => {
+            renderStops();
+            stopMarkersById.get(stopId)?.openPopup();
+          });
+          map.flyTo(target, targetZoom, { animate: true, duration: 0.55 });
+        }
+      });
       stopMarkersById.set(String(stop[0]), marker);
     }
   }
