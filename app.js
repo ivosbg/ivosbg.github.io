@@ -1448,13 +1448,66 @@
     els.zoomOut.addEventListener('click', () => map.zoomOut());
     const cyclingSwitch = setupLiquidSwitch(els.cyclingToggle, toggleCyclingLayer);
     const stopsSwitch = setupLiquidSwitch(els.stopsToggle, toggleStopsLayer);
-    if (els.mobileNav) els.mobileNav.addEventListener('click', (event) => {
-      const button = event.target.closest('button[data-nav]'); if (!button) return;
-      const tab = button.dataset.nav;
-      els.mobileNav.querySelectorAll('button').forEach(item => item.classList.toggle('active', item === button));
-      if (tab === 'map') { setMobilePanelCollapsed(true); selectedVehicle = null; followSelectedVehicle = false; updateFollowButton(); clearSelectedRoute(); closeVehicleCard(); }
-      if (tab === 'stops') { setMobilePanelCollapsed(true); if (!stopsOn) toggleStopsLayer(); else map.flyTo(SOFIA, Math.max(map.getZoom(), 14)); }
-    });
+    if (els.mobileNav) {
+      const activateMobileTab = (tab) => {
+        const button = els.mobileNav.querySelector(`button[data-nav="${tab}"]`);
+        if (!button) return;
+        els.mobileNav.querySelectorAll('button').forEach(item => item.classList.toggle('active', item === button));
+        els.mobileNav.style.setProperty('--liquid-index', tab === 'stops' ? '1' : '0');
+        if (tab === 'map') { setMobilePanelCollapsed(true); selectedVehicle = null; followSelectedVehicle = false; updateFollowButton(); clearSelectedRoute(); closeVehicleCard(); }
+        if (tab === 'stops') { setMobilePanelCollapsed(true); if (!stopsOn) toggleStopsLayer(); else map.flyTo(SOFIA, Math.max(map.getZoom(), 14)); }
+      };
+      let navPointer = null;
+      let navDragged = false;
+      let suppressNavClick = false;
+      const tabAtPoint = (x, y) => {
+        const target = document.elementFromPoint(x, y);
+        const button = target?.closest?.('button[data-nav]');
+        return button && els.mobileNav.contains(button) ? button.dataset.nav : null;
+      };
+      els.mobileNav.addEventListener('pointerdown', (event) => {
+        if (event.pointerType === 'mouse' && event.button !== 0) return;
+        const button = event.target.closest('button[data-nav]');
+        if (!button) return;
+        navPointer = { id: event.pointerId, startX: event.clientX, startY: event.clientY, tab: button.dataset.nav };
+        navDragged = false;
+        els.mobileNav.classList.add('is-pressed');
+        els.mobileNav.setPointerCapture?.(event.pointerId);
+      });
+      els.mobileNav.addEventListener('pointermove', (event) => {
+        if (!navPointer || event.pointerId !== navPointer.id) return;
+        const dx = event.clientX - navPointer.startX;
+        const dy = event.clientY - navPointer.startY;
+        if (!navDragged && Math.abs(dx) < 7 && Math.abs(dy) < 7) return;
+        navDragged = true;
+        const tab = tabAtPoint(event.clientX, event.clientY) || (event.clientX < els.mobileNav.getBoundingClientRect().left + els.mobileNav.getBoundingClientRect().width / 2 ? 'map' : 'stops');
+        navPointer.tab = tab;
+        els.mobileNav.classList.add('is-dragging');
+        els.mobileNav.style.setProperty('--liquid-stretch', String(Math.min(1.22, 1 + Math.abs(dx) / 170)));
+        els.mobileNav.style.setProperty('--liquid-index', tab === 'stops' ? '1' : '0');
+        els.mobileNav.querySelectorAll('button').forEach(item => item.classList.toggle('active', item.dataset.nav === tab));
+      });
+      const finishNavPointer = (event) => {
+        if (!navPointer || event.pointerId !== navPointer.id) return;
+        if (navDragged) {
+          activateMobileTab(navPointer.tab);
+          suppressNavClick = true;
+          event.preventDefault();
+        }
+        navPointer = null;
+        navDragged = false;
+        els.mobileNav.classList.remove('is-pressed', 'is-dragging');
+        els.mobileNav.style.setProperty('--liquid-stretch', '1');
+        if (suppressNavClick) setTimeout(() => { suppressNavClick = false; }, 0);
+      };
+      els.mobileNav.addEventListener('pointerup', finishNavPointer);
+      els.mobileNav.addEventListener('pointercancel', finishNavPointer);
+      els.mobileNav.addEventListener('click', (event) => {
+        if (suppressNavClick) { event.preventDefault(); return; }
+        const button = event.target.closest('button[data-nav]');
+        if (button) activateMobileTab(button.dataset.nav);
+      });
+    }
     if (els.mobilePanelToggle) els.mobilePanelToggle.addEventListener('click', () => setMobilePanelCollapsed(!els.sidePanel.classList.contains('is-collapsed')));
     // Both overlays start switched on; a failed load leaves its switch off and shows the error.
     Promise.all([toggleStopsLayer({ silent: true }), toggleCyclingLayer({ silent: true })])
