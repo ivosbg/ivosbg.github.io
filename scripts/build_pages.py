@@ -11,7 +11,8 @@ import sys
 import urllib.error
 import urllib.request
 import zipfile
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 from pathlib import Path
 from typing import Any
 
@@ -366,6 +367,118 @@ def translation_text(translated: Any) -> str:
     return str((bg or en or items[0]).text or "")
 
 
+
+def build_scheduled_metro_arrivals(now_utc: datetime | None = None) -> list[dict[str, Any]]:
+    """Build next metro departures from the official static GTFS timetable.
+
+    These are timetable estimates, not live train tracking or real-time predictions.
+    """
+    now_utc = now_utc or datetime.now(timezone.utc)
+    sofia_tz = ZoneInfo("Europe/Sofia")
+    now_local = now_utc.astimezone(sofia_tz)
+    window_end = now_utc.timestamp() + 2 * 60 * 60
+    service_dates = [now_local.date() - timedelta(days=1), now_local.date(), now_local.date() + timedelta(days=1)]
+
+    with open_static_gtfs() as archive:
+        routes_rows = gtfs_rows(archive, "routes.txt")
+        trips_rows = gtfs_rows(archive, "trips.txt")
+        times_rows = gtfs_rows(archive, "stop_times.txt")
+        stops_rows = gtfs_rows(archive, "stops.txt")
+        if any(rows is None for rows in (routes_rows, trips_rows, times_rows, stops_rows)):
+            return []
+
+        route_lookup = build_route_lookup(archive.read(gtfs_member(archive, "routes.txt")).decode("utf-8-sig"))
+        metro_routes = {}
+        # Re-read routes because the first reader is consumed only by lookup construction above.
+        for route_id, info in route_lookup.items():
+            if info.get("routeType") in (1, 12):
+                metro_routes[route_id] = info
+        stop_names = {(row.get("stop_id") or "").strip(): (row.get("stop_name") or "").strip() for row in stops_rows}
+
+        calendar_rows = gtfs_rows(archive, "calendar.txt")
+        service_rules = {}
+        if calendar_rows is not None:
+            for row in calendar_rows:
+                service_rules[(row.get("service_id") or "").strip()] = row
+        exception_rows = gtfs_rows(archive, "calendar_dates.txt")
+        exceptions: dict[tuple[str, str], int] = {}
+        if exception_rows is not None:
+            for row in exception_rows:
+                try:
+                    exceptions[((row.get("service_id") or "").strip(), (row.get("date") or "").strip())] = int(row.get("exception_type") or 0)
+                except ValueError:
+                    continue
+
+        active_services = set()
+        for service_date in service_dates:
+            date_key = service_date.strftime("%Y%m%d")
+            weekday = service_date.weekday()
+            for service_id, rule in service_rules.items():
+                start = (rule.get("start_date") or "").strip()
+                end = (rule.get("end_date") or "").strip()
+                if start <= date_key <= end and (rule.get(["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"][weekday]) or "0") == "1":
+                    active_services.add((service_id, date_key))
+            for (service_id, exception_date), exception_type in exceptions.items():
+                if exception_date == date_key:
+                    if exception_type == 1:
+                        active_services.add((service_id, date_key))
+                    elif exception_type == 2:
+                        active_services.discard((service_id, date_key))
+
+        trip_lookup = {}
+        for trip in trips_rows:
+            route_id = normalize_route_id(trip.get("route_id") or "")
+            route = lookup_route(route_lookup, route_id)
+            if not route or route.get("routeType") not in (1, 12):
+                continue
+            service_id = (trip.get("service_id") or "").strip()
+            if any((service_id, d.strftime("%Y%m%d")) in active_services for d in service_dates):
+                trip_lookup[(trip.get("trip_id") or "").strip()] = (route_id, route, service_id)
+
+        departures = []
+        for row in times_rows:
+            trip_id = (row.get("trip_id") or "").strip()
+            trip = trip_lookup.get(trip_id)
+            if not trip:
+                continue
+            stop_id = (row.get("stop_id") or "").strip()
+            time_text = (row.get("departure_time") or row.get("arrival_time") or "").strip()
+            try:
+                hours, minutes, seconds = (int(part) for part in time_text.split(":"))
+            except (ValueError, AttributeError):
+                continue
+            if hours < 0 or minutes > 59 or seconds > 59:
+                continue
+            route_id, route, service_id = trip
+            for service_date in service_dates:
+                if (service_id, service_date.strftime("%Y%m%d")) not in active_services:
+                    continue
+                local_departure = datetime(
+                    service_date.year, service_date.month, service_date.day,
+                    tzinfo=sofia_tz
+                ) + timedelta(hours=hours, minutes=minutes, seconds=seconds)
+                timestamp = local_departure.astimezone(timezone.utc).timestamp()
+                if now_utc.timestamp() - 30 <= timestamp <= window_end:
+                    departures.append({
+                        "stopId": stop_id,
+                        "routeId": route_id,
+                        "routeNumber": route.get("routeNumber") or "",
+                        "mode": "metro",
+                        "modeLabel": "Metro",
+                        "tripId": trip_id,
+                        "arrivalTime": int(timestamp),
+                        "scheduled": True,
+                        "stopName": stop_names.get(stop_id, ""),
+                    })
+    departures.sort(key=lambda item: (item["stopId"], item["arrivalTime"]))
+    # Keep a compact set of upcoming trains per station; duplicates are removed by trip/time.
+    unique = {}
+    for item in departures:
+        key = (item["stopId"], item["tripId"], item["arrivalTime"])
+        unique[key] = item
+    return list(unique.values())
+
+
 def build_arrivals() -> dict[str, Any]:
     """Decode official GTFS-Realtime trip updates into stop-level arrival predictions."""
     route_lookup = fetch_route_lookup()
@@ -401,6 +514,7 @@ def build_arrivals() -> dict[str, Any]:
                 "mode": mode, "modeLabel": {"metro": "Metro", "tram": "Tram", "trolley": "Trolleybus", "bus": "Bus"}.get(mode, "Transit"),
                 "tripId": str(trip.trip_id or ""), "arrivalTime": timestamp, "delaySeconds": optional_number(event, "delay"),
             })
+    arrivals.extend(build_scheduled_metro_arrivals())
     arrivals.sort(key=lambda item: (item["stopId"], item["arrivalTime"]))
     return {"source": "Център за градска мобилност / Столична община", "generatedAt": utc_now(), "count": len(arrivals), "arrivals": arrivals}
 
