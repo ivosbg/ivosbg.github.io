@@ -512,6 +512,18 @@
     });
   }
 
+  function closeVehicleCard() {
+    if (els.card.classList.contains('hidden') || els.card.classList.contains('is-closing')) return;
+    els.card.classList.add('is-closing');
+    const finish = (event) => {
+      if (event && event.target !== els.card) return;
+      els.card.removeEventListener('animationend', finish);
+      els.card.classList.remove('is-closing');
+      closeVehicleCard();
+    };
+    els.card.addEventListener('animationend', finish);
+  }
+
   function selectVehicle(id, pan) {
     const vehicle = vehicleData.find(item => item.id === id);
     if (!vehicle) return;
@@ -535,7 +547,7 @@
         : 'Route: ' + (vehicle.tripStartStop || '—') + ' → ' + (vehicle.tripEndStop || '—'))
       : '';
     els.detailExtra.textContent = [direction, speed, bearing ? (language === 'bg' ? `${Math.round(vehicle.bearing)}° посока` : bearing) : '', odometer, `${language === 'bg' ? 'Курс' : 'Trip'} ${vehicle.tripId || (language === 'bg' ? 'няма данни' : 'not supplied')}`].filter(Boolean).join(' · ');
-    els.card.classList.remove('hidden');
+    els.card.classList.remove('hidden', 'is-closing');
     renderList();
     renderMarkers();
     document.dispatchEvent(new CustomEvent('sofia-motion:vehicle-selected', { detail: { vehicle } }));
@@ -632,7 +644,7 @@
       if (selectedVehicle) {
         const newerSelected = vehicleData.find(item => item.id === selectedVehicle.id);
         if (newerSelected) selectVehicle(newerSelected.id, false);
-        else { selectedVehicle = null; els.card.classList.add('hidden'); document.dispatchEvent(new CustomEvent('sofia-motion:vehicle-cleared')); }
+        else { selectedVehicle = null; closeVehicleCard(); document.dispatchEvent(new CustomEvent('sofia-motion:vehicle-cleared')); }
       }
       if (manual) showToast(STATIC_PAGES
         ? `Loaded the latest published snapshot: ${vehicleData.length} vehicles. New source data is published about every 5 minutes.`
@@ -858,7 +870,7 @@
       if (selectedVehicle) {
         const newerSelected = vehicleData.find((item) => item.id === selectedVehicle.id);
         if (newerSelected) selectVehicle(newerSelected.id, false);
-        else { selectedVehicle = null; els.card.classList.add('hidden'); }
+        else { selectedVehicle = null; closeVehicleCard(); }
       }
       if (manual) showToast('Updated from Sofia Traffic: ' + vehicleData.length + ' live vehicles.');
     } catch (error) {
@@ -1374,7 +1386,7 @@
     els.closeCard.addEventListener('click', () => {
       selectedVehicle = null;
       clearSelectedRoute();
-      els.card.classList.add('hidden');
+      closeVehicleCard();
       document.dispatchEvent(new CustomEvent('sofia-motion:vehicle-cleared'));
       renderList();
       renderMarkers();
@@ -1392,7 +1404,7 @@
       const button = event.target.closest('button[data-nav]'); if (!button) return;
       const tab = button.dataset.nav;
       els.mobileNav.querySelectorAll('button').forEach(item => item.classList.toggle('active', item === button));
-      if (tab === 'map') { setMobilePanelCollapsed(true); selectedVehicle = null; clearSelectedRoute(); els.card.classList.add('hidden'); }
+      if (tab === 'map') { setMobilePanelCollapsed(true); selectedVehicle = null; clearSelectedRoute(); closeVehicleCard(); }
       if (tab === 'stops') { setMobilePanelCollapsed(true); if (!stopsOn) toggleStopsLayer(); else map.flyTo(SOFIA, Math.max(map.getZoom(), 14)); }
     });
     if (els.mobilePanelToggle) els.mobilePanelToggle.addEventListener('click', () => setMobilePanelCollapsed(!els.sidePanel.classList.contains('is-collapsed')));
@@ -1406,7 +1418,7 @@
         event.preventDefault(); els.search.focus();
       }
       if (event.key === 'Escape' && !els.aboutDialog.open && !document.getElementById('featuresDialog')?.open) {
-        selectedVehicle = null; clearSelectedRoute(); els.card.classList.add('hidden');
+        selectedVehicle = null; clearSelectedRoute(); closeVehicleCard();
         document.dispatchEvent(new CustomEvent('sofia-motion:vehicle-cleared'));
         renderList(); renderMarkers();
       }
