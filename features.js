@@ -233,8 +233,8 @@
     try {
       await notificationRegistration.showNotification(t('Sofia Motion · approaching vehicle', 'Sofia Motion · наближаващ транспорт'), {
         body,
-        icon: './favicon.svg',
-        badge: './favicon.svg',
+        icon: './icons/icon-192.png',
+        badge: './icons/icon-192.png',
         tag: 'sofia-motion-' + stopId + '-' + (arrival.routeId || line) + '-' + arrival.arrivalTime,
         renotify: false,
         data: { url: './' },
@@ -292,7 +292,7 @@
       notificationRegistration = await navigator.serviceWorker.ready;
       await notificationRegistration.showNotification(t('Sofia Motion notifications enabled', 'Известията на Sofia Motion са включени'), {
         body: t('You will be alerted when a vehicle is close to a favorite stop.', 'Ще получаваш известие, когато превозно средство наближи любима спирка.'),
-        icon: './favicon.svg',
+        icon: './icons/icon-192.png',
         tag: 'sofia-motion-notifications-enabled',
       });
       notificationsEnabled = true;
