@@ -24,7 +24,7 @@
     detailTime: $('detailTime'), detailExtra: $('detailExtra'),
     closeCard: $('closeCard'), focusVehicle: $('focusVehicle'),
     cityFocus: $('cityFocus'), zoomIn: $('zoomIn'), zoomOut: $('zoomOut'),
-    cyclingToggle: $('cyclingToggle'), stopsToggle: $('stopsToggle'), aboutBtn: $('aboutBtn'), aboutDialog: $('aboutDialog'),
+    cyclingToggle: $('cyclingToggle'), aboutBtn: $('aboutBtn'), aboutDialog: $('aboutDialog'),
     toast: $('toast'),
   };
 
@@ -1053,11 +1053,9 @@
       stopsOn = false;
       renderStops();
       syncMobileNavState('map');
-      els.stopsToggle.setAttribute('aria-pressed', 'false');
       showToast('Stops hidden');
       return;
     }
-    els.stopsToggle.classList.add('loading');
     try {
       if (!stopsData) {
         const response = await fetch(apiUrl('stops'), { cache: 'no-store' });
@@ -1071,12 +1069,11 @@
       stopsOn = true;
       renderStops();
       syncMobileNavState('stops');
-      els.stopsToggle.setAttribute('aria-pressed', 'true');
-      if (!silent) showToast(map.getZoom() < STOPS_MIN_ZOOM ? 'Zoom in closer to see stops' : `${stopsData.length} stops on the map`);
+      if (map.getZoom() < 15) map.flyTo(map.getCenter(), 15, { duration: 0.45 });
+      if (!silent) showToast(`${stopsData.length} stops on the map`);
     } catch (error) {
       showToast(`Could not load stops: ${error.message}`);
     } finally {
-      els.stopsToggle.classList.remove('loading');
     }
   }
 
@@ -1469,7 +1466,6 @@
     els.zoomIn.addEventListener('click', () => map.zoomIn());
     els.zoomOut.addEventListener('click', () => map.zoomOut());
     const cyclingSwitch = setupLiquidSwitch(els.cyclingToggle, toggleCyclingLayer);
-    const stopsSwitch = setupLiquidSwitch(els.stopsToggle, toggleStopsLayer);
     if (els.mobileNav) {
       const activateMobileTab = (tab) => {
         const button = els.mobileNav.querySelector(`button[data-nav="${tab}"]`);
@@ -1483,7 +1479,7 @@
         if (tab === 'stops') {
           setMobilePanelCollapsed(true);
           if (!stopsOn) toggleStopsLayer();
-          else if (map.getZoom() < STOPS_MIN_ZOOM) map.flyTo(map.getCenter(), STOPS_MIN_ZOOM, { duration: 0.45 });
+          else if (map.getZoom() < 15) map.flyTo(map.getCenter(), 15, { duration: 0.45 });
         }
       };
       let navPointer = null;
@@ -1561,7 +1557,7 @@
     if (els.mobilePanelToggle) els.mobilePanelToggle.addEventListener('click', () => setMobilePanelCollapsed(!els.sidePanel.classList.contains('is-collapsed')));
     // Both overlays start switched on; a failed load leaves its switch off and shows the error.
     Promise.all([toggleStopsLayer({ silent: true }), toggleCyclingLayer({ silent: true })])
-      .then(() => { stopsSwitch.sync(); cyclingSwitch.sync(); });
+      .then(() => { cyclingSwitch.sync(); });
     map.on('moveend', renderStops);
     els.aboutBtn.addEventListener('click', () => els.aboutDialog.showModal());
     document.addEventListener('keydown', (event) => {
@@ -1643,7 +1639,6 @@
       if (!stop) return false;
       if (!stopsOn) {
         stopsOn = true;
-        els.stopsToggle.setAttribute('aria-pressed', 'true');
       }
       map.setView([stop[3], stop[4]], Math.max(map.getZoom(), 16), { animate: false });
       renderStops();
