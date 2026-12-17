@@ -110,3 +110,19 @@ dialog::backdrop{background:rgba(15,23,42,.22);backdrop-filter:blur(5px);animati
   *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
   .loading-spinner{animation:none;border-top-color:var(--brand);border-right-color:transparent}
 }
+
+
+/* Loading skeletons for the live fleet while the first data snapshot arrives */
+.fleet-skeleton{display:grid;gap:8px;padding:4px 0}
+.skeleton-row{display:flex;align-items:center;gap:10px;min-height:54px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.skeleton-row i,.skeleton-row b,.skeleton-row small,.skeleton-row em{display:block;position:relative;overflow:hidden;background:var(--soft);border-radius:8px}
+.skeleton-row i{width:30px;height:30px;flex:none;border-radius:9px}
+.skeleton-row span{display:grid;gap:7px;flex:1}
+.skeleton-row b{width:42%;height:11px}
+.skeleton-row small{width:72%;height:8px}
+.skeleton-row em{width:42px;height:12px}
+.skeleton-row i::after,.skeleton-row b::after,.skeleton-row small::after,.skeleton-row em::after{content:"";position:absolute;inset:0;transform:translateX(-100%);background:linear-gradient(90deg,transparent,rgba(255,255,255,.82),transparent);animation:skeleton-shimmer 1.25s ease-in-out infinite}
+@keyframes skeleton-shimmer{to{transform:translateX(100%)}}
+.follow-vehicle{margin-top:5px;border:1px solid var(--line-2)!important;background:var(--card)!important;color:var(--ink-2)!important}
+.follow-vehicle.is-active{border-color:var(--brand)!important;background:var(--brand-soft)!important;color:var(--brand)!important}
+@media(prefers-reduced-motion:reduce){.skeleton-row *::after{animation:none!important}}
