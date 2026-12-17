@@ -146,7 +146,7 @@ button{cursor:pointer}
 /* Vehicle card, toast, dialog */
 .vehicle-card{position:absolute;z-index:680;right:20px;bottom:84px;width:320px;padding:20px;border:1px solid var(--line);border-radius:18px;background:var(--card);box-shadow:var(--shadow);animation:rise .28s var(--ease) both}
 .vehicle-card.hidden{display:none}
-.card-close{position:absolute;top:10px;right:10px;width:32px;height:32px;border:0;border-radius:50%;background:var(--soft);color:var(--ink-2);font-size:20px;line-height:1}
+.card-close{position:absolute;top:10px;right:10px;display:flex;align-items:center;justify-content:center;padding:0;width:32px;height:32px;border:0;border-radius:50%;background:var(--soft);color:var(--ink-2);font-family:Arial,sans-serif;font-size:20px;line-height:1}
 .card-close:hover{background:var(--line)}
 .card-kicker{color:var(--brand);font-size:11px;font-weight:800;letter-spacing:.3px}
 .card-title{display:flex;align-items:baseline;gap:10px;margin-top:6px}
