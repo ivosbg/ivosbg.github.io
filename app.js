@@ -30,6 +30,8 @@
 
   let map;
   let vehicleData = [];
+  let initialSnapshotLoading = true;
+  let followSelectedVehicle = false;
   let markerById = new Map();
   let selectedVehicle = null;
   let modeFilter = 'all';
@@ -182,7 +184,13 @@
   }
 
   function initMap() {
-    map = L.map('map', { zoomControl: false, preferCanvas: true, zoomSnap: 0.5 }).setView(SOFIA, 13);
+    map = L.map('map', {
+      zoomControl: false, preferCanvas: true,
+      zoomSnap: 0.25, zoomDelta: 0.5,
+      wheelDebounceTime: 35, wheelPxPerZoomLevel: 90,
+      zoomAnimation: true, fadeAnimation: true, markerZoomAnimation: true,
+      easeLinearity: 0.22,
+    }).setView(SOFIA, 13);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>',
@@ -246,6 +254,11 @@
     });
     els.list.replaceChildren();
     els.listCount.textContent = `${filtered.length.toLocaleString()} shown`;
+    if (!vehicleData.length && initialSnapshotLoading) {
+      els.list.innerHTML = `<div class="fleet-skeleton" aria-label="${language === 'bg' ? 'Зареждане на превозните средства' : 'Loading vehicles'}" aria-busy="true">${Array.from({ length: 6 }, () => '<div class="skeleton-row"><i></i><span><b></b><small></small></span><em></em></div>').join('')}</div>`;
+      els.listCount.textContent = language === 'bg' ? 'Зареждане…' : 'Loading…';
+      return;
+    }
     if (!vehicleData.length) {
       const empty = document.createElement('div');
       empty.className = 'empty-state';
@@ -524,11 +537,22 @@
     els.card.addEventListener('animationend', finish);
   }
 
+  function updateFollowButton() {
+    const button = $('followVehicle');
+    if (!button) return;
+    button.classList.toggle('is-active', followSelectedVehicle);
+    button.setAttribute('aria-pressed', String(followSelectedVehicle));
+    button.textContent = language === 'bg'
+      ? (followSelectedVehicle ? 'Следването е включено ✓' : 'Следвай превозното средство')
+      : (followSelectedVehicle ? 'Following vehicle ✓' : 'Follow vehicle');
+  }
+
   function selectVehicle(id, pan) {
     const vehicle = vehicleData.find(item => item.id === id);
     if (!vehicle) return;
     selectedVehicle = vehicle;
     drawSelectedRoute(vehicle);
+    if (followSelectedVehicle) updateFollowButton();
     if (window.matchMedia('(max-width: 600px)').matches) setMobilePanelCollapsed(true);
     const mode = MODE[vehicle.mode] || MODE.other;
     els.detailMode.textContent = language === 'bg' ? `НА ЖИВО · ${vehicleModeName(vehicle.mode).toLocaleUpperCase('bg')}` : `LIVE ${mode.label.toUpperCase()}`;
@@ -551,7 +575,7 @@
     renderList();
     renderMarkers();
     document.dispatchEvent(new CustomEvent('sofia-motion:vehicle-selected', { detail: { vehicle } }));
-    if (pan) map.flyTo([vehicle.latitude, vehicle.longitude], Math.max(map.getZoom(), 15), { duration: 0.7 });
+    if (pan || followSelectedVehicle) map.flyTo([vehicle.latitude, vehicle.longitude], Math.max(map.getZoom(), 15), { duration: 0.7 });
   }
 
   function restoreCachedSnapshot() {
@@ -1385,6 +1409,8 @@
     });
     els.closeCard.addEventListener('click', () => {
       selectedVehicle = null;
+      followSelectedVehicle = false;
+      updateFollowButton();
       clearSelectedRoute();
       closeVehicleCard();
       document.dispatchEvent(new CustomEvent('sofia-motion:vehicle-cleared'));
@@ -1395,6 +1421,24 @@
       if (!selectedVehicle) return;
       map.flyTo([selectedVehicle.latitude, selectedVehicle.longitude], Math.max(map.getZoom(), 16), { duration: 0.6 });
     });
+    const followButton = $('followVehicle');
+    if (followButton) followButton.addEventListener('click', () => {
+      if (!selectedVehicle) return;
+      followSelectedVehicle = !followSelectedVehicle;
+      updateFollowButton();
+      if (followSelectedVehicle) {
+        map.flyTo([selectedVehicle.latitude, selectedVehicle.longitude], Math.max(map.getZoom(), 16), { duration: 0.65 });
+        showToast(language === 'bg' ? 'Следването на превозното средство е включено.' : 'Vehicle follow is on.');
+      } else {
+        showToast(language === 'bg' ? 'Следването е изключено.' : 'Vehicle follow is off.');
+      }
+    });
+    map.on('dragstart', () => {
+      if (!followSelectedVehicle) return;
+      followSelectedVehicle = false;
+      updateFollowButton();
+      showToast(language === 'bg' ? 'Следването е спряно при местене на картата.' : 'Follow paused because you moved the map.');
+    });
     els.cityFocus.addEventListener('click', showMyLocation);
     els.zoomIn.addEventListener('click', () => map.zoomIn());
     els.zoomOut.addEventListener('click', () => map.zoomOut());
@@ -1404,7 +1448,7 @@
       const button = event.target.closest('button[data-nav]'); if (!button) return;
       const tab = button.dataset.nav;
       els.mobileNav.querySelectorAll('button').forEach(item => item.classList.toggle('active', item === button));
-      if (tab === 'map') { setMobilePanelCollapsed(true); selectedVehicle = null; clearSelectedRoute(); closeVehicleCard(); }
+      if (tab === 'map') { setMobilePanelCollapsed(true); selectedVehicle = null; followSelectedVehicle = false; updateFollowButton(); clearSelectedRoute(); closeVehicleCard(); }
       if (tab === 'stops') { setMobilePanelCollapsed(true); if (!stopsOn) toggleStopsLayer(); else map.flyTo(SOFIA, Math.max(map.getZoom(), 14)); }
     });
     if (els.mobilePanelToggle) els.mobilePanelToggle.addEventListener('click', () => setMobilePanelCollapsed(!els.sidePanel.classList.contains('is-collapsed')));
@@ -1435,6 +1479,7 @@
     set('#detailVehicleLabel','Vehicle','Превозно средство');
     set('#detailUpdatedLabel','Updated','Обновено');
     set('#focusVehicleLabel','FOCUS ON MAP','ПОКАЖИ НА КАРТАТА');
+    updateFollowButton();
     set('#plannerTitle','Plan your journey','Планирай пътуването си');
     set('#plannerIntro','Choose two stops to find public transport connections across Sofia.','Избери две спирки, за да намериш връзка с градски транспорт в София.');
     set('#plannerFromLabel','From','От');
@@ -1536,6 +1581,8 @@
     applyLanguage(language);
     restoreCachedSnapshot();
     await loadSnapshot();
+    initialSnapshotLoading = false;
+    renderList();
     await loadArrivals();
     await loadVehicles();
     if (STATIC_PAGES) {
