@@ -3,7 +3,8 @@
 
   const SOFIA = [42.6977, 23.3219];
   const STATIC_PAGES = true;
-  const REFRESH_MS = 60_000;
+  const REFRESH_MS = 20_000;
+  const DIRECT_FEED_URL = 'https://gtfs.sofiatraffic.bg/api/v1/vehicle-positions';
   const SNAPSHOT_STORAGE_KEY = 'sofia-motion-last-vehicles-v1';
 
   function apiUrl(endpoint) {
@@ -37,6 +38,8 @@
   let toastTimer = null;
   let refreshTimer = null;
   let lastFeedTimestamp = null;
+  let routeInfoById = new Map();
+  let directFetchInFlight = false;
 
   const MODE = {
     bus: { label: 'Bus', color: '#67d5bd', glyph: 'B' },
@@ -60,6 +63,25 @@
     if (route.startsWith('M')) return 'metro';
     if (route.startsWith('A')) return 'bus';
     return 'other';
+  }
+
+  function normalizedRouteId(value) {
+    return String(value || '').trim().replace(/^SOFIA:/i, '').toUpperCase();
+  }
+
+  function rememberRouteLookup(vehicles) {
+    for (const vehicle of vehicles || []) {
+      const key = normalizedRouteId(vehicle.routeId);
+      if (!key) continue;
+      if (vehicle.routeNumber || vehicle.routeType != null || vehicle.routeName) {
+        const previous = routeInfoById.get(key) || {};
+        routeInfoById.set(key, {
+          routeNumber: vehicle.routeNumber ? String(vehicle.routeNumber) : previous.routeNumber || null,
+          routeType: vehicle.routeType != null ? vehicle.routeType : previous.routeType ?? null,
+          routeName: vehicle.routeName || previous.routeName || '',
+        });
+      }
+    }
   }
 
   function routeLabel(vehicle) {
@@ -294,6 +316,7 @@
     try {
       const cached = JSON.parse(localStorage.getItem(SNAPSHOT_STORAGE_KEY) || 'null');
       if (!cached || !Array.isArray(cached.vehicles) || cached.vehicles.length === 0) return false;
+      rememberRouteLookup(cached.vehicles);
       vehicleData = cached.vehicles.map((vehicle) => ({
         ...vehicle,
         mode: modeFromRoute(vehicle.routeId, vehicle.routeType),
@@ -316,7 +339,7 @@
     }
   }
 
-  async function loadVehicles({ manual = false } = {}) {
+  async function loadSnapshot({ manual = false } = {}) {
     if (manual) els.refresh.classList.add('spinning');
     try {
       const url = apiUrl('vehicles');
@@ -330,6 +353,7 @@
       if (data.error) throw new Error(data.error);
       if (!Array.isArray(data.vehicles)) throw new Error('The published snapshot is missing its vehicles array.');
       const incoming = data.vehicles;
+      rememberRouteLookup(incoming);
       if (incoming.length === 0 && vehicleData.length > 0) {
         throw new Error('The new snapshot has no vehicles; keeping the last non-empty snapshot.');
       }
@@ -391,6 +415,226 @@
       }
       if (manual) showToast(`Snapshot refresh failed: ${error.message}`);
     } finally {
+      els.refresh.classList.remove('spinning');
+    }
+  }
+
+
+  // Minimal GTFS-Realtime protobuf reader for the fields used by this map.
+  // Wire types 0, 1, 2 and 5 are supported; unknown fields are safely skipped.
+  function readProtoFields(input) {
+    const bytes = input instanceof Uint8Array ? input : new Uint8Array(input);
+    const fields = new Map();
+    let offset = 0;
+
+    function readVarint() {
+      let value = 0n;
+      let shift = 0n;
+      for (let index = 0; index < 10; index += 1) {
+        if (offset >= bytes.length) throw new Error('Truncated GTFS-Realtime protobuf varint.');
+        const byte = bytes[offset++];
+        value |= BigInt(byte & 0x7f) << shift;
+        if ((byte & 0x80) === 0) return Number(value);
+        shift += 7n;
+      }
+      throw new Error('Invalid GTFS-Realtime protobuf varint.');
+    }
+
+    while (offset < bytes.length) {
+      const key = readVarint();
+      const fieldNumber = Math.floor(key / 8);
+      const wireType = key % 8;
+      if (!fieldNumber) throw new Error('Invalid GTFS-Realtime protobuf field.');
+
+      let value;
+      if (wireType === 0) {
+        value = readVarint();
+      } else if (wireType === 1) {
+        if (offset + 8 > bytes.length) throw new Error('Truncated GTFS-Realtime protobuf field.');
+        offset += 8;
+        continue;
+      } else if (wireType === 2) {
+        const length = readVarint();
+        if (!Number.isSafeInteger(length) || length < 0 || offset + length > bytes.length) {
+          throw new Error('Invalid GTFS-Realtime protobuf message length.');
+        }
+        value = bytes.subarray(offset, offset + length);
+        offset += length;
+      } else if (wireType === 5) {
+        if (offset + 4 > bytes.length) throw new Error('Truncated GTFS-Realtime protobuf float.');
+        value = new DataView(bytes.buffer, bytes.byteOffset + offset, 4).getFloat32(0, true);
+        offset += 4;
+      } else {
+        throw new Error('Unsupported GTFS-Realtime protobuf wire type: ' + wireType);
+      }
+
+      if (!fields.has(fieldNumber)) fields.set(fieldNumber, []);
+      fields.get(fieldNumber).push({ wireType, value });
+    }
+    return fields;
+  }
+
+  function protoBytes(fields, fieldNumber) {
+    const item = (fields.get(fieldNumber) || []).find((entry) => entry.wireType === 2);
+    return item ? item.value : null;
+  }
+
+  function protoRepeatedBytes(fields, fieldNumber) {
+    return (fields.get(fieldNumber) || [])
+      .filter((entry) => entry.wireType === 2)
+      .map((entry) => entry.value);
+  }
+
+  function protoNumber(fields, fieldNumber) {
+    const item = (fields.get(fieldNumber) || []).find((entry) => entry.wireType === 0);
+    return item ? item.value : null;
+  }
+
+  function protoFloat(fields, fieldNumber) {
+    const item = (fields.get(fieldNumber) || []).find((entry) => entry.wireType === 5);
+    return item ? item.value : null;
+  }
+
+  function protoString(fields, fieldNumber) {
+    const bytes = protoBytes(fields, fieldNumber);
+    return bytes ? new TextDecoder().decode(bytes) : '';
+  }
+
+  function decodeVehicleFeed(buffer) {
+    const feed = readProtoFields(buffer);
+    const headerBytes = protoBytes(feed, 1);
+    const header = headerBytes ? readProtoFields(headerBytes) : new Map();
+    const feedTimestamp = protoNumber(header, 3);
+    const vehicles = [];
+
+    for (const entityBytes of protoRepeatedBytes(feed, 2)) {
+      const entity = readProtoFields(entityBytes);
+      const descriptor = protoBytes(entity, 1);
+      const descriptorFields = descriptor ? readProtoFields(descriptor) : new Map();
+      const vehicleBytes = protoBytes(entity, 4);
+      if (!vehicleBytes) continue;
+
+      const vehicle = readProtoFields(vehicleBytes);
+      const positionBytes = protoBytes(vehicle, 2);
+      if (!positionBytes) continue;
+      const position = readProtoFields(positionBytes);
+      const latitude = protoFloat(position, 1);
+      const longitude = protoFloat(position, 2);
+      if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) continue;
+      if (latitude < 41.5 || latitude > 43.8 || longitude < 22.0 || longitude > 24.7) continue;
+
+      const tripBytes = protoBytes(vehicle, 1);
+      const trip = tripBytes ? readProtoFields(tripBytes) : new Map();
+      const vehicleDescriptorBytes = protoBytes(vehicle, 8);
+      const vehicleDescriptor = vehicleDescriptorBytes ? readProtoFields(vehicleDescriptorBytes) : new Map();
+
+      const routeIdRaw = protoString(trip, 5);
+      const routeId = routeIdRaw.replace(/^SOFIA:/i, '');
+      const routeInfo = routeInfoById.get(normalizedRouteId(routeId)) || {};
+      const descriptorId = protoString(vehicleDescriptor, 1);
+      const descriptorLabel = protoString(vehicleDescriptor, 2);
+      const entityId = protoString(descriptorFields, 1);
+      const id = descriptorId || descriptorLabel || entityId || ('vehicle-' + (vehicles.length + 1));
+      const timestamp = protoNumber(vehicle, 5);
+
+      vehicles.push({
+        id: String(id),
+        label: descriptorLabel || String(id),
+        routeId,
+        routeNumber: routeInfo.routeNumber || null,
+        routeName: routeInfo.routeName || '',
+        routeType: routeInfo.routeType ?? null,
+        tripId: protoString(trip, 1),
+        latitude,
+        longitude,
+        bearing: protoFloat(position, 3),
+        speedMps: protoFloat(position, 5),
+        timestamp: timestamp || feedTimestamp || null,
+        currentStopSequence: protoNumber(vehicle, 3),
+        stopId: protoString(vehicle, 7),
+        vehicleStatus: protoNumber(vehicle, 4),
+      });
+    }
+
+    return { feedTimestamp, vehicles };
+  }
+
+  async function loadVehicles({ manual = false } = {}) {
+    if (directFetchInFlight) return;
+    directFetchInFlight = true;
+    if (manual) els.refresh.classList.add('spinning');
+
+    try {
+      const response = await fetch(DIRECT_FEED_URL, {
+        cache: 'no-store',
+        mode: 'cors',
+        credentials: 'omit',
+      });
+      if (!response.ok) throw new Error('HTTP ' + response.status + ' from Sofia Traffic live feed');
+      const buffer = await response.arrayBuffer();
+      if (buffer.byteLength < 8) throw new Error('Sofia Traffic returned an empty or incomplete live feed.');
+
+      const decoded = decodeVehicleFeed(buffer);
+      const incoming = decoded.vehicles;
+      if (incoming.length === 0 && vehicleData.length > 0) {
+        throw new Error('The live feed contained no vehicle positions; keeping the last good data.');
+      }
+
+      rememberRouteLookup(incoming);
+      vehicleData = incoming.map((vehicle) => ({
+        ...vehicle,
+        mode: modeFromRoute(vehicle.routeId, vehicle.routeType),
+        routeNumber: vehicle.routeNumber ? String(vehicle.routeNumber) : null,
+      }));
+      lastFeedTimestamp = decoded.feedTimestamp || incoming.reduce((latest, vehicle) => {
+        return Math.max(latest, Number(vehicle.timestamp) || 0);
+      }, 0) || lastFeedTimestamp;
+
+      if (vehicleData.length > 0) {
+        try {
+          localStorage.setItem(SNAPSHOT_STORAGE_KEY, JSON.stringify({
+            feedTimestamp: lastFeedTimestamp,
+            vehicles: incoming,
+          }));
+        } catch (storageError) {
+          // The live map still works when local storage is unavailable or full.
+        }
+      }
+
+      renderAll();
+      setConnection('connected', 'LIVE FEED CONNECTED');
+      const freshness = lastFeedTimestamp ? Date.now() - lastFeedTimestamp * 1000 : null;
+      els.fresh.textContent = freshness != null && freshness >= 0 && freshness < 60_000
+        ? 'LIVE'
+        : (freshness != null && freshness >= 0 ? Math.round(freshness / 1000) + 'S OLD' : 'LIVE');
+      els.updated.textContent = formatTime(lastFeedTimestamp);
+
+      if (!firstFitDone && vehicleData.length) {
+        const bounds = L.latLngBounds(vehicleData.map((vehicle) => [vehicle.latitude, vehicle.longitude]));
+        if (bounds.isValid()) map.fitBounds(bounds.pad(0.08), { maxZoom: 14, animate: false });
+        firstFitDone = true;
+      }
+      if (selectedVehicle) {
+        const newerSelected = vehicleData.find((item) => item.id === selectedVehicle.id);
+        if (newerSelected) selectVehicle(newerSelected.id, false);
+        else { selectedVehicle = null; els.card.classList.add('hidden'); }
+      }
+      if (manual) showToast('Updated from Sofia Traffic: ' + vehicleData.length + ' live vehicles.');
+    } catch (error) {
+      if (vehicleData.length) {
+        setConnection('stale', 'LIVE FEED RETRYING · SHOWING SAVED DATA');
+        els.fresh.textContent = 'LIVE UPDATE FAILED';
+        els.updated.textContent = formatTime(lastFeedTimestamp);
+      } else {
+        setConnection('error', 'LIVE FEED UNAVAILABLE');
+        els.fresh.textContent = 'OFFLINE';
+        els.updated.textContent = 'Not connected';
+        els.list.innerHTML = '<div class="empty-state error-empty"><strong>Could not load live locations</strong><span>' +
+          escapeHtml(error.message) + '<br/>Check your internet connection and refresh.</span></div>';
+      }
+      if (manual) showToast('Live feed refresh failed; keeping the last saved positions. ' + error.message);
+    } finally {
+      directFetchInFlight = false;
       els.refresh.classList.remove('spinning');
     }
   }
@@ -479,18 +723,24 @@
     initMap();
     bindEvents();
     restoreCachedSnapshot();
+    await loadSnapshot();
     await loadVehicles();
     if (STATIC_PAGES) {
       const listHeading = document.querySelector('.list-head .eyebrow');
-      if (listHeading) listHeading.textContent = 'PUBLISHED SNAPSHOT';
+      if (listHeading) listHeading.textContent = 'DIRECT LIVE FEED';
       const intro = document.querySelector('.panel-intro p');
-      if (intro) intro.textContent = 'Recent bus, tram and trolleybus positions from Sofia’s official feed. GitHub Pages publishes a refreshed data snapshot about every 5 minutes.';
+      if (intro) intro.textContent = 'Bus, tram and trolleybus positions requested directly from Sofia’s official feed and refreshed every 20 seconds while this page is open.';
       const aboutText = els.aboutDialog.querySelector('p');
-      if (aboutText) aboutText.textContent = 'Vehicle positions are decoded from Sofia Traffic GTFS-Realtime. This GitHub Pages edition displays the latest snapshot published by GitHub Actions, usually refreshed about every five minutes.';
-      els.refresh.title = 'Reload latest published snapshot';
-      els.refresh.setAttribute('aria-label', 'Reload latest published snapshot');
+      if (aboutText) aboutText.textContent = 'Vehicle positions are decoded in your browser from Sofia Traffic GTFS-Realtime. The map requests an update every 20 seconds while this page is visible; the last saved positions remain available if the live feed is temporarily unreachable.';
+      els.refresh.title = 'Fetch latest live vehicle positions';
+      els.refresh.setAttribute('aria-label', 'Fetch latest live vehicle positions');
     }
-    refreshTimer = setInterval(() => loadVehicles(), REFRESH_MS);
+    refreshTimer = setInterval(() => {
+      if (document.visibilityState === 'visible') loadVehicles();
+    }, REFRESH_MS);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') loadVehicles();
+    });
     window.addEventListener('beforeunload', () => clearInterval(refreshTimer));
   }
 
