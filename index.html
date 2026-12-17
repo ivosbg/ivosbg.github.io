@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#08110c" />
   <meta name="color-scheme" content="dark" />
   <meta name="description" content="Live public transport and cycling infrastructure map for Sofia, Bulgaria." />
@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://tile.openstreetmap.org" />
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
-  <link rel="stylesheet" href="./styles.css?v=20261217-fleet-scroll-location1" />
+  <link rel="stylesheet" href="./styles.css?v=20261217-premium2" />
   <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   <script src="./config.js?v=20261217-static-fix2"></script>
   <script defer src="./app.js?v=20261217-fleet-scroll-location1"></script>
@@ -61,7 +61,6 @@
 
       <div class="tools-row">
         <label class="search-box"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.3"/><path d="m15.4 15.4 4.1 4.1"/></svg><input id="searchInput" type="search" placeholder="Search route or vehicle" autocomplete="off"/><kbd>/</kbd></label>
-        <button id="refreshBtn" class="refresh-btn" title="Refresh live data" aria-label="Refresh live data"><svg viewBox="0 0 24 24"><path d="M20 7v5h-5M4.6 10A7.5 7.5 0 0 1 18 7l2 5M4 17v-5h5m10.4 2A7.5 7.5 0 0 1 6 17l-2-5"/></svg></button>
       </div>
 
       <div class="filter-row" role="group" aria-label="Filter transport modes">
@@ -83,6 +82,7 @@
       <button class="map-action" id="cityFocus" title="Show my location" aria-label="Show my location"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3M12 19v3M2 12h3m14 0h3"/></svg></button>
       <div class="zoom-stack"><button id="zoomIn" aria-label="Zoom in">+</button><button id="zoomOut" aria-label="Zoom out">−</button></div>
       <button class="layer-btn" id="cyclingToggle" aria-pressed="false"><span class="layer-glyph">⌁</span><span>BIKE LANES</span><i></i></button>
+      <button id="refreshBtn" class="map-action refresh-btn map-refresh" title="Refresh live data" aria-label="Refresh live data"><svg viewBox="0 0 24 24"><path d="M20 7v5h-5M4.6 10A7.5 7.5 0 0 1 18 7l2 5M4 17v-5h5m10.4 2A7.5 7.5 0 0 1 6 17l-2-5"/></svg></button>
     </div>
 
     <div class="map-legend" id="mapLegend">

@@ -1604,3 +1604,226 @@ button:focus-visible, a:focus-visible, input:focus-visible {
     animation: none !important;
   }
 }
+
+
+/* ═════════════════════════════════════════════════════════════
+   PREMIUM PASS · readable type, calmer surfaces, better touch
+   Loaded last on purpose: it refines every layer above it.
+   ═════════════════════════════════════════════════════════════ */
+:root{
+  --surface:rgba(10,18,13,.92);
+  --surface-solid:#0d1812;
+  --hair:rgba(226,246,233,.10);
+  --hair-strong:rgba(226,246,233,.18);
+  --ink:#f3f9f4;
+  --ink-2:#b4c6ba;
+  --ink-3:#8da295;
+  --ease:cubic-bezier(.22,.8,.2,1);
+  --r-sm:10px;--r-md:14px;--r-lg:22px;
+}
+
+/* ── Type scale: nothing below 10px ───────────────────────── */
+.eyebrow,.today-mark,.list-head .eyebrow{font-size:10px;letter-spacing:1.2px}
+.brand-location{font-size:10px;letter-spacing:.9px}
+.live-state{font-size:10px;letter-spacing:.5px;min-height:38px}
+.panel-intro p{font-size:13px;line-height:1.6;color:var(--ink-2);max-width:330px}
+.data-source-line{font-size:10px;letter-spacing:.8px}
+.metric-label{font-size:9.5px;letter-spacing:.6px}
+.metric-foot,.metric-main .metric-foot{font-size:10px}
+.metric strong{font-size:24px}
+.search-box input{font-size:14px}
+.search-box kbd{font-size:10px}
+.filter{font-size:12px;font-weight:600}
+.filter span{font-size:11px}
+.list-head strong{font-size:13px}
+.fresh-badge{font-size:10px}
+.row-mode{font-size:11px;width:40px;height:40px;border-radius:12px}
+.row-main strong{font-size:14px}
+.row-main small,.row-right small{font-size:11px}
+.row-right strong{font-size:11px}
+.empty-state strong{font-size:14px}
+.empty-state span{font-size:12px}
+.bottom-label,.bottom-line strong{font-size:10px}
+.attribution{font-size:10.5px}
+.layer-btn{font-size:10px;letter-spacing:.7px}
+.map-legend{font-size:11px}
+.map-credit{font-size:9.5px}
+.card-kicker{font-size:10px}
+.card-title span{font-size:13px}
+.card-meta{font-size:10px}
+.card-foot{font-size:12px}
+.focus-vehicle{font-size:11px;letter-spacing:.7px}
+.toast{font-size:13px}
+.dialog-kicker{font-size:10px}
+.about-dialog p{font-size:13px}
+.source-card strong{font-size:13px}
+.source-card span,.source-card a{font-size:11.5px}
+.licence-note{font-size:11px!important}
+.route-tooltip{font-size:11px!important}
+
+/* ── Surfaces: one glass language, quieter borders ────────── */
+.topbar{height:76px;border-bottom:1px solid var(--hair);background:linear-gradient(180deg,rgba(6,12,9,.94),rgba(7,14,10,.74))}
+.topbar::after{opacity:.5}
+.side-panel{
+  width:404px;border-radius:var(--r-lg);border:1px solid var(--hair-strong);
+  background:linear-gradient(170deg,rgba(15,27,20,.97),rgba(7,14,10,.97));
+  box-shadow:0 40px 100px -20px rgba(0,0,0,.65),0 2px 0 rgba(255,255,255,.04) inset;
+}
+.panel-intro{padding:28px 28px 20px}
+.panel-intro h1{font-size:46px;letter-spacing:-2.3px;line-height:.95}
+.metrics,.tools-row,.filter-row{padding-inline:22px}
+.metric{height:70px;padding:11px 12px;border-radius:var(--r-md)}
+.metric-main{height:78px;border-radius:var(--r-md)}
+.metric-main strong{font-size:44px}
+.search-box,.refresh-btn{height:46px;border-radius:var(--r-md)}
+.refresh-btn{width:46px}
+.filter{height:34px;padding-inline:13px}
+.filter.active{background:rgba(167,239,199,.16);border-color:rgba(167,239,199,.38)}
+.list-head{padding:16px 22px 12px}
+
+/* fleet list: soft fade at the edges, accent bar on selection */
+.vehicle-list{
+  padding:4px 12px 16px;
+  -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 10px,#000 calc(100% - 22px),transparent 100%);
+  mask-image:linear-gradient(180deg,transparent 0,#000 10px,#000 calc(100% - 22px),transparent 100%);
+}
+.vehicle-row{position:relative;min-height:56px;padding:8px 12px;border-radius:var(--r-md);transition:background .2s var(--ease),border-color .2s var(--ease)}
+.vehicle-row:hover{transform:none}
+.vehicle-row.selected{background:linear-gradient(100deg,rgba(167,239,199,.14),rgba(167,239,199,.04));border-color:rgba(167,239,199,.2)}
+.vehicle-row.selected::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:3px;border-radius:0 3px 3px 0;background:var(--mint)}
+.panel-bottom{padding:13px 22px 15px}
+
+/* ── Map controls ─────────────────────────────────────────── */
+.map-actions{top:100px;right:26px}
+.map-action,.zoom-stack button{width:46px;height:46px;border-radius:var(--r-md)}
+.layer-btn{height:44px;border-radius:var(--r-md);padding-inline:14px}
+.map-legend{border-radius:var(--r-md);padding:12px 16px;gap:16px}
+.map-credit{left:454px}
+
+/* ── Vehicle markers: crisper, easier to read at a glance ─── */
+.vehicle-pin{height:30px;padding-inline:9px;border-radius:10px}
+.vehicle-pin i{font-size:11.5px;letter-spacing:-.3px}
+
+/* ── Selected vehicle card ────────────────────────────────── */
+.vehicle-card{width:324px;padding:22px;border-radius:20px;bottom:92px}
+.card-title strong{font-size:40px;letter-spacing:-1.2px}
+.focus-vehicle{height:44px;border-radius:12px}
+.card-close{width:34px;height:34px;font-size:22px}
+
+/* ── Dialog ───────────────────────────────────────────────── */
+.about-dialog{padding:30px;border-radius:24px}
+.about-dialog h2{font-size:32px;letter-spacing:-1px}
+.dialog-x{width:34px;height:34px}
+
+/* Hover effects only where a real pointer exists */
+@media (hover:none){
+  .metric:hover,.filter:hover,.map-action:hover,.zoom-stack button:hover,.layer-btn:hover,
+  .refresh-btn:hover,.icon-btn:hover,.focus-vehicle:hover,.brand:hover{transform:none}
+}
+button:active{transition-duration:.08s}
+.map-action:active,.zoom-stack button:active,.layer-btn:active,.filter:active,.refresh-btn:active{transform:scale(.95)}
+
+/* ── Large screens: give the panel more room ──────────────── */
+@media (min-width:1500px){
+  .side-panel{width:432px;left:32px;top:104px;bottom:32px}
+  .map-credit{left:486px}
+  .map-actions{right:32px}.map-legend{right:32px}.vehicle-card{right:32px}
+}
+
+/* ── Tablet ───────────────────────────────────────────────── */
+@media (max-width:1050px) and (min-width:601px){
+  .side-panel{width:min(380px,calc(100vw - 32px))}
+  .panel-intro h1{font-size:38px}
+  .map-credit{left:410px}
+}
+
+/* ── Phone: map first, bottom sheet, thumb-sized targets ──── */
+@media (max-width:600px){
+  .topbar{height:calc(58px + env(safe-area-inset-top))}
+  .brand-word{font-size:12px;letter-spacing:1.1px}
+  .live-state{font-size:9.5px;letter-spacing:.2px;max-width:min(150px,40vw);min-height:34px;padding:6px 10px}
+  .icon-btn{width:38px;height:38px;font-size:14px}
+
+  .side-panel{
+    height:min(66dvh,600px);border-radius:26px 26px 20px 20px;
+    left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));
+    bottom:max(8px,env(safe-area-inset-bottom));
+    box-shadow:0 -10px 60px rgba(0,0,0,.45),0 24px 70px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.07);
+  }
+  .mobile-panel-toggle{min-height:60px;padding:14px 18px 8px}
+  .mobile-sheet-grip{top:7px;width:40px;height:4px}
+  .mobile-sheet-title{font-size:11px;letter-spacing:1px}
+  .mobile-sheet-hint{font-size:11px;font-weight:600}
+  .mobile-sheet-chevron{width:30px;height:30px;font-size:17px}
+  .side-panel.is-collapsed{height:68px;min-height:68px;max-height:68px}
+
+  /* The intro copy is marketing; on a phone the fleet matters more */
+  .panel-intro{padding:14px 18px 10px}
+  .panel-intro .eyebrow,.panel-intro p,.data-source-line{display:none}
+  .panel-intro h1{margin:0;font-size:26px;letter-spacing:-1.2px}
+  .panel-intro h1 br{display:none}
+
+  .metrics{gap:7px;padding:0 14px 10px}
+  .metric{height:58px;padding:8px 10px;border-radius:12px}
+  .metric-main{height:64px;padding:8px 14px}
+  .metric-main strong{font-size:34px}
+  .metric-label{font-size:9px}
+  .metric strong{font-size:20px;margin:4px 0 2px}
+  .metric-foot,.metric-main .metric-foot{font-size:9.5px}
+
+  .tools-row{padding:0 14px 9px;gap:8px}
+  .search-box,.refresh-btn{height:46px;border-radius:14px}
+  .refresh-btn{width:46px}
+  .search-box input{font-size:16px}   /* stops iOS zoom-on-focus */
+  .filter-row{padding:0 14px 11px}
+  .filter{height:38px;min-height:38px;padding-inline:14px;font-size:13px}
+  .filter span{font-size:12px}
+  .list-head{padding:12px 16px 9px}
+  .list-head strong{font-size:13px}
+  .fresh-badge{font-size:10px;padding:6px 9px}
+  .vehicle-list{padding:2px 8px 10px}
+  .vehicle-row{min-height:58px;padding:8px 10px}
+  .row-mode{width:40px;height:40px;font-size:11px}
+  .row-main strong{font-size:15px}
+  .row-main small,.row-right small{font-size:11px}
+  .row-right{max-width:120px}
+  .row-right strong{font-size:11px}
+  .panel-bottom{padding:10px 16px calc(11px + env(safe-area-inset-bottom))}
+  .bottom-label,.bottom-line strong{font-size:10px}
+  .attribution{font-size:10px}
+
+  .map-actions{top:calc(70px + env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));gap:8px}
+  .map-action,.zoom-stack button{width:46px;height:46px;border-radius:14px}
+  .zoom-stack{border-radius:14px}
+  .layer-btn{height:44px;min-height:44px;font-size:10px;padding-inline:12px;border-radius:14px}
+
+  .vehicle-card{top:calc(70px + env(safe-area-inset-top));right:66px;left:10px;padding:16px 18px;border-radius:18px}
+  .card-title strong{font-size:32px}
+  .card-meta{font-size:10px;padding:10px 0}
+  .card-foot{font-size:12px}
+  .focus-vehicle{height:46px;font-size:11px}
+  .toast{font-size:13px;padding:12px 16px;border-radius:14px}
+  .about-dialog{padding:26px 20px;border-radius:22px}
+  .about-dialog h2{font-size:28px}
+}
+@media (max-width:360px){
+  .brand-word{font-size:10px}
+  .metric-label{font-size:8.5px}
+  .filter{padding-inline:11px;font-size:12px}
+}
+
+/* Landscape phones: keep the compact side layout readable */
+@media (max-height:560px) and (orientation:landscape) and (max-width:900px){
+  .side-panel{border-radius:18px;width:min(380px,50vw)}
+  .panel-intro{padding:10px 16px 6px}
+  .panel-intro .eyebrow,.panel-intro p,.data-source-line{display:none}
+  .panel-intro h1{font-size:22px;margin:0}
+  .metric{height:46px}.metric-main{height:50px}
+  .filter,.search-box,.refresh-btn{height:36px}
+}
+
+/* Refresh lives in the map controls, directly under BIKE LANES */
+.map-actions .map-refresh{width:46px;height:46px;border-radius:var(--r-md);background:rgba(9,18,12,.91);border:1px solid rgba(231,246,236,.17)}
+.map-actions .map-refresh:hover{transform:translateY(-2px)}
+.map-actions .map-refresh.spinning{color:var(--mint)}
+@media (max-width:600px){.map-actions .map-refresh{width:46px;height:46px;border-radius:14px}}
