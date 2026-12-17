@@ -1,6 +1,7 @@
 import unittest
+from types import SimpleNamespace
 
-from scripts.build_pages import build_route_lookup, lookup_route, normalize_route_id
+from scripts.build_pages import build_route_lookup, lookup_route, normalize_route_id, translation_text
 
 
 class RouteLookupTests(unittest.TestCase):
@@ -30,6 +31,13 @@ class RouteLookupTests(unittest.TestCase):
     def test_route_id_prefix_is_normalized_case_insensitively(self):
         self.assertEqual(normalize_route_id("sofia:A3"), "A3")
         self.assertEqual(normalize_route_id("SOFIA:A3"), "A3")
+
+    def test_translated_string_reads_translation_field(self):
+        message = SimpleNamespace(translation=[
+            SimpleNamespace(language="en", text="Diversion"),
+            SimpleNamespace(language="bg", text="Обход"),
+        ])
+        self.assertEqual(translation_text(message), "Обход")
 
 
 if __name__ == "__main__":
