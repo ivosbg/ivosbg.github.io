@@ -24,7 +24,7 @@
     detailTime: $('detailTime'), detailExtra: $('detailExtra'),
     closeCard: $('closeCard'), focusVehicle: $('focusVehicle'),
     cityFocus: $('cityFocus'), zoomIn: $('zoomIn'), zoomOut: $('zoomOut'),
-    cyclingToggle: $('cyclingToggle'), aboutBtn: $('aboutBtn'), aboutDialog: $('aboutDialog'),
+    cyclingToggle: $('cyclingToggle'), stopsToggle: $('stopsToggle'), aboutBtn: $('aboutBtn'), aboutDialog: $('aboutDialog'),
     toast: $('toast'),
   };
 
@@ -37,6 +37,9 @@
   let firstFitDone = false;
   let cyclingLayer = null;
   let cyclingLoaded = false;
+  let stopsData = null;
+  let stopsGroup = null;
+  let stopsOn = false;
   let toastTimer = null;
   let refreshTimer = null;
   let lastFeedTimestamp = null;
@@ -785,6 +788,68 @@
     }
   }
 
+  // ---- Bus, tram and trolleybus stops (static GTFS snapshot) ----
+  // Stop record: [id, code, name, lat, lon, buses[], trams[], trolleys[]]
+  const STOPS_MIN_ZOOM = 14;
+  const STOP_COLORS = { bus: '#16915f', tram: '#e4571b', trolley: '#2467e8', mixed: '#16202e', none: '#7b8798' };
+
+  function stopColor(stop) {
+    const kinds = [stop[5].length && 'bus', stop[6].length && 'tram', stop[7].length && 'trolley'].filter(Boolean);
+    return STOP_COLORS[kinds.length === 1 ? kinds[0] : kinds.length ? 'mixed' : 'none'];
+  }
+
+  function stopPopup(stop) {
+    const groups = [['Bus', stop[5]], ['Tram', stop[6]], ['Trolleybus', stop[7]]]
+      .filter(([, lines]) => lines.length)
+      .map(([label, lines]) => `<div><strong>${label}</strong> ${lines.map(escapeHtml).join(', ')}</div>`)
+      .join('');
+    const code = stop[1] ? `<small>Stop ${escapeHtml(stop[1])}</small><br/>` : '';
+    return `<strong>${escapeHtml(stop[2] || 'Stop')}</strong><br/>${code}${groups}`;
+  }
+
+  function renderStops() {
+    if (!stopsGroup) return;
+    stopsGroup.clearLayers();
+    if (!stopsOn || !stopsData || map.getZoom() < STOPS_MIN_ZOOM) return;
+    const bounds = map.getBounds().pad(0.25);
+    const radius = map.getZoom() >= 16 ? 7 : 5;
+    for (const stop of stopsData) {
+      if (!bounds.contains([stop[3], stop[4]])) continue;
+      L.circleMarker([stop[3], stop[4]], { radius, weight: 2, color: '#fff', fillColor: stopColor(stop), fillOpacity: 1 })
+        .bindPopup(() => stopPopup(stop))
+        .addTo(stopsGroup);
+    }
+  }
+
+  async function toggleStopsLayer() {
+    if (stopsOn) {
+      stopsOn = false;
+      renderStops();
+      els.stopsToggle.setAttribute('aria-pressed', 'false');
+      showToast('Stops hidden');
+      return;
+    }
+    els.stopsToggle.classList.add('loading');
+    try {
+      if (!stopsData) {
+        const response = await fetch(apiUrl('stops'), { cache: 'no-store' });
+        const data = await response.json();
+        if (!response.ok || data.error) throw new Error(data.error || `HTTP ${response.status}`);
+        if (!Array.isArray(data.stops)) throw new Error('unexpected stops format');
+        stopsData = data.stops;
+      }
+      if (!stopsGroup) stopsGroup = L.layerGroup().addTo(map);
+      stopsOn = true;
+      renderStops();
+      els.stopsToggle.setAttribute('aria-pressed', 'true');
+      showToast(map.getZoom() < STOPS_MIN_ZOOM ? 'Zoom in closer to see stops' : `${stopsData.length} stops on the map`);
+    } catch (error) {
+      showToast(`Could not load stops: ${error.message}`);
+    } finally {
+      els.stopsToggle.classList.remove('loading');
+    }
+  }
+
   // Liquid-glass switch behaviour (tap, drag, keyboard) for the BIKE LANES layer.
   // The switch only animates; `onToggle` is the real layer logic and owns aria-pressed.
   function setupLiquidSwitch(el, onToggle) {
@@ -914,6 +979,8 @@
     els.zoomIn.addEventListener('click', () => map.zoomIn());
     els.zoomOut.addEventListener('click', () => map.zoomOut());
     setupLiquidSwitch(els.cyclingToggle, toggleCyclingLayer);
+    setupLiquidSwitch(els.stopsToggle, toggleStopsLayer);
+    map.on('moveend', renderStops);
     els.aboutBtn.addEventListener('click', () => els.aboutDialog.showModal());
     document.addEventListener('keydown', (event) => {
       if (event.key === '/' && !['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) {

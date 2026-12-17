@@ -44,6 +44,7 @@ The generated static website is written to dist/.
 - Vehicle positions: https://gtfs.sofiatraffic.bg/api/v1/vehicle-positions
 - Static GTFS ZIP and route table: https://gtfs.sofiatraffic.bg/api/v1/static
 - Service alerts: https://gtfs.sofiatraffic.bg/api/v1/alerts
+- Stops and the lines serving them: derived from the same static GTFS ZIP (stops.txt, trips.txt, stop_times.txt, routes.txt).
 - Cycling overlay: SofiaPlan ArcGIS FeatureServer layer 109. Source data is dated 1 February 2021, so it is not shown as a live construction-status layer.
 - Background map: OpenStreetMap contributors.
 

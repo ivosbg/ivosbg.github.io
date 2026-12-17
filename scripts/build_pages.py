@@ -106,16 +106,107 @@ def fetch_json(url: str) -> dict[str, Any]:
     return payload
 
 
+_STATIC_GTFS_BYTES: bytes | None = None
+
+
+def open_static_gtfs() -> zipfile.ZipFile:
+    """Download the static GTFS ZIP once per build and share it between data files."""
+    global _STATIC_GTFS_BYTES
+    if _STATIC_GTFS_BYTES is None:
+        _STATIC_GTFS_BYTES = fetch_bytes(URLS["static_gtfs"])
+    return zipfile.ZipFile(io.BytesIO(_STATIC_GTFS_BYTES))
+
+
+def gtfs_member(archive: zipfile.ZipFile, filename: str) -> str | None:
+    return next((n for n in archive.namelist() if n.lower().endswith(filename)), None)
+
+
+def gtfs_rows(archive: zipfile.ZipFile, filename: str):
+    """Stream a GTFS table row by row (stop_times.txt is large)."""
+    name = gtfs_member(archive, filename)
+    if not name:
+        return None
+    return csv.DictReader(io.TextIOWrapper(archive.open(name), encoding="utf-8-sig", newline=""))
+
+
 def fetch_route_lookup() -> dict[str, dict[str, Any]]:
-    with zipfile.ZipFile(io.BytesIO(fetch_bytes(URLS["static_gtfs"]))) as archive:
-        routes_path = next(
-            (name for name in archive.namelist() if name.lower().endswith("routes.txt")),
-            None,
-        )
+    with open_static_gtfs() as archive:
+        routes_path = gtfs_member(archive, "routes.txt")
         if not routes_path:
             raise RuntimeError("The static GTFS ZIP does not contain routes.txt")
         routes_csv = archive.read(routes_path).decode("utf-8-sig")
     return build_route_lookup(routes_csv)
+
+
+STOP_MODES = {0: "trams", 5: "trams", 3: "buses", 11: "trolleys"}
+
+
+def line_sort_key(label: str) -> tuple[int, int, str]:
+    digits = "".join(ch for ch in label if ch.isdigit())
+    return (0, int(digits), label) if digits else (1, 0, label)
+
+
+def build_stops_data(archive: zipfile.ZipFile) -> dict[str, Any]:
+    """Bus, tram and trolleybus stops from static GTFS, with the public line numbers serving each.
+
+    Record format: [stop_id, stop_code, name, latitude, longitude, buses, trams, trolleys].
+    """
+    stop_rows = gtfs_rows(archive, "stops.txt")
+    if stop_rows is None:
+        raise RuntimeError("The static GTFS ZIP does not contain stops.txt")
+    stops: dict[str, list[Any]] = {}
+    for row in stop_rows:
+        if (row.get("location_type") or "0").strip() not in ("", "0"):
+            continue  # stations / entrances are not boarding points
+        stop_id = (row.get("stop_id") or "").strip()
+        try:
+            lat, lon = float(row.get("stop_lat")), float(row.get("stop_lon"))
+        except (TypeError, ValueError):
+            continue
+        if not stop_id or not (41.5 <= lat <= 43.8 and 22.0 <= lon <= 24.7):
+            continue
+        stops[stop_id] = [stop_id, (row.get("stop_code") or "").strip(), (row.get("stop_name") or "").strip(),
+                          round(lat, 6), round(lon, 6)]
+
+    lines_available = False
+    served: dict[str, dict[str, set[str]]] = {}
+    routes_name, trips_rows = gtfs_member(archive, "routes.txt"), gtfs_rows(archive, "trips.txt")
+    times_rows = gtfs_rows(archive, "stop_times.txt")
+    if routes_name and trips_rows is not None and times_rows is not None:
+        route_lookup = build_route_lookup(archive.read(routes_name).decode("utf-8-sig"))
+        trip_line: dict[str, tuple[str, str]] = {}
+        for trip in trips_rows:
+            info = lookup_route(route_lookup, trip.get("route_id") or "")
+            mode = STOP_MODES.get(info.get("routeType")) if info else None
+            if mode and info.get("routeNumber"):
+                trip_line[(trip.get("trip_id") or "").strip()] = (mode, info["routeNumber"])
+        for item in times_rows:
+            line = trip_line.get((item.get("trip_id") or "").strip())
+            if line:
+                served.setdefault((item.get("stop_id") or "").strip(), {}).setdefault(line[0], set()).add(line[1])
+        lines_available = True
+
+    records = []
+    for stop_id, record in stops.items():
+        modes = served.get(stop_id, {})
+        if lines_available and not modes:
+            continue  # metro-only or unused stops
+        records.append(record + [sorted(modes.get(m, ()), key=line_sort_key) for m in ("buses", "trams", "trolleys")])
+    if not records:
+        raise RuntimeError("No usable stops were found in the static GTFS data")
+    return {
+        "source": "Център за градска мобилност / Столична община",
+        "licence": "CC BY 4.0",
+        "linesAvailable": lines_available,
+        "count": len(records),
+        "snapshotGeneratedAt": utc_now(),
+        "stops": records,
+    }
+
+
+def build_stops() -> dict[str, Any]:
+    with open_static_gtfs() as archive:
+        return build_stops_data(archive)
 
 
 def as_number(value: Any) -> int | float | None:
@@ -300,7 +391,7 @@ def write_endpoint(name: str, build: Any) -> None:
     except Exception as error:
         failure = {
             "error": str(error),
-            "source": "SofiaPlan ArcGIS" if name == "cycling" else "Sofia Traffic GTFS-Realtime",
+            "source": {"cycling": "SofiaPlan ArcGIS", "stops": "Sofia Traffic static GTFS"}.get(name, "Sofia Traffic GTFS-Realtime"),
             "checkedAt": utc_now(),
             "hint": "No sample positions are shown. The next scheduled GitHub Actions run will try again.",
         }
@@ -327,7 +418,7 @@ def build_site(assets_only: bool = False) -> None:
             "error": "Live data has not been generated yet. Run the GitHub Actions workflow to fetch the latest Sofia feed.",
             "checkedAt": utc_now(),
         }
-        for name in ("vehicles", "alerts", "cycling"):
+        for name in ("vehicles", "alerts", "cycling", "stops"):
             write_json(OUTPUT / "data" / f"{name}.json", message)
         print(f"Static assets prepared in {OUTPUT} (without fetching upstream data).")
         return
@@ -335,6 +426,7 @@ def build_site(assets_only: bool = False) -> None:
     write_endpoint("vehicles", build_vehicles)
     write_endpoint("alerts", build_alerts)
     write_endpoint("cycling", build_cycling)
+    write_endpoint("stops", build_stops)
     print(f"Static site and data snapshots built in {OUTPUT}.")
 
 

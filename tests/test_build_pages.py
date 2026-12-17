@@ -1,7 +1,10 @@
 import unittest
 from types import SimpleNamespace
 
-from scripts.build_pages import build_route_lookup, lookup_route, normalize_route_id, translation_text
+import io
+import zipfile
+
+from scripts.build_pages import build_stops_data, build_route_lookup, lookup_route, normalize_route_id, translation_text
 
 
 class RouteLookupTests(unittest.TestCase):
@@ -42,3 +45,32 @@ class RouteLookupTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class StopsTests(unittest.TestCase):
+    def make_zip(self, with_times=True):
+        files = {
+            "stops.txt": "stop_id,stop_code,stop_name,stop_lat,stop_lon,location_type\n"
+                         "S1,0101,Орлов мост,42.69,23.33,0\nS2,0202,Метро,42.70,23.31,0\n"
+                         "S3,,Гара,42.71,23.32,1\nS4,0404,Без линии,42.68,23.30,0\nS5,0505,Грешка,x,y,0\n",
+            "routes.txt": "route_id,route_short_name,route_long_name,route_type\nA1,94,Bus,3\nTM5,5,Tram,0\nM1,M1,Metro,1\n",
+            "trips.txt": "route_id,trip_id\nA1,t1\nTM5,t2\nM1,t3\n",
+            "stop_times.txt": "trip_id,stop_id,stop_sequence\nt1,S1,1\nt2,S1,2\nt3,S2,1\n",
+        }
+        if not with_times:
+            del files["stop_times.txt"]
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(buffer, "w") as archive:
+            for name, text in files.items():
+                archive.writestr(name, text)
+        return zipfile.ZipFile(io.BytesIO(buffer.getvalue()))
+
+    def test_stops_carry_lines_and_skip_metro_stations_and_bad_rows(self):
+        data = build_stops_data(self.make_zip())
+        self.assertTrue(data["linesAvailable"])
+        self.assertEqual(data["stops"], [["S1", "0101", "Орлов мост", 42.69, 23.33, ["94"], ["5"], []]])
+
+    def test_without_stop_times_all_boarding_stops_are_kept(self):
+        data = build_stops_data(self.make_zip(with_times=False))
+        self.assertFalse(data["linesAvailable"])
+        self.assertEqual([s[0] for s in data["stops"]], ["S1", "S2", "S4"])
