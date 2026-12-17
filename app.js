@@ -44,6 +44,10 @@
   let refreshTimer = null;
   let lastFeedTimestamp = null;
   let routeInfoById = new Map();
+  let routeShapesByTrip = {};
+  let selectedRouteLayer = null;
+  let selectedRouteCasing = null;
+  let selectedRouteArrow = null;
   let directFetchInFlight = false;
   let myLocationMarker = null;
   let myLocationAccuracy = null;
@@ -453,10 +457,60 @@
     return (names[mode] || names.other)[language === 'bg' ? 1 : 0];
   }
 
+
+  function clearSelectedRoute() {
+    if (selectedRouteLayer) map.removeLayer(selectedRouteLayer);
+    if (selectedRouteCasing) map.removeLayer(selectedRouteCasing);
+    if (selectedRouteArrow) map.removeLayer(selectedRouteArrow);
+    selectedRouteLayer = selectedRouteCasing = selectedRouteArrow = null;
+  }
+
+  function drawSelectedRoute(vehicle) {
+    clearSelectedRoute();
+    const points = routeShapesByTrip?.[vehicle.tripId];
+    if (!Array.isArray(points) || points.length < 2) {
+      showToast(language === 'bg' ? 'Няма налично GPS трасе за този курс.' : 'No official route geometry is available for this trip.');
+      return;
+    }
+    const modeColor = (MODE[vehicle.mode] || MODE.other).color;
+    const rawColor = String(vehicle.routeColor || '').replace(/^#/, '');
+    const color = /^[0-9a-f]{6}$/i.test(rawColor) ? '#' + rawColor : modeColor;
+    const latLngs = points.filter(point => Array.isArray(point) && point.length >= 2
+      && Number.isFinite(Number(point[0])) && Number.isFinite(Number(point[1])));
+    if (latLngs.length < 2) return;
+    selectedRouteCasing = L.polyline(latLngs, {
+      color: '#ffffff', weight: 10, opacity: 0.9, lineCap: 'round', lineJoin: 'round',
+      interactive: false,
+    }).addTo(map);
+    selectedRouteLayer = L.polyline(latLngs, {
+      color, weight: 6, opacity: 0.98, lineCap: 'round', lineJoin: 'round',
+      interactive: false,
+    }).addTo(map);
+    const a = latLngs[latLngs.length - 2], b = latLngs[latLngs.length - 1];
+    const rad = value => value * Math.PI / 180;
+    const y = Math.sin(rad(b[1] - a[1])) * Math.cos(rad(b[0]));
+    const x = Math.cos(rad(a[0])) * Math.sin(rad(b[0])) -
+      Math.sin(rad(a[0])) * Math.cos(rad(b[0])) * Math.cos(rad(b[1] - a[1]));
+    const bearing = (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
+    selectedRouteArrow = L.marker(b, {
+      interactive: false, keyboard: false, zIndexOffset: 1800,
+      icon: L.divIcon({
+        className: 'route-direction-icon',
+        html: '<span style="display:block;color:' + color + ';font-size:25px;line-height:25px;font-weight:900;text-shadow:-2px -2px 0 #fff,2px -2px 0 #fff,-2px 2px 0 #fff,2px 2px 0 #fff;transform:rotate(' + bearing.toFixed(1) + 'deg)">➤</span>',
+        iconSize: [28, 28], iconAnchor: [14, 14],
+      }),
+    }).addTo(map);
+    const destination = vehicle.tripEndStop || (language === 'bg' ? 'Крайна спирка' : 'Final stop');
+    selectedRouteArrow.bindTooltip((language === 'bg' ? 'Посока: ' : 'Towards: ') + escapeHtml(destination), {
+      direction: 'top', offset: [0, -12],
+    });
+  }
+
   function selectVehicle(id, pan) {
     const vehicle = vehicleData.find(item => item.id === id);
     if (!vehicle) return;
     selectedVehicle = vehicle;
+    drawSelectedRoute(vehicle);
     if (window.matchMedia('(max-width: 600px)').matches) setMobilePanelCollapsed(true);
     const mode = MODE[vehicle.mode] || MODE.other;
     els.detailMode.textContent = language === 'bg' ? `НА ЖИВО · ${vehicleModeName(vehicle.mode).toLocaleUpperCase('bg')}` : `LIVE ${mode.label.toUpperCase()}`;
@@ -469,7 +523,7 @@
     const odometer = Number.isFinite(vehicle.odometerMeters) && vehicle.odometerMeters > 0
       ? `${language === 'bg' ? 'Одометър в GTFS' : 'GTFS odometer'}: ${(vehicle.odometerMeters / 1000).toLocaleString(language === 'bg' ? 'bg-BG' : 'en-US', { maximumFractionDigits: 1 })} km`
       : '';
-    const direction = vehicle.mode === 'metro' && (vehicle.tripStartStop || vehicle.tripEndStop)
+    const direction = (vehicle.tripStartStop || vehicle.tripEndStop)
       ? (language === 'bg'
         ? 'Маршрут: ' + (vehicle.tripStartStop || '—') + ' → ' + (vehicle.tripEndStop || '—')
         : 'Route: ' + (vehicle.tripStartStop || '—') + ' → ' + (vehicle.tripEndStop || '—'))
@@ -487,6 +541,7 @@
       const cached = JSON.parse(localStorage.getItem(SNAPSHOT_STORAGE_KEY) || 'null');
       if (!cached || !Array.isArray(cached.vehicles) || cached.vehicles.length === 0) return false;
       rememberRouteLookup(cached.vehicles);
+      routeShapesByTrip = cached.shapes && typeof cached.shapes === 'object' ? cached.shapes : {};
       vehicleData = cached.vehicles.map((vehicle) => ({
         ...vehicle,
         mode: modeFromRoute(vehicle.routeId, vehicle.routeType),
@@ -524,6 +579,7 @@
       if (data.error) throw new Error(data.error);
       if (!Array.isArray(data.vehicles)) throw new Error('The published snapshot is missing its vehicles array.');
       const incoming = data.vehicles;
+      routeShapesByTrip = data.shapes && typeof data.shapes === 'object' ? data.shapes : {};
       rememberRouteLookup(incoming);
       if (incoming.length === 0 && vehicleData.length > 0) {
         throw new Error('The new snapshot has no vehicles; keeping the last non-empty snapshot.');
@@ -539,6 +595,7 @@
           localStorage.setItem(SNAPSHOT_STORAGE_KEY, JSON.stringify({
             feedTimestamp: lastFeedTimestamp,
             vehicles: incoming,
+            shapes: routeShapesByTrip,
           }));
         } catch (storageError) {
           // The live map still works when local storage is unavailable or full.
@@ -1070,6 +1127,7 @@
     });
     els.closeCard.addEventListener('click', () => {
       selectedVehicle = null;
+      clearSelectedRoute();
       els.card.classList.add('hidden');
       document.dispatchEvent(new CustomEvent('sofia-motion:vehicle-cleared'));
       renderList();
@@ -1088,7 +1146,7 @@
       const button = event.target.closest('button[data-nav]'); if (!button) return;
       const tab = button.dataset.nav;
       els.mobileNav.querySelectorAll('button').forEach(item => item.classList.toggle('active', item === button));
-      if (tab === 'map') { setMobilePanelCollapsed(true); els.card.classList.add('hidden'); }
+      if (tab === 'map') { setMobilePanelCollapsed(true); selectedVehicle = null; clearSelectedRoute(); els.card.classList.add('hidden'); }
       if (tab === 'stops') { setMobilePanelCollapsed(true); if (!stopsOn) toggleStopsLayer(); else map.flyTo(SOFIA, Math.max(map.getZoom(), 14)); }
     });
     if (els.mobilePanelToggle) els.mobilePanelToggle.addEventListener('click', () => setMobilePanelCollapsed(!els.sidePanel.classList.contains('is-collapsed')));
@@ -1102,7 +1160,7 @@
         event.preventDefault(); els.search.focus();
       }
       if (event.key === 'Escape' && !els.aboutDialog.open && !document.getElementById('featuresDialog')?.open) {
-        selectedVehicle = null; els.card.classList.add('hidden');
+        selectedVehicle = null; clearSelectedRoute(); els.card.classList.add('hidden');
         document.dispatchEvent(new CustomEvent('sofia-motion:vehicle-cleared'));
         renderList(); renderMarkers();
       }
