@@ -1216,13 +1216,15 @@
       if (current.cost !== distances.get(current.key)) continue;
       if (current.stopId === endId) { destinationKey = current.key; break; }
       for (const edge of adjacency.get(current.stopId) || []) {
-        const transfer = current.routeId && current.routeId !== edge.routeId ? transferPenalty : 0;
+        const walking = edge.mode === 'walk';
+        const nextRouteId = walking ? current.routeId : edge.routeId;
+        const transfer = !walking && current.routeId && current.routeId !== edge.routeId ? transferPenalty : 0;
         const nextCost = current.cost + Math.max(0.5, Number(edge.minutes) || 1) + transfer;
-        const nextKey = edge.to + '::' + edge.routeId;
+        const nextKey = edge.to + '::' + nextRouteId;
         if (nextCost >= (distances.get(nextKey) ?? Infinity)) continue;
         distances.set(nextKey, nextCost);
         previous.set(nextKey, { key: current.key, edge });
-        push({ key: nextKey, stopId: edge.to, routeId: edge.routeId, cost: nextCost });
+        push({ key: nextKey, stopId: edge.to, routeId: nextRouteId, cost: nextCost });
       }
     }
     if (!destinationKey) return null;
@@ -1244,13 +1246,14 @@
     const legs = [];
     for (const edge of path.edges) {
       const last = legs[legs.length - 1];
-      if (last && last.routeId === edge.routeId && last.to === edge.from) {
+      const legRouteId = edge.mode === 'walk' ? '__walk__' : edge.routeId;
+      if (last && last.routeId === legRouteId && last.mode === edge.mode && last.to === edge.from) {
         last.to = edge.to;
         last.minutes += Number(edge.minutes) || 0;
         last.edges.push(edge);
       } else {
         legs.push({
-          routeId: edge.routeId, line: edge.line, mode: edge.mode, color: edge.color,
+          routeId: legRouteId, line: edge.line, mode: edge.mode, color: edge.color,
           from: edge.from, to: edge.to, minutes: Number(edge.minutes) || 0, edges: [edge],
         });
       }
@@ -1260,7 +1263,8 @@
       leg.toName = stopById.get(leg.to)?.name || leg.to;
     });
     const rideMinutes = legs.reduce((sum, leg) => sum + leg.minutes, 0);
-    const transfers = Math.max(0, legs.length - 1);
+    const transitLegs = legs.filter(leg => leg.mode !== 'walk');
+    const transfers = Math.max(0, transitLegs.length - 1);
     return { legs, rideMinutes, transfers, totalMinutes: Math.round(rideMinutes + transfers * 5), edges: path.edges };
   }
 
@@ -1276,7 +1280,7 @@
     const first = plannerShortestPath(plannerStartStop.id, plannerEndStop.id, 5);
     const paths = [];
     if (first) paths.push(first);
-    const firstRoutes = [...new Set((first?.edges || []).map(edge => edge.routeId))];
+    const firstRoutes = [...new Set((first?.edges || []).filter(edge => edge.mode !== 'walk').map(edge => edge.routeId))];
     for (const routeId of firstRoutes) {
       if (paths.length >= 3) break;
       const alternate = plannerShortestPath(plannerStartStop.id, plannerEndStop.id, 5, new Set([routeId]));
@@ -1290,10 +1294,11 @@
     plannerEls.results.innerHTML = plannerOptions.map((option, index) => {
       const legs = option.legs.map(leg => {
         const mode = language === 'bg'
-          ? ({ buses: 'Автобус', trams: 'Трамвай', trolleys: 'Тролейбус', metro: 'Метро' }[leg.mode] || leg.mode)
-          : ({ buses: 'Bus', trams: 'Tram', trolleys: 'Trolleybus', metro: 'Metro' }[leg.mode] || leg.mode);
-        const color = /^#[0-9a-f]{6}$/i.test(leg.color) ? leg.color : ({ buses:'#16915f', trams:'#e4571b', trolleys:'#2467e8', metro:'#7b3fe4' }[leg.mode] || '#1450d6');
-        return '<div class="planner-leg"><span class="planner-line-badge" style="background:' + color + '">' + escapeHtml(leg.line) + '</span><span><strong>' + mode + '</strong> · ' + escapeHtml(leg.fromName) + ' → ' + escapeHtml(leg.toName) + '<br/><small>' + Math.max(1, Math.round(leg.minutes)) + (language === 'bg' ? ' мин.' : ' min') + '</small></span></div>';
+          ? ({ buses: 'Автобус', trams: 'Трамвай', trolleys: 'Тролейбус', metro: 'Метро', walk: 'Пеша' }[leg.mode] || leg.mode)
+          : ({ buses: 'Bus', trams: 'Tram', trolleys: 'Trolleybus', metro: 'Metro', walk: 'Walk' }[leg.mode] || leg.mode);
+        const color = /^#[0-9a-f]{6}$/i.test(leg.color) ? leg.color : ({ buses:'#16915f', trams:'#e4571b', trolleys:'#2467e8', metro:'#7b3fe4', walk:'#64748b' }[leg.mode] || '#1450d6');
+        const badge = leg.mode === 'walk' ? (language === 'bg' ? 'ПЕШ' : 'WALK') : leg.line;
+        return '<div class="planner-leg"><span class="planner-line-badge" style="background:' + color + '">' + escapeHtml(badge) + '</span><span><strong>' + mode + '</strong> · ' + escapeHtml(leg.fromName) + ' → ' + escapeHtml(leg.toName) + '<br/><small>' + Math.max(1, Math.round(leg.minutes)) + (language === 'bg' ? ' мин.' : ' min') + '</small></span></div>';
       }).join('');
       return '<button type="button" class="planner-option" data-planner-option="' + index + '"><span class="planner-option-head"><strong>' + option.totalMinutes + (language === 'bg' ? ' мин.' : ' min') + '</strong><small>' + (option.transfers ? option.transfers + (language === 'bg' ? ' прекач.' : ' transfers') : (language === 'bg' ? 'Без прекачване' : 'Direct')) + '</small></span><span class="planner-legs">' + legs + '</span></button>';
     }).join('');
@@ -1315,7 +1320,7 @@
       if (coordinates.length < 2) continue;
       bounds.push(...coordinates);
       const color = /^#[0-9a-f]{6}$/i.test(leg.color) ? leg.color : ({ buses:'#16915f', trams:'#e4571b', trolleys:'#2467e8', metro:'#7b3fe4' }[leg.mode] || '#1450d6');
-      L.polyline(coordinates, { color, weight: 7, opacity: .9, lineCap: 'round', lineJoin: 'round' }).addTo(plannerLayer);
+      L.polyline(coordinates, { color, weight: 7, opacity: .9, dashArray: leg.mode === 'walk' ? '5 7' : null, lineCap: 'round', lineJoin: 'round' }).addTo(plannerLayer);
     }
     const start = stopById.get(plannerStartStop.id), end = stopById.get(plannerEndStop.id);
     if (start) L.circleMarker([start.lat,start.lon], { radius: 9, color:'#fff', weight:3, fillColor:'#16a36a', fillOpacity:1 }).bindTooltip(language === 'bg' ? 'Начало' : 'Start').addTo(plannerLayer);
