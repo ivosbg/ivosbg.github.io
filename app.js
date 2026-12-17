@@ -49,6 +49,10 @@
   let myLocationAccuracy = null;
   let userCenteredMap = false;
   let arrivalsByStop = new Map();
+  let batterySaverMode = false;
+  let lastArrivalsRefreshAt = 0;
+  const stopMarkersById = new Map();
+  let vehicleHistoryLayer = null;
   let language = (() => { try { return localStorage.getItem('sofia-motion-language') || 'en'; } catch (_) { return 'en'; } })();
 
   // Bind this control immediately, independently of map initialization.
@@ -280,7 +284,7 @@
     const distance = current.distanceTo(target);
     const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const onScreen = map.getBounds().pad(0.2).contains(target);
-    if (reduceMotion || document.hidden || !onScreen || distance < 3) {
+    if (batterySaverMode || reduceMotion || document.hidden || !onScreen || distance < 3) {
       markerAnimations.delete(marker);
       marker.setLatLng(target);
       return;
@@ -461,16 +465,20 @@
     els.detailId.textContent = vehicle.label || vehicle.id;
     els.detailTime.textContent = timeAgo(vehicle.timestamp);
     const speed = vehicleSpeed(vehicle);
-    const bearing = Number.isFinite(vehicle.bearing) ? `${Math.round(vehicle.bearing)}° bearing` : '';
+    const bearing = Number.isFinite(vehicle.bearing) ? \`${Math.round(vehicle.bearing)}° bearing\` : '';
+    const odometer = Number.isFinite(vehicle.odometerMeters) && vehicle.odometerMeters > 0
+      ? \`${language === 'bg' ? 'Одометър по данни на ЦГМ' : 'Reported odometer'}: \`${(vehicle.odometerMeters / 1000).toLocaleString(language === 'bg' ? 'bg-BG' : 'en-US', { maximumFractionDigits: 1 })} km\`
+      : '';
     const direction = vehicle.mode === 'metro' && (vehicle.tripStartStop || vehicle.tripEndStop)
       ? (language === 'bg'
         ? 'Маршрут: ' + (vehicle.tripStartStop || '—') + ' → ' + (vehicle.tripEndStop || '—')
         : 'Route: ' + (vehicle.tripStartStop || '—') + ' → ' + (vehicle.tripEndStop || '—'))
       : '';
-    els.detailExtra.textContent = [direction, speed, bearing ? (language === 'bg' ? `${Math.round(vehicle.bearing)}° посока` : bearing) : '', `${language === 'bg' ? 'Курс' : 'Trip'} ${vehicle.tripId || (language === 'bg' ? 'няма данни' : 'not supplied')}`].filter(Boolean).join(' · ');
+    els.detailExtra.textContent = [direction, speed, bearing ? (language === 'bg' ? \`${Math.round(vehicle.bearing)}° посока\` : bearing) : '', odometer, \`${language === 'bg' ? 'Курс' : 'Trip'} \`${vehicle.tripId || (language === 'bg' ? 'няма данни' : 'not supplied')}\`].filter(Boolean).join(' · ');
     els.card.classList.remove('hidden');
     renderList();
     renderMarkers();
+    document.dispatchEvent(new CustomEvent('sofia-motion:vehicle-selected', { detail: { vehicle } }));
     if (pan) map.flyTo([vehicle.latitude, vehicle.longitude], Math.max(map.getZoom(), 15), { duration: 0.7 });
   }
 
@@ -613,8 +621,8 @@
         value = readVarint();
       } else if (wireType === 1) {
         if (offset + 8 > bytes.length) throw new Error('Truncated GTFS-Realtime protobuf field.');
+        value = new DataView(bytes.buffer, bytes.byteOffset + offset, 8).getFloat64(0, true);
         offset += 8;
-        continue;
       } else if (wireType === 2) {
         const length = readVarint();
         if (!Number.isSafeInteger(length) || length < 0 || offset + length > bytes.length) {
@@ -654,6 +662,11 @@
 
   function protoFloat(fields, fieldNumber) {
     const item = (fields.get(fieldNumber) || []).find((entry) => entry.wireType === 5);
+    return item ? item.value : null;
+  }
+
+  function protoDouble(fields, fieldNumber) {
+    const item = (fields.get(fieldNumber) || []).find((entry) => entry.wireType === 1);
     return item ? item.value : null;
   }
 
@@ -708,6 +721,7 @@
         latitude,
         longitude,
         bearing: protoFloat(position, 3),
+        odometerMeters: protoDouble(position, 4),
         speedMps: protoFloat(position, 5),
         timestamp: timestamp || feedTimestamp || null,
         currentStopSequence: protoNumber(vehicle, 3),
@@ -863,21 +877,28 @@
       : (hasScheduledMetro ? 'Next trains · scheduled' : 'Next arrivals');
     const etaEmpty = language === 'bg' ? 'Няма налично време за пристигане' : 'No arrival time available';
     const eta = arrivals.length ? '<div class="stop-arrivals"><strong>' + etaTitle + '</strong>' + arrivals.map(item => '<div><b>' + escapeHtml(item.routeNumber || '—') + '</b> · ' + escapeHtml(language === 'bg' ? ({Metro:'Метро',Bus:'Автобус',Tram:'Трамвай',Trolleybus:'Тролейбус'}[item.modeLabel] || item.modeLabel) : item.modeLabel) + (item.fromStopName && item.toStopName ? '<small class="scheduled-direction">' + escapeHtml(item.fromStopName) + ' → ' + escapeHtml(item.toStopName) + '</small>' : '') + (item.scheduled ? '<small class="scheduled-tag">' + (language === 'bg' ? 'по разписание' : 'scheduled') + '</small>' : '') + '<span>' + escapeHtml(item.minutes) + (language === 'bg' ? ' мин.' : ' min') + '</span></div>').join('') + '</div>' : '<div class="stop-arrivals-empty">' + etaEmpty + '</div>';
-    return `<strong>${escapeHtml(stop[2] || 'Stop')}</strong><br/>${code}${groups}${eta}`;
+    const isFavorite = Boolean(window.SofiaMotionFeatures?.isFavoriteStop(stop[0]));
+    const favoriteLabel = language === 'bg'
+      ? (isFavorite ? '★ Премахни от любими' : '☆ Добави в любими')
+      : (isFavorite ? '★ Remove favorite' : '☆ Add favorite');
+    const favoriteButton = \`<button type="button" class="stop-favorite-toggle" data-favorite-stop="\${escapeHtml(stop[0])}" aria-pressed="\${isFavorite}">\${favoriteLabel}</button>\`;
+    return \`<strong>\${escapeHtml(stop[2] || 'Stop')}</strong><br/>\${code}\${groups}\${eta}\${favoriteButton}\`;
   }
 
   function renderStops() {
     if (!stopsGroup) return;
     stopsGroup.clearLayers();
+    stopMarkersById.clear();
     if (!stopsOn || !stopsData || map.getZoom() < STOPS_MIN_ZOOM) return;
     const bounds = map.getBounds().pad(0.25);
     for (const stop of stopsData) {
       if (!bounds.contains([stop[3], stop[4]])) continue;
       const isMetroStop = (stop[8] || []).length > 0;
       const radius = isMetroStop ? (map.getZoom() >= 16 ? 15 : 11) : (map.getZoom() >= 16 ? 7 : 5);
-      L.circleMarker([stop[3], stop[4]], { radius, weight: isMetroStop ? 3 : 2, color: '#fff', fillColor: stopColor(stop), fillOpacity: 1 })
+      const marker = L.circleMarker([stop[3], stop[4]], { radius, weight: isMetroStop ? 3 : 2, color: '#fff', fillColor: stopColor(stop), fillOpacity: 1 })
         .bindPopup(() => stopPopup(stop))
         .addTo(stopsGroup);
+      stopMarkersById.set(String(stop[0]), marker);
     }
   }
 
@@ -896,6 +917,7 @@
         list.push({ ...item, minutes }); arrivalsByStop.set(String(item.stopId), list);
       }
       for (const list of arrivalsByStop.values()) list.sort((a,b) => a.minutes-b.minutes);
+      document.dispatchEvent(new CustomEvent('sofia-motion:arrivals', { detail: { arrivalsByStop } }));
       if (stopsOn) renderStops();
     } catch (error) { console.info('Arrival predictions unavailable:', error.message); }
   }
@@ -1108,7 +1130,63 @@
     if(els.mobileNav){const names=bg?['Карта','Спирки']:['Map','Stops'];els.mobileNav.querySelectorAll('small').forEach((el,i)=>el.textContent=names[i]);}
     const about=els.aboutDialog?.querySelector('h2');if(about)about.textContent=t('Sofia, in real time.','София в реално време.');
     const kicker=els.aboutDialog?.querySelector('.dialog-kicker');if(kicker)kicker.textContent=t('OPEN CITY DATA','ОТВОРЕНИ ГРАДСКИ ДАННИ');
+    document.dispatchEvent(new CustomEvent('sofia-motion:language', { detail: { language } }));
   }
+  function refreshVisibleData() {
+    if (document.visibilityState !== 'visible') return;
+    loadVehicles();
+    if (!batterySaverMode || Date.now() - lastArrivalsRefreshAt >= 120_000) {
+      lastArrivalsRefreshAt = Date.now();
+      loadArrivals();
+    }
+  }
+
+  function startRefreshLoop() {
+    clearInterval(refreshTimer);
+    refreshTimer = setInterval(refreshVisibleData, batterySaverMode ? 60_000 : REFRESH_MS);
+  }
+
+  window.SofiaMotion = {
+    getVehicles: () => vehicleData,
+    getStops: () => stopsData || [],
+    getSelectedVehicle: () => selectedVehicle,
+    getArrivalsByStop: () => arrivalsByStop,
+    showToast,
+    renderStops,
+    focusStop: async (stopId) => {
+      if (!stopsData || !stopsOn) await toggleStopsLayer({ silent: true });
+      const stop = (stopsData || []).find((item) => String(item[0]) === String(stopId));
+      if (!stop) return false;
+      if (!stopsOn) {
+        stopsOn = true;
+        els.stopsToggle.setAttribute('aria-pressed', 'true');
+      }
+      map.setView([stop[3], stop[4]], Math.max(map.getZoom(), 16), { animate: false });
+      renderStops();
+      const marker = stopMarkersById.get(String(stopId));
+      if (marker) marker.openPopup();
+      return true;
+    },
+    setBatterySaver: (enabled) => {
+      batterySaverMode = Boolean(enabled);
+      startRefreshLoop();
+    },
+    showHistory: (points) => {
+      if (vehicleHistoryLayer) map.removeLayer(vehicleHistoryLayer);
+      vehicleHistoryLayer = null;
+      if (Array.isArray(points) && points.length > 1) {
+        vehicleHistoryLayer = L.polyline(points, {
+          color: '#1450d6', weight: 4, opacity: 0.82,
+          dashArray: '8 7', lineCap: 'round', lineJoin: 'round',
+        }).addTo(map);
+      }
+    },
+    clearHistory: () => {
+      if (vehicleHistoryLayer) map.removeLayer(vehicleHistoryLayer);
+      vehicleHistoryLayer = null;
+    },
+  };
+
   async function start() {
     if (!window.L) {
       setConnection('error', 'MAP LIBRARY UNAVAILABLE');
@@ -1139,12 +1217,8 @@
       els.refresh.setAttribute('aria-label', 'Fetch latest live vehicle positions');
     }
     applyLanguage(language);
-    refreshTimer = setInterval(() => {
-      if (document.visibilityState === 'visible') { loadVehicles(); loadArrivals(); }
-    }, REFRESH_MS);
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') { loadVehicles(); loadArrivals(); }
-    });
+    startRefreshLoop();
+    document.addEventListener('visibilitychange', refreshVisibleData);
     window.addEventListener('beforeunload', () => clearInterval(refreshTimer));
   }
 
