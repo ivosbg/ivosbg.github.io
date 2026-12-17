@@ -15,6 +15,7 @@
   const els = {
     liveState: $('liveState'), liveLabel: $('liveLabel'), total: $('totalVehicles'),
     sidePanel: document.querySelector('.side-panel'), mobilePanelToggle: $('mobilePanelToggle'),
+    mobileFleetCount: $('mobileFleetCount'),
     buses: $('busCount'), trams: $('tramCount'), trolleys: $('trolleyCount'),
     search: $('searchInput'), refresh: $('refreshBtn'), list: $('vehicleList'),
     listCount: $('listCount'), allCount: $('allCount'), fresh: $('freshBadge'),
@@ -170,6 +171,7 @@
     els.trams.textContent = (counts.tram || 0).toLocaleString();
     els.trolleys.textContent = (counts.trolley || 0).toLocaleString();
     els.allCount.textContent = vehicleData.length.toLocaleString();
+    if (els.mobileFleetCount) els.mobileFleetCount.textContent = `${vehicleData.length.toLocaleString()} vehicles`;
   }
 
   function createVehicleRow(vehicle) {
@@ -303,7 +305,7 @@
       collapsed ? 'Expand vehicle list and filters' : 'Collapse vehicle panel to show more map'
     );
     const hint = els.mobilePanelToggle.querySelector('.mobile-sheet-hint');
-    if (hint) hint.textContent = collapsed ? 'Tap to browse vehicles' : 'Tap to show more map';
+    if (hint) hint.textContent = collapsed ? 'Tap to open fleet' : 'Tap to close fleet';
     const chevron = els.mobilePanelToggle.querySelector('.mobile-sheet-chevron');
     if (chevron) chevron.textContent = collapsed ? '⌃' : '⌄';
     window.setTimeout(() => map.invalidateSize(), 190);
@@ -741,6 +743,12 @@
     }
     initMap();
     bindEvents();
+    const updatePhonePanel = () => {
+      const portraitPhone = window.matchMedia('(max-width: 600px) and (orientation: portrait)').matches;
+      setMobilePanelCollapsed(portraitPhone);
+    };
+    updatePhonePanel();
+    window.addEventListener('orientationchange', updatePhonePanel);
     restoreCachedSnapshot();
     await loadSnapshot();
     await loadVehicles();
