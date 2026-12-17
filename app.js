@@ -672,6 +672,7 @@
   async function loadVehicles({ manual = false } = {}) {
     if (directFetchInFlight) return;
     directFetchInFlight = true;
+    els.refresh.setAttribute('aria-busy', 'true');
     if (manual) els.refresh.classList.add('spinning');
 
     try {
@@ -746,6 +747,7 @@
     } finally {
       directFetchInFlight = false;
       els.refresh.classList.remove('spinning');
+      els.refresh.removeAttribute('aria-busy');
     }
   }
 
@@ -1069,6 +1071,7 @@
       els.refresh.title = 'Fetch latest live vehicle positions';
       els.refresh.setAttribute('aria-label', 'Fetch latest live vehicle positions');
     }
+    applyLanguage(language);
     refreshTimer = setInterval(() => {
       if (document.visibilityState === 'visible') { loadVehicles(); loadArrivals(); }
     }, REFRESH_MS);
