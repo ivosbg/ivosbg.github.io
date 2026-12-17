@@ -968,6 +968,14 @@
   }
 
   function bindEvents() {
+    // Bind language switching before optional map overlays or controls are initialized.
+    // This keeps the language button usable even if an overlay setup fails.
+    if (els.languageToggle && !els.languageToggle.dataset.languageBound) {
+      els.languageToggle.dataset.languageBound = 'true';
+      els.languageToggle.addEventListener('click', () => {
+        applyLanguage(language === 'en' ? 'bg' : 'en');
+      });
+    }
     els.refresh.addEventListener('click', () => loadVehicles({ manual: true }));
     els.search.addEventListener('input', () => {
       searchTerm = els.search.value.trim().toLowerCase();
@@ -997,7 +1005,6 @@
     els.zoomOut.addEventListener('click', () => map.zoomOut());
     const cyclingSwitch = setupLiquidSwitch(els.cyclingToggle, toggleCyclingLayer);
     const stopsSwitch = setupLiquidSwitch(els.stopsToggle, toggleStopsLayer);
-    if (els.languageToggle) els.languageToggle.addEventListener('click', () => applyLanguage(language === 'en' ? 'bg' : 'en'));
     if (els.mobileNav) els.mobileNav.addEventListener('click', (event) => {
       const button = event.target.closest('button[data-nav]'); if (!button) return;
       const tab = button.dataset.nav;
@@ -1037,7 +1044,12 @@
     if(els.search)els.search.placeholder=t('Search route or vehicle','Търси линия или превозно средство');
     const modes=document.querySelectorAll('.filter'); ['All','Bus','Tram','Trolley','Metro'].forEach((v,i)=>{if(modes[i]){const count=modes[i].querySelector('span');const dot=modes[i].querySelector('.dot');modes[i].textContent=t(v,['Всички','Автобус','Трамвай','Тролейбус','Метро'][i])+' ';if(count)modes[i].append(count);if(dot)modes[i].prepend(dot);}});
     set('.list-head .eyebrow','LIVE FLEET','ПРЕВОЗНИ СРЕДСТВА'); set('#stopsLabel','STOPS','СПИРКИ'); set('#cyclingLabel','BIKE LANES','ВЕЛОАЛЕИ');
-    if(els.languageToggle)els.languageToggle.textContent=t('БГ','EN');
+    if (els.languageToggle) {
+      els.languageToggle.textContent = bg ? 'EN' : 'БГ';
+      els.languageToggle.setAttribute('aria-label', bg ? 'Switch language to English' : 'Смени езика на български');
+      els.languageToggle.setAttribute('aria-pressed', String(bg));
+      els.languageToggle.title = bg ? 'Switch to English' : 'Смени на български';
+    }
     if(els.mobileNav){const names=bg?['Карта','Транспорт','Спирки']:['Map','Fleet','Stops'];els.mobileNav.querySelectorAll('small').forEach((el,i)=>el.textContent=names[i]);}
     const about=els.aboutDialog?.querySelector('h2');if(about)about.textContent=t('Sofia, in real time.','София в реално време.');
     const kicker=els.aboutDialog?.querySelector('.dialog-kicker');if(kicker)kicker.textContent=t('OPEN CITY DATA','ОТВОРЕНИ ГРАДСКИ ДАННИ');
