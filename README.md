@@ -30,6 +30,20 @@ GitHub Actions scheduled workflows have a minimum interval of five minutes. Actu
 - Confirm the workflow file is present at `.github/workflows/pages.yml` on the default branch.
 - A temporary upstream feed outage does not insert fake positions. The workflow publishes a clear data-source error, and the next scheduled run retries the feed.
 
+## Deploy an always-on live API on Render
+
+GitHub Pages cannot run a Node.js process. To make the public map fetch live vehicle positions every 20 seconds, deploy the API as a separate Render web service and let the Pages build point to it.
+
+1. Have a parent or guardian review and approve the hosting account and billing. The included `render.yaml` Blueprint uses Render's paid Starter compute plan so the API does not sleep when idle.
+2. In Render, create a new **Blueprint** and connect this repository, `ivosbg/ivosbg.github.io`. Render reads `render.yaml` and prepares the `sofia-motion-api` web service. Review the plan and price before selecting **Deploy Blueprint**.
+3. After the deploy succeeds, open the service's URL, for example `https://sofia-motion-api.onrender.com`. Test `https://YOUR-SERVICE.onrender.com/api/health`; it should return JSON with `"ok": true`.
+4. In GitHub, open **Settings → Secrets and variables → Actions → Variables** and create a repository variable named `SOFIA_MOTION_API_URL`. Set its value to the service's HTTPS base URL (no trailing slash), for example `https://sofia-motion-api.onrender.com`.
+5. Run **Actions → Publish Sofia Motion to GitHub Pages → Run workflow**, or push a new commit to `main`.
+
+The Pages build writes the API URL into its generated `config.js`. The browser then requests `/api/vehicles` and `/api/cycling` from the hosted Node.js service and polls vehicle positions every 20 seconds. If `SOFIA_MOTION_API_URL` is not set, the Pages site stays in its existing static-snapshot mode.
+
+**Cost and free-tier note:** Render's Free web services spin down after 15 minutes without inbound traffic and can take about a minute to wake up. They are not a continuously running API. Render currently lists the Starter web-service compute plan at **US$7/month**; confirm current pricing and any usage charges in Render before deployment. No hosting service is created by committing this Blueprint.
+
 ## Run locally with Node.js
 
 Use a supported Node.js LTS release (Node.js 22 or newer): https://nodejs.org/. The repository includes `.nvmrc` for Node.js 26.
