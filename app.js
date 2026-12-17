@@ -162,8 +162,8 @@
     const mode = MODE[vehicle.mode] || MODE.other;
     const label = routeLabel(vehicle) === '—' ? mode.glyph : routeLabel(vehicle);
     const isMetro = vehicle.mode === 'metro';
-    const width = isMetro ? 44 : Math.max(34, Math.min(58, 16 + label.length * 8));
-    const height = isMetro ? 44 : 28;
+    const width = isMetro ? 68 : Math.max(34, Math.min(58, 16 + label.length * 8));
+    const height = isMetro ? 68 : 28;
     const html = `<span class="vehicle-pin ${vehicle.mode}" aria-label="${escapeHtml(mode.label)} ${escapeHtml(label)}"><i>${escapeHtml(label)}</i></span>`;
     return L.divIcon({ className: 'vehicle-icon-wrap', html, iconSize: [width, height], iconAnchor: [width / 2, height / 2] });
   }
@@ -444,7 +444,12 @@
     els.detailTime.textContent = timeAgo(vehicle.timestamp);
     const speed = vehicleSpeed(vehicle);
     const bearing = Number.isFinite(vehicle.bearing) ? `${Math.round(vehicle.bearing)}° bearing` : '';
-    els.detailExtra.textContent = [speed, bearing ? (language === 'bg' ? `${Math.round(vehicle.bearing)}° посока` : bearing) : '', `${language === 'bg' ? 'Курс' : 'Trip'} ${vehicle.tripId || (language === 'bg' ? 'няма данни' : 'not supplied')}`].filter(Boolean).join(' · ');
+    const direction = vehicle.mode === 'metro' && (vehicle.tripStartStop || vehicle.tripEndStop)
+      ? (language === 'bg'
+        ? 'Маршрут: ' + (vehicle.tripStartStop || '—') + ' → ' + (vehicle.tripEndStop || '—')
+        : 'Route: ' + (vehicle.tripStartStop || '—') + ' → ' + (vehicle.tripEndStop || '—'))
+      : '';
+    els.detailExtra.textContent = [direction, speed, bearing ? (language === 'bg' ? `${Math.round(vehicle.bearing)}° посока` : bearing) : '', `${language === 'bg' ? 'Курс' : 'Trip'} ${vehicle.tripId || (language === 'bg' ? 'няма данни' : 'not supplied')}`].filter(Boolean).join(' · ');
     els.card.classList.remove('hidden');
     renderList();
     renderMarkers();
