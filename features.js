@@ -101,8 +101,8 @@
     $('batteryDescription').textContent = t('Refresh less often and stop vehicle animations.', 'По-рядко обновяване и без анимации на превозните средства.');
     $('favoritesHeading').textContent = t('Favorite stops', 'Любими спирки');
     $('featuresFootnote').textContent = t(
-      'Favorites and movement history are stored only in this browser. Alerts are checked while the site is open in the foreground. iPhone requires Home Screen installation; full background alerts need a push server.',
-      'Любимите спирки и историята се пазят само в този браузър. Известията се проверяват, докато сайтът е отворен на екрана. На iPhone е нужно добавяне към началния екран; за известия при затворен сайт е нужен push сървър.'
+      'Favorites and movement history are stored only in this browser. Observed distance is an estimate from sampled GPS points, not lifetime mileage. Alerts are checked while the site is open in the foreground. iPhone requires Home Screen installation; full background alerts need a push server.',
+      'Любимите спирки и историята се пазят само в този браузър. Наблюдаваните километри са оценка от GPS точки, а не общ пробег на превозното средство. Известията се проверяват, докато сайтът е отворен на екрана. На iPhone е нужно добавяне към началния екран; за известия при затворен сайт е нужен push сървър.'
     );
     notificationsButton.textContent = notificationsEnabled ? t('Enabled', 'Включени') : t('Enable', 'Включи');
     notificationsButton.classList.toggle('is-active', notificationsEnabled);
