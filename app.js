@@ -835,7 +835,9 @@
       .join('');
     const code = stop[1] ? `<small>Stop ${escapeHtml(stop[1])}</small><br/>` : '';
     const arrivals = (arrivalsByStop.get(String(stop[0])) || []).slice(0, 4);
-    const eta = arrivals.length ? '<div class="stop-arrivals"><strong>Next arrivals</strong>' + arrivals.map(item => '<div><b>' + escapeHtml(item.routeNumber || '—') + '</b> · ' + escapeHtml(item.modeLabel) + '<span>' + escapeHtml(item.minutes) + ' min</span></div>').join('') + '</div>' : '<div class="stop-arrivals-empty">No real-time arrival prediction currently available</div>';
+    const etaTitle = language === 'bg' ? 'Следващи пристигания' : 'Next arrivals';
+    const etaEmpty = language === 'bg' ? 'Няма налична прогноза за пристигане в реално време' : 'No real-time arrival prediction currently available';
+    const eta = arrivals.length ? '<div class="stop-arrivals"><strong>' + etaTitle + '</strong>' + arrivals.map(item => '<div><b>' + escapeHtml(item.routeNumber || '—') + '</b> · ' + escapeHtml(language === 'bg' ? ({Metro:'Метро',Bus:'Автобус',Tram:'Трамвай',Trolleybus:'Тролейбус'}[item.modeLabel] || item.modeLabel) : item.modeLabel) + '<span>' + escapeHtml(item.minutes) + (language === 'bg' ? ' мин.' : ' min') + '</span></div>').join('') + '</div>' : '<div class="stop-arrivals-empty">' + etaEmpty + '</div>';
     return `<strong>${escapeHtml(stop[2] || 'Stop')}</strong><br/>${code}${groups}${eta}`;
   }
 
