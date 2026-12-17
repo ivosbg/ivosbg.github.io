@@ -1,0 +1,135 @@
+[
+  {
+    "id": "BoltEU_Brussels",
+    "name": "Bolt Technology OÜ",
+    "city": "Brussels",
+    "country": "BE",
+    "discoveryUrl": "https://mds.bolt.eu/gbfs/3/336/gbfs"
+  },
+  {
+    "id": "bolt_basel",
+    "name": "Bolt Technology OÜ",
+    "city": "Basel",
+    "country": "CH",
+    "discoveryUrl": "https://api.mobidata-bw.de/sharing/gbfs/v3/bolt_basel/gbfs"
+  },
+  {
+    "id": "bolt_zurich",
+    "name": "Bolt Technology OÜ",
+    "city": "Zurich",
+    "country": "CH",
+    "discoveryUrl": "https://api.mobidata-bw.de/sharing/gbfs/v3/bolt_zurich/gbfs"
+  },
+  {
+    "id": "bolt_karlsruhe",
+    "name": "Bolt Technology OÜ",
+    "city": "Karlsruhe",
+    "country": "DE",
+    "discoveryUrl": "https://api.mobidata-bw.de/sharing/gbfs/v3/bolt_karlsruhe/gbfs"
+  },
+  {
+    "id": "bolt_reutlingen_tuebingen",
+    "name": "Bolt Technology OÜ",
+    "city": "Reutlingen",
+    "country": "DE",
+    "discoveryUrl": "https://api.mobidata-bw.de/sharing/gbfs/v3/bolt_reutlingen_tuebingen/gbfs"
+  },
+  {
+    "id": "bolt_stuttgart",
+    "name": "Bolt Technology OÜ",
+    "city": "Stuttgart",
+    "country": "DE",
+    "discoveryUrl": "https://api.mobidata-bw.de/sharing/gbfs/v3/bolt_stuttgart/gbfs"
+  },
+  {
+    "id": "BoltEU_Liverpool",
+    "name": "Bolt Liverpool",
+    "city": "Liverpool",
+    "country": "GB",
+    "discoveryUrl": "https://mds.bolt.eu/gbfs/3/412/gbfs"
+  },
+  {
+    "id": "boltsarpsborg",
+    "name": "Bolt Arpsborg",
+    "city": "Arpsborg",
+    "country": "NO",
+    "discoveryUrl": "https://api.entur.io/mobility/v2/gbfs/v3/boltsarpsborg/gbfs"
+  },
+  {
+    "id": "boltbergen",
+    "name": "Bolt Bergen",
+    "city": "Bergen",
+    "country": "NO",
+    "discoveryUrl": "https://api.entur.io/mobility/v2/gbfs/v3/boltbergen/gbfs"
+  },
+  {
+    "id": "boltdrammen",
+    "name": "Bolt Drammen",
+    "city": "Drammen",
+    "country": "NO",
+    "discoveryUrl": "https://api.entur.io/mobility/v2/gbfs/v3/boltdrammen/gbfs"
+  },
+  {
+    "id": "boltfredrikstad",
+    "name": "Bolt Fredrikstad",
+    "city": "Fredrikstad",
+    "country": "NO",
+    "discoveryUrl": "https://api.entur.io/mobility/v2/gbfs/v3/boltfredrikstad/gbfs"
+  },
+  {
+    "id": "boltgjovik",
+    "name": "Bolt Gjovik",
+    "city": "Gjovik",
+    "country": "NO",
+    "discoveryUrl": "https://api.entur.io/mobility/v2/gbfs/v3/boltgjovik/gbfs"
+  },
+  {
+    "id": "bolthamar",
+    "name": "Bolt Hamar",
+    "city": "Hamar",
+    "country": "NO",
+    "discoveryUrl": "https://api.entur.io/mobility/v2/gbfs/v3/bolthamar/gbfs"
+  },
+  {
+    "id": "boltkristiansand",
+    "name": "Bolt Kristiansand",
+    "city": "Kristiansand",
+    "country": "NO",
+    "discoveryUrl": "https://api.entur.io/mobility/v2/gbfs/v3/boltkristiansand/gbfs"
+  },
+  {
+    "id": "boltlillehammer",
+    "name": "Bolt Lillehammer",
+    "city": "Lillehammer",
+    "country": "NO",
+    "discoveryUrl": "https://api.entur.io/mobility/v2/gbfs/v3/boltlillehammer/gbfs"
+  },
+  {
+    "id": "boltlillestrom",
+    "name": "Bolt Lillestrom",
+    "city": "Lillestrom",
+    "country": "NO",
+    "discoveryUrl": "https://api.entur.io/mobility/v2/gbfs/v3/boltlillestrom/gbfs"
+  },
+  {
+    "id": "boltoslo",
+    "name": "Bolt Oslo",
+    "city": "Oslo",
+    "country": "NO",
+    "discoveryUrl": "https://api.entur.io/mobility/v2/gbfs/v3/boltoslo/gbfs"
+  },
+  {
+    "id": "BoltEU_Austin",
+    "name": "Bolt Technology OÜ",
+    "city": "Austin, TX",
+    "country": "US",
+    "discoveryUrl": "https://mds.bolt.eu/gbfs/3/339/gbfs"
+  },
+  {
+    "id": "BoltEU_Washington DC",
+    "name": "Bolt Technology OÜ",
+    "city": "Washington, DC",
+    "country": "US",
+    "discoveryUrl": "https://mds.bolt.eu/gbfs/3/23/gbfs"
+  }
+]
