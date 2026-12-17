@@ -1449,3 +1449,55 @@ button:focus-visible, a:focus-visible, input:focus-visible {
     transition: none !important;
   }
 }
+
+
+/* Compact fleet handle: one clear tap target and a glanceable vehicle count. */
+@media (max-width: 600px) and (orientation: portrait) {
+  .mobile-panel-toggle {
+    min-height: 56px;
+    padding: 11px 15px 7px;
+    gap: 7px;
+    touch-action: manipulation;
+  }
+  .mobile-sheet-title {
+    font-size: 8px;
+    letter-spacing: .9px;
+  }
+  .mobile-sheet-count {
+    display: inline-flex;
+    align-items: center;
+    min-height: 24px;
+    margin: 4px 0 0 2px;
+    padding: 0 8px;
+    border: 1px solid rgba(167,239,199,.16);
+    border-radius: 999px;
+    background: rgba(167,239,199,.075);
+    color: #bcebd0;
+    font: 600 7px 'DM Mono', monospace;
+    white-space: nowrap;
+  }
+  .mobile-sheet-hint {
+    margin-top: 5px;
+    color: #b2c7b9;
+    font-size: 8px;
+    font-weight: 700;
+    letter-spacing: .1px;
+  }
+  .mobile-sheet-chevron {
+    display: grid;
+    place-items: center;
+    width: 25px;
+    height: 25px;
+    margin-top: 3px;
+    border: 1px solid rgba(167,239,199,.16);
+    border-radius: 50%;
+    background: rgba(167,239,199,.07);
+    color: #d3f5df;
+    font-size: 15px;
+  }
+  .side-panel.is-collapsed {
+    height: 65px;
+    min-height: 65px;
+    max-height: 65px;
+  }
+}
