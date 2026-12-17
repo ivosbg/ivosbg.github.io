@@ -494,7 +494,7 @@
       }));
       lastFeedTimestamp = cached.feedTimestamp || null;
       renderAll();
-      document.dispatchEvent(new CustomEvent('sofia-motion:vehicles', { detail: { vehicles: vehicleData } }));
+      document.dispatchEvent(new CustomEvent('sofia-motion:vehicles', { detail: { vehicles: vehicleData, source: 'cached', feedTimestamp: lastFeedTimestamp } }));
       if (!firstFitDone) {
         const bounds = L.latLngBounds(vehicleData.map(v => [v.latitude, v.longitude]));
         if (bounds.isValid()) map.fitBounds(bounds.pad(0.08), { maxZoom: 14, animate: false });
@@ -545,7 +545,7 @@
         }
       }
       renderAll();
-      document.dispatchEvent(new CustomEvent('sofia-motion:vehicles', { detail: { vehicles: vehicleData } }));
+      document.dispatchEvent(new CustomEvent('sofia-motion:vehicles', { detail: { vehicles: vehicleData, source: 'snapshot', feedTimestamp: lastFeedTimestamp } }));
       const freshness = lastFeedTimestamp ? Date.now() - lastFeedTimestamp * 1000 : null;
       const staleAfter = STATIC_PAGES ? 8 * 60_000 : 180_000;
       if (freshness != null && freshness > staleAfter) {
@@ -779,7 +779,7 @@
       }
 
       renderAll();
-      document.dispatchEvent(new CustomEvent('sofia-motion:vehicles', { detail: { vehicles: vehicleData } }));
+      document.dispatchEvent(new CustomEvent('sofia-motion:vehicles', { detail: { vehicles: vehicleData, source: 'live', feedTimestamp: lastFeedTimestamp } }));
       setConnection('connected', 'LIVE FEED CONNECTED');
       const freshness = lastFeedTimestamp ? Date.now() - lastFeedTimestamp * 1000 : null;
       els.fresh.textContent = freshness != null && freshness >= 0 && freshness < 60_000
