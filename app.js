@@ -2,19 +2,11 @@
   'use strict';
 
   const SOFIA = [42.6977, 23.3219];
-  const CONFIG = window.SOFIA_MOTION_CONFIG || {};
-  const API_BASE_URL = (() => {
-    let value = String(CONFIG.apiBaseUrl || '').trim();
-    while (value.endsWith('/')) value = value.slice(0, -1);
-    return value;
-  })();
-  const STATIC_PAGES = CONFIG.mode === 'pages' && !API_BASE_URL;
-  const REFRESH_MS = STATIC_PAGES ? 60_000 : 20_000;
+  const STATIC_PAGES = true;
+  const REFRESH_MS = 60_000;
 
-  function apiUrl(endpoint, manual = false) {
-    if (STATIC_PAGES) return `./data/${endpoint}.json?cache=${Date.now()}`;
-    const base = API_BASE_URL;
-    return `${base}/api/${endpoint}${manual ? '?refresh=1' : ''}`;
+  function apiUrl(endpoint) {
+    return `./data/${endpoint}.json?cache=${Date.now()}`;
   }
   const $ = (id) => document.getElementById(id);
 
@@ -70,8 +62,8 @@
   }
 
   function routeLabel(vehicle) {
-    // routeNumber is supplied by the server only after joining GTFS-RT
-    // trip.route_id with static GTFS routes.txt route_short_name.
+    // routeNumber is supplied by the scheduled static build after joining
+    // GTFS-RT trip.route_id with static GTFS routes.txt route_short_name.
     return vehicle.routeNumber ? String(vehicle.routeNumber) : '—';
   }
 
