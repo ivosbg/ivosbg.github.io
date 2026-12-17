@@ -324,9 +324,15 @@
     els.cityFocus.dataset.locating = 'true';
     els.cityFocus.classList.add('is-locating');
     els.cityFocus.setAttribute('aria-busy', 'true');
+    const finishLocationRequest = () => {
+      delete els.cityFocus.dataset.locating;
+      els.cityFocus.classList.remove('is-locating');
+      els.cityFocus.removeAttribute('aria-busy');
+    };
     showToast('Finding your location… Allow location access if your browser asks.');
 
     navigator.geolocation.getCurrentPosition((position) => {
+      finishLocationRequest();
       const latitude = Number(position.coords.latitude);
       const longitude = Number(position.coords.longitude);
       const accuracy = Number(position.coords.accuracy);
@@ -382,6 +388,7 @@
         : '';
       showToast('Your location is shown on the map' + accuracyText + '. It is not saved by this site.');
     }, (error) => {
+      finishLocationRequest();
       let message = 'Could not get your location. Please try again.';
       if (error.code === error.PERMISSION_DENIED) {
         message = 'Location permission was denied. Allow location access in your browser settings, then try again.';
