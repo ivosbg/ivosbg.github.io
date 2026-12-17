@@ -1037,10 +1037,22 @@
     } catch (error) { console.info('Arrival predictions unavailable:', error.message); }
   }
 
+  function syncMobileNavState(tab = stopsOn ? 'stops' : 'map') {
+    if (!els.mobileNav) return;
+    els.mobileNav.querySelectorAll('button[data-nav]').forEach((button) => {
+      const active = button.dataset.nav === tab;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-pressed', String(active));
+    });
+    els.mobileNav.style.setProperty('--liquid-index', tab === 'stops' ? '1' : '0');
+    els.mobileNav.style.setProperty('--liquid-x', tab === 'stops' ? '73px' : '0px');
+  }
+
   async function toggleStopsLayer({ silent = false } = {}) {
     if (stopsOn) {
       stopsOn = false;
       renderStops();
+      syncMobileNavState('map');
       els.stopsToggle.setAttribute('aria-pressed', 'false');
       showToast('Stops hidden');
       return;
@@ -1058,6 +1070,7 @@
       if (!stopsGroup) stopsGroup = L.layerGroup().addTo(map);
       stopsOn = true;
       renderStops();
+      syncMobileNavState('stops');
       els.stopsToggle.setAttribute('aria-pressed', 'true');
       if (!silent) showToast(map.getZoom() < STOPS_MIN_ZOOM ? 'Zoom in closer to see stops' : `${stopsData.length} stops on the map`);
     } catch (error) {
@@ -1461,12 +1474,17 @@
       const activateMobileTab = (tab) => {
         const button = els.mobileNav.querySelector(`button[data-nav="${tab}"]`);
         if (!button) return;
-        els.mobileNav.querySelectorAll('button').forEach(item => item.classList.toggle('active', item === button));
-        const liquidX = tab === 'stops' ? 73 : 0;
-        els.mobileNav.style.setProperty('--liquid-index', tab === 'stops' ? '1' : '0');
-        els.mobileNav.style.setProperty('--liquid-x', liquidX + 'px');
-        if (tab === 'map') { setMobilePanelCollapsed(true); selectedVehicle = null; followSelectedVehicle = false; updateFollowButton(); clearSelectedRoute(); closeVehicleCard(); }
-        if (tab === 'stops') { setMobilePanelCollapsed(true); if (!stopsOn) toggleStopsLayer(); else map.flyTo(SOFIA, Math.max(map.getZoom(), 14)); }
+        syncMobileNavState(tab);
+        if (tab === 'map') {
+          setMobilePanelCollapsed(true);
+          selectedVehicle = null; followSelectedVehicle = false; updateFollowButton(); clearSelectedRoute(); closeVehicleCard();
+          if (stopsOn) toggleStopsLayer();
+        }
+        if (tab === 'stops') {
+          setMobilePanelCollapsed(true);
+          if (!stopsOn) toggleStopsLayer();
+          else if (map.getZoom() < STOPS_MIN_ZOOM) map.flyTo(map.getCenter(), STOPS_MIN_ZOOM, { duration: 0.45 });
+        }
       };
       let navPointer = null;
       let navDragged = false;
@@ -1539,6 +1557,7 @@
         if (button) activateMobileTab(button.dataset.nav);
       });
     }
+    syncMobileNavState();
     if (els.mobilePanelToggle) els.mobilePanelToggle.addEventListener('click', () => setMobilePanelCollapsed(!els.sidePanel.classList.contains('is-collapsed')));
     // Both overlays start switched on; a failed load leaves its switch off and shows the error.
     Promise.all([toggleStopsLayer({ silent: true }), toggleCyclingLayer({ silent: true })])
