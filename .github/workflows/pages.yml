@@ -38,6 +38,8 @@ jobs:
 
       - name: Build static site and fetch latest Sofia data
         run: npm run build:pages
+        env:
+          SOFIA_MOTION_API_URL: ${{ vars.SOFIA_MOTION_API_URL }}
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
