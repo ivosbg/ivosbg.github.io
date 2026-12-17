@@ -873,7 +873,7 @@
       for (const item of data.arrivals) {
         if (!item.stopId || !Number.isFinite(Number(item.arrivalTime))) continue;
         const minutes = Math.max(0, Math.round((Number(item.arrivalTime) - now) / 60));
-        if (minutes > 120) continue;
+        if (minutes > 1440) continue;
         const list = arrivalsByStop.get(String(item.stopId)) || [];
         list.push({ ...item, minutes }); arrivalsByStop.set(String(item.stopId), list);
       }
