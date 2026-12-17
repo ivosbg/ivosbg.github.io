@@ -467,7 +467,7 @@
     const speed = vehicleSpeed(vehicle);
     const bearing = Number.isFinite(vehicle.bearing) ? `${Math.round(vehicle.bearing)}° bearing` : '';
     const odometer = Number.isFinite(vehicle.odometerMeters) && vehicle.odometerMeters > 0
-      ? `${language === 'bg' ? 'Одометър по данни на ЦГМ' : 'Reported odometer'}: `${(vehicle.odometerMeters / 1000).toLocaleString(language === 'bg' ? 'bg-BG' : 'en-US', { maximumFractionDigits: 1 })} km`
+      ? `${language === 'bg' ? 'Одометър по данни на ЦГМ' : 'Reported odometer'}: ${(vehicle.odometerMeters / 1000).toLocaleString(language === 'bg' ? 'bg-BG' : 'en-US', { maximumFractionDigits: 1 })} km`
       : '';
     const direction = vehicle.mode === 'metro' && (vehicle.tripStartStop || vehicle.tripEndStop)
       ? (language === 'bg'
