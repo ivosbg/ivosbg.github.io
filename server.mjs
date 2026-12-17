@@ -11,8 +11,11 @@ const __dirname = path.dirname(__filename);
 const require = createRequire(import.meta.url);
 const GtfsRealtimeBindings = require('gtfs-realtime-bindings');
 
-const PORT = Number(process.env.PORT || 4173);
-const HOST = '127.0.0.1';
+const PORT = Number(process.env.PORT ?? 4173);
+const HOST = process.env.HOST || '127.0.0.1';
+if (!Number.isInteger(PORT) || PORT < 0 || PORT > 65535) {
+  throw new Error(`Invalid PORT value: ${process.env.PORT}`);
+}
 const VEHICLE_URL = 'https://gtfs.sofiatraffic.bg/api/v1/vehicle-positions';
 const STATIC_GTFS_URL = 'https://gtfs.sofiatraffic.bg/api/v1/static';
 const ALERT_URL = 'https://gtfs.sofiatraffic.bg/api/v1/alerts';
@@ -215,11 +218,13 @@ const mimeTypes = {
 };
 
 async function serveStatic(req, res, pathname) {
-  const safePath = pathname === '/' ? '/index.html' : pathname;
-  const normalized = path.normalize(safePath).replace(/^([.][.][/\\])+/, '');
-  const filePath = path.join(__dirname, normalized);
-  if (!filePath.startsWith(__dirname)) {
-    res.writeHead(403); res.end('Forbidden'); return;
+  const requestedPath = pathname === '/' ? '/index.html' : pathname;
+  const filePath = path.resolve(__dirname, `.${requestedPath}`);
+  const relativePath = path.relative(__dirname, filePath);
+  if (relativePath.startsWith('..') || path.isAbsolute(relativePath)) {
+    res.writeHead(403, { 'content-type': 'text/plain; charset=utf-8' });
+    res.end('Forbidden');
+    return;
   }
   try {
     const content = await readFile(filePath);
@@ -261,8 +266,30 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
+server.on('error', error => {
+  if (error.code === 'EADDRINUSE') {
+    console.error(`Port ${PORT} is already in use. Close the other app or start Sofia Motion with another PORT, for example PORT=4174 npm start.`);
+  } else {
+    console.error('Sofia Motion could not start:', error);
+  }
+  process.exitCode = 1;
+});
+
 server.listen(PORT, HOST, () => {
-  console.log(`Sofia Motion is running at http://${HOST}:${PORT}`);
+  const address = server.address();
+  const actualPort = typeof address === 'object' && address ? address.port : PORT;
+  console.log(`Sofia Motion is running at http://${HOST}:${actualPort}`);
+  console.log('Health check: /api/health');
   console.log('Live source: https://gtfs.sofiatraffic.bg/api/v1/vehicle-positions');
   console.log('Press Ctrl+C to stop.');
 });
+
+function shutdown(signal) {
+  console.log(`\n${signal} received. Shutting down Sofia Motion...`);
+  server.close(() => process.exit(0));
+  // Close keep-alive connections too, so Ctrl+C stops the local server promptly.
+  server.closeAllConnections();
+}
+
+process.once('SIGINT', () => shutdown('SIGINT'));
+process.once('SIGTERM', () => shutdown('SIGTERM'));
