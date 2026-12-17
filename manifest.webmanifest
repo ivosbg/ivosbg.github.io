@@ -1,0 +1,13 @@
+{
+  "name": "Sofia Motion",
+  "short_name": "Sofia Motion",
+  "description": "Live public transport map for Sofia, Bulgaria.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f7f7f7",
+  "theme_color": "#f7f7f7",
+  "icons": [
+    { "src": "./favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
