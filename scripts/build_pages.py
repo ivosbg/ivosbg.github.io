@@ -1,0 +1,347 @@
+#!/usr/bin/env python3
+"""Build a static Sofia Motion website and data snapshots for GitHub Pages."""
+from __future__ import annotations
+
+import argparse
+import csv
+import io
+import json
+import math
+import sys
+import urllib.error
+import urllib.request
+import zipfile
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+from google.transit import gtfs_realtime_pb2
+
+ROOT = Path(__file__).resolve().parents[1]
+OUTPUT = ROOT / "dist"
+TIMEOUT_SECONDS = 20
+URLS = {
+    "vehicles": "https://gtfs.sofiatraffic.bg/api/v1/vehicle-positions",
+    "static_gtfs": "https://gtfs.sofiatraffic.bg/api/v1/static",
+    "alerts": "https://gtfs.sofiatraffic.bg/api/v1/alerts",
+    "cycling": (
+        "https://gis.sofiaplan.bg/server/rest/services/programa_za_sofia/"
+        "programa_sofia_atlas_na_analizite/FeatureServer/109/query?"
+        "where=1%3D1&outFields=type%2Cposoka%2Clength&outSR=4326&f=geojson"
+    ),
+}
+STATIC_FILES = ("index.html", "app.js", "styles.css", "favicon.svg")
+
+
+def utc_now() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+def normalize_route_id(value: Any) -> str:
+    route_id = str(value or "").strip()
+    return route_id[6:] if route_id.lower().startswith("sofia:") else route_id
+
+
+def build_route_lookup(csv_text: str) -> dict[str, dict[str, Any]]:
+    """Parse routes.txt with proper CSV quoting and index public line labels."""
+    reader = csv.DictReader(io.StringIO(csv_text.lstrip("\ufeff"), newline=""))
+    headers = set(reader.fieldnames or [])
+    if not {"route_id", "route_short_name"}.issubset(headers):
+        raise ValueError("routes.txt is missing route_id or route_short_name")
+
+    lookup: dict[str, dict[str, Any]] = {}
+    for row in reader:
+        route_id = normalize_route_id(row.get("route_id"))
+        if not route_id:
+            continue
+        route_type_text = (row.get("route_type") or "").strip()
+        try:
+            route_type = int(route_type_text) if route_type_text else None
+        except ValueError:
+            route_type = None
+        route = {
+            "routeNumber": (row.get("route_short_name") or "").strip() or None,
+            "routeName": (row.get("route_long_name") or "").strip(),
+            "routeType": route_type,
+        }
+        lookup[route_id] = route
+        lookup[route_id.upper()] = route
+
+    if not lookup:
+        raise ValueError("No route records could be read from routes.txt")
+    return lookup
+
+
+def lookup_route(route_lookup: dict[str, dict[str, Any]] | None, route_id: str) -> dict[str, Any] | None:
+    if not route_lookup:
+        return None
+    normalized = normalize_route_id(route_id)
+    return route_lookup.get(normalized) or route_lookup.get(normalized.upper())
+
+
+def fetch_bytes(url: str) -> bytes:
+    request = urllib.request.Request(
+        url,
+        headers={"User-Agent": "SofiaMotionGitHubPages/2.0 (public transit data snapshot)"},
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS) as response:
+            body = response.read()
+    except urllib.error.HTTPError as error:
+        raise RuntimeError(f"Upstream returned HTTP {error.code}") from error
+    except (TimeoutError, OSError) as error:
+        raise RuntimeError(f"Could not reach upstream data source: {error}") from error
+    if len(body) < 8:
+        raise RuntimeError("The upstream feed returned an empty or incomplete response")
+    return body
+
+
+def fetch_json(url: str) -> dict[str, Any]:
+    try:
+        payload = json.loads(fetch_bytes(url).decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as error:
+        raise RuntimeError(f"Upstream returned invalid JSON: {error}") from error
+    if not isinstance(payload, dict):
+        raise RuntimeError("Upstream JSON response was not an object")
+    return payload
+
+
+def fetch_route_lookup() -> dict[str, dict[str, Any]]:
+    with zipfile.ZipFile(io.BytesIO(fetch_bytes(URLS["static_gtfs"]))) as archive:
+        routes_path = next(
+            (name for name in archive.namelist() if name.lower().endswith("routes.txt")),
+            None,
+        )
+        if not routes_path:
+            raise RuntimeError("The static GTFS ZIP does not contain routes.txt")
+        routes_csv = archive.read(routes_path).decode("utf-8-sig")
+    return build_route_lookup(routes_csv)
+
+
+def as_number(value: Any) -> int | float | None:
+    if value is None:
+        return None
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    if not math.isfinite(number):
+        return None
+    return int(number) if number.is_integer() else number
+
+
+def optional_number(message: Any, field: str) -> int | float | None:
+    try:
+        return as_number(getattr(message, field)) if message.HasField(field) else None
+    except (ValueError, AttributeError):
+        value = getattr(message, field, None)
+        return as_number(value) if value not in (None, 0, "") else None
+
+
+def message_has(message: Any, field: str) -> bool:
+    try:
+        return message.HasField(field)
+    except (ValueError, AttributeError):
+        return False
+
+
+def feed_timestamp(feed: Any) -> int | float | None:
+    return optional_number(feed.header, "timestamp") if message_has(feed, "header") else None
+
+
+def build_vehicles() -> dict[str, Any]:
+    route_lookup = None
+    route_error = None
+    try:
+        route_lookup = fetch_route_lookup()
+    except Exception as error:
+        route_error = str(error)
+
+    feed = gtfs_realtime_pb2.FeedMessage()
+    feed.ParseFromString(fetch_bytes(URLS["vehicles"]))
+    header_timestamp = feed_timestamp(feed)
+    vehicles: list[dict[str, Any]] = []
+
+    for entity in feed.entity:
+        if not message_has(entity, "vehicle"):
+            continue
+        vehicle = entity.vehicle
+        if not message_has(vehicle, "position"):
+            continue
+        position = vehicle.position
+        latitude = as_number(position.latitude)
+        longitude = as_number(position.longitude)
+        if latitude is None or longitude is None:
+            continue
+        if latitude < 41.5 or latitude > 43.8 or longitude < 22.0 or longitude > 24.7:
+            continue
+
+        route_id = ""
+        trip_id = ""
+        if message_has(vehicle, "trip"):
+            route_id = normalize_route_id(vehicle.trip.route_id)
+            trip_id = str(vehicle.trip.trip_id or "")
+        route_info = lookup_route(route_lookup, route_id)
+
+        descriptor = vehicle.vehicle if message_has(vehicle, "vehicle") else None
+        descriptor_id = str(descriptor.id or "") if descriptor else ""
+        descriptor_label = str(descriptor.label or "") if descriptor else ""
+        vehicle_id = descriptor_id or descriptor_label or str(entity.id or "") or f"vehicle-{len(vehicles) + 1}"
+        timestamp = optional_number(vehicle, "timestamp")
+        if timestamp is None:
+            timestamp = header_timestamp
+
+        vehicles.append({
+            "id": str(vehicle_id),
+            "label": descriptor_label or str(vehicle_id),
+            "routeId": route_id,
+            "routeNumber": route_info.get("routeNumber") if route_info else None,
+            "routeName": route_info.get("routeName", "") if route_info else "",
+            "routeType": route_info.get("routeType") if route_info else None,
+            "tripId": trip_id,
+            "latitude": latitude,
+            "longitude": longitude,
+            "bearing": as_number(position.bearing),
+            "speedMps": as_number(position.speed),
+            "timestamp": timestamp,
+            "currentStopSequence": optional_number(vehicle, "current_stop_sequence"),
+            "stopId": str(vehicle.stop_id or ""),
+            "vehicleStatus": optional_number(vehicle, "current_status"),
+        })
+
+    unique_routes = {key.upper() for key in route_lookup} if route_lookup else set()
+    return {
+        "source": "Център за градска мобилност / Столична община",
+        "licence": "CC BY 4.0",
+        "feedTimestamp": header_timestamp,
+        "receivedAt": int(datetime.now(timezone.utc).timestamp() * 1000),
+        "snapshotGeneratedAt": utc_now(),
+        "snapshotMode": "github-pages-static-snapshot",
+        "routeLookupAvailable": route_lookup is not None,
+        "routeLookupError": route_error,
+        "routeRecords": len(unique_routes),
+        "count": len(vehicles),
+        "vehicles": vehicles,
+    }
+
+
+def translation_text(translations: Any) -> str:
+    items = list(translations)
+    if not items:
+        return ""
+    bg = next((item for item in items if (item.language or "").lower().startswith("bg")), None)
+    en = next((item for item in items if (item.language or "").lower().startswith("en")), None)
+    return str((bg or en or items[0]).text or "")
+
+
+def build_alerts() -> dict[str, Any]:
+    feed = gtfs_realtime_pb2.FeedMessage()
+    feed.ParseFromString(fetch_bytes(URLS["alerts"]))
+    alerts: list[dict[str, Any]] = []
+    for entity in feed.entity:
+        if not message_has(entity, "alert"):
+            continue
+        alert = entity.alert
+        periods = [
+            {"start": optional_number(period, "start"), "end": optional_number(period, "end")}
+            for period in alert.active_period
+        ]
+        informed = [
+            {
+                "routeId": normalize_route_id(item.route_id) if item.route_id else "",
+                "stopId": str(item.stop_id or ""),
+            }
+            for item in alert.informed_entity
+        ]
+        alerts.append({
+            "id": str(entity.id or f"alert-{len(alerts) + 1}"),
+            "header": translation_text(alert.header_text) or "Съобщение за движението",
+            "description": translation_text(alert.description_text),
+            "cause": optional_number(alert, "cause"),
+            "effect": optional_number(alert, "effect"),
+            "activePeriods": periods,
+            "informed": informed,
+        })
+    return {
+        "count": len(alerts),
+        "receivedAt": int(datetime.now(timezone.utc).timestamp() * 1000),
+        "snapshotGeneratedAt": utc_now(),
+        "alerts": alerts,
+    }
+
+
+def build_cycling() -> dict[str, Any]:
+    geojson = fetch_json(URLS["cycling"])
+    if geojson.get("type") != "FeatureCollection" or not isinstance(geojson.get("features"), list):
+        raise RuntimeError("The cycling data service returned an unexpected format")
+    return {
+        "source": "Софияплан — изградена велосипедна мрежа",
+        "dataAsOf": "2021-02-01",
+        "count": len(geojson["features"]),
+        "snapshotGeneratedAt": utc_now(),
+        "geojson": geojson,
+    }
+
+
+def write_json(path: Path, value: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(value, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+
+
+def write_endpoint(name: str, build: Any) -> None:
+    target = OUTPUT / "data" / f"{name}.json"
+    try:
+        data = build()
+        write_json(target, data)
+        count = data.get("count", len(data.get("vehicles", [])))
+        print(f"{name}: saved {count} records")
+    except Exception as error:
+        failure = {
+            "error": str(error),
+            "source": "SofiaPlan ArcGIS" if name == "cycling" else "Sofia Traffic GTFS-Realtime",
+            "checkedAt": utc_now(),
+            "hint": "No sample positions are shown. The next scheduled GitHub Actions run will try again.",
+        }
+        write_json(target, failure)
+        print(f"{name}: {failure['error']}", file=sys.stderr)
+
+
+def build_site(assets_only: bool = False) -> None:
+    OUTPUT.mkdir(parents=True, exist_ok=True)
+    for name in STATIC_FILES:
+        source = ROOT / name
+        if not source.is_file():
+            raise FileNotFoundError(f"Required site asset is missing: {source}")
+        (OUTPUT / name).write_bytes(source.read_bytes())
+
+    (OUTPUT / "config.js").write_text(
+        "window.SOFIA_MOTION_CONFIG = { mode: 'pages' };\n",
+        encoding="utf-8",
+    )
+    (OUTPUT / ".nojekyll").write_text("", encoding="utf-8")
+
+    if assets_only:
+        message = {
+            "error": "Live data has not been generated yet. Run the GitHub Actions workflow to fetch the latest Sofia feed.",
+            "checkedAt": utc_now(),
+        }
+        for name in ("vehicles", "alerts", "cycling"):
+            write_json(OUTPUT / "data" / f"{name}.json", message)
+        print(f"Static assets prepared in {OUTPUT} (without fetching upstream data).")
+        return
+
+    write_endpoint("vehicles", build_vehicles)
+    write_endpoint("alerts", build_alerts)
+    write_endpoint("cycling", build_cycling)
+    print(f"Static site and data snapshots built in {OUTPUT}.")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Build the static Sofia Motion website.")
+    parser.add_argument("--assets-only", action="store_true", help="copy static files without requesting upstream feeds")
+    args = parser.parse_args()
+    build_site(assets_only=args.assets_only)
+
+
+if __name__ == "__main__":
+    main()
