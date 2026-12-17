@@ -16,7 +16,7 @@
     liveState: $('liveState'), liveLabel: $('liveLabel'), total: $('totalVehicles'),
     sidePanel: document.querySelector('.side-panel'), mobilePanelToggle: $('mobilePanelToggle'),
     mobileFleetCount: $('mobileFleetCount'),
-    buses: $('busCount'), trams: $('tramCount'), trolleys: $('trolleyCount'),
+    buses: $('busCount'), trams: $('tramCount'), trolleys: $('trolleyCount'), metros: $('metroCount'), languageToggle: $('languageToggle'), mobileNav: $('mobileNav'),
     search: $('searchInput'), refresh: $('refreshBtn'), list: $('vehicleList'),
     listCount: $('listCount'), allCount: $('allCount'), fresh: $('freshBadge'),
     updated: $('updatedAt'), card: $('vehicleCard'), detailMode: $('detailMode'),
@@ -48,6 +48,8 @@
   let myLocationMarker = null;
   let myLocationAccuracy = null;
   let userCenteredMap = false;
+  let arrivalsByStop = new Map();
+  let language = (() => { try { return localStorage.getItem('sofia-motion-language') || 'en'; } catch (_) { return 'en'; } })();
 
   const MODE = {
     bus: { label: 'Bus', color: '#67d5bd', glyph: 'B' },
@@ -113,7 +115,7 @@
 
   function setConnection(state, label) {
     els.liveState.className = `live-state ${state}`;
-    els.liveLabel.textContent = label;
+    els.liveLabel.textContent = language === 'bg' ? ({'CONNECTING TO LIVE FEED':'СВЪРЗВАНЕ С ДАННИТЕ','LIVE FEED CONNECTED':'ВРЪЗКАТА Е АКТИВНА','LIVE FEED UNAVAILABLE':'НЯМА ВРЪЗКА С ДАННИТЕ','PUBLISHED DATA SNAPSHOT':'ПУБЛИКУВАНИ ДАННИ','LIVE DATA CONNECTED':'ВРЪЗКАТА Е АКТИВНА','SAVED SNAPSHOT · RECONNECTING':'ЗАПАЗЕНИ ДАННИ · ПОВТОРЕН ОПИТ'}[label] || label) : label;
   }
 
   function formatTime(epoch) {
@@ -176,6 +178,7 @@
     els.buses.textContent = (counts.bus || 0).toLocaleString();
     els.trams.textContent = (counts.tram || 0).toLocaleString();
     els.trolleys.textContent = (counts.trolley || 0).toLocaleString();
+    if (els.metros) els.metros.textContent = (counts.metro || 0).toLocaleString();
     els.allCount.textContent = vehicleData.length.toLocaleString();
     if (els.mobileFleetCount) els.mobileFleetCount.textContent = `${vehicleData.length.toLocaleString()} vehicles`;
   }
@@ -784,20 +787,22 @@
   // ---- Bus, tram and trolleybus stops (static GTFS snapshot) ----
   // Stop record: [id, code, name, lat, lon, buses[], trams[], trolleys[]]
   const STOPS_MIN_ZOOM = 14;
-  const STOP_COLORS = { bus: '#16915f', tram: '#e4571b', trolley: '#2467e8', mixed: '#16202e', none: '#7b8798' };
+  const STOP_COLORS = { bus: '#16915f', tram: '#e4571b', trolley: '#2467e8', metro: '#8b5cf6', mixed: '#16202e', none: '#7b8798' };
 
   function stopColor(stop) {
-    const kinds = [stop[5].length && 'bus', stop[6].length && 'tram', stop[7].length && 'trolley'].filter(Boolean);
+    const kinds = [stop[5].length && 'bus', stop[6].length && 'tram', stop[7].length && 'trolley', (stop[8] || []).length && 'metro'].filter(Boolean);
     return STOP_COLORS[kinds.length === 1 ? kinds[0] : kinds.length ? 'mixed' : 'none'];
   }
 
   function stopPopup(stop) {
-    const groups = [['Bus', stop[5]], ['Tram', stop[6]], ['Trolleybus', stop[7]]]
+    const groups = [['Bus', stop[5]], ['Tram', stop[6]], ['Trolleybus', stop[7]], ['Metro', stop[8] || []]]
       .filter(([, lines]) => lines.length)
       .map(([label, lines]) => `<div><strong>${label}</strong> ${lines.map(escapeHtml).join(', ')}</div>`)
       .join('');
     const code = stop[1] ? `<small>Stop ${escapeHtml(stop[1])}</small><br/>` : '';
-    return `<strong>${escapeHtml(stop[2] || 'Stop')}</strong><br/>${code}${groups}`;
+    const arrivals = (arrivalsByStop.get(String(stop[0])) || []).slice(0, 4);
+    const eta = arrivals.length ? '<div class="stop-arrivals"><strong>Next arrivals</strong>' + arrivals.map(item => '<div><b>' + escapeHtml(item.routeNumber || '—') + '</b> · ' + escapeHtml(item.modeLabel) + '<span>' + escapeHtml(item.minutes) + ' min</span></div>').join('') + '</div>' : '<div class="stop-arrivals-empty">No real-time arrival prediction currently available</div>';
+    return `<strong>${escapeHtml(stop[2] || 'Stop')}</strong><br/>${code}${groups}${eta}`;
   }
 
   function renderStops() {
@@ -812,6 +817,25 @@
         .bindPopup(() => stopPopup(stop))
         .addTo(stopsGroup);
     }
+  }
+
+  async function loadArrivals() {
+    try {
+      const response = await fetch(apiUrl('arrivals'), { cache: 'no-store' });
+      const data = await response.json();
+      if (!response.ok || data.error || !Array.isArray(data.arrivals)) throw new Error(data.error || 'Arrival feed unavailable');
+      arrivalsByStop = new Map();
+      const now = Math.floor(Date.now() / 1000);
+      for (const item of data.arrivals) {
+        if (!item.stopId || !Number.isFinite(Number(item.arrivalTime))) continue;
+        const minutes = Math.max(0, Math.round((Number(item.arrivalTime) - now) / 60));
+        if (minutes > 120) continue;
+        const list = arrivalsByStop.get(String(item.stopId)) || [];
+        list.push({ ...item, minutes }); arrivalsByStop.set(String(item.stopId), list);
+      }
+      for (const list of arrivalsByStop.values()) list.sort((a,b) => a.minutes-b.minutes);
+      if (stopsOn) renderStops();
+    } catch (error) { console.info('Arrival predictions unavailable:', error.message); }
   }
 
   async function toggleStopsLayer({ silent = false } = {}) {
@@ -971,6 +995,16 @@
     els.zoomOut.addEventListener('click', () => map.zoomOut());
     const cyclingSwitch = setupLiquidSwitch(els.cyclingToggle, toggleCyclingLayer);
     const stopsSwitch = setupLiquidSwitch(els.stopsToggle, toggleStopsLayer);
+    if (els.languageToggle) els.languageToggle.addEventListener('click', () => applyLanguage(language === 'en' ? 'bg' : 'en'));
+    if (els.mobileNav) els.mobileNav.addEventListener('click', (event) => {
+      const button = event.target.closest('button[data-nav]'); if (!button) return;
+      const tab = button.dataset.nav;
+      els.mobileNav.querySelectorAll('button').forEach(item => item.classList.toggle('active', item === button));
+      if (tab === 'map') { setMobilePanelCollapsed(true); els.card.classList.add('hidden'); }
+      if (tab === 'fleet') setMobilePanelCollapsed(false);
+      if (tab === 'stops') { setMobilePanelCollapsed(true); if (!stopsOn) toggleStopsLayer(); else map.flyTo(SOFIA, Math.max(map.getZoom(), 14)); }
+    });
+    if (els.mobilePanelToggle) els.mobilePanelToggle.addEventListener('click', () => setMobilePanelCollapsed(!els.sidePanel.classList.contains('is-collapsed')));
     // Both overlays start switched on; a failed load leaves its switch off and shows the error.
     Promise.all([toggleStopsLayer({ silent: true }), toggleCyclingLayer({ silent: true })])
       .then(() => { stopsSwitch.sync(); cyclingSwitch.sync(); });
@@ -986,6 +1020,26 @@
     });
   }
 
+  function applyLanguage(next) {
+    language = next === 'bg' ? 'bg' : 'en';
+    try { localStorage.setItem('sofia-motion-language', language); } catch (_) {}
+    document.documentElement.lang = language;
+    const bg = language === 'bg'; const t = (en, bgText) => bg ? bgText : en;
+    const set = (selector, en, bgText) => { const el = document.querySelector(selector); if (el) el.textContent = t(en,bgText); };
+    set('.brand-location','CITY TRANSIT · BULGARIA','ГРАДСКИ ТРАНСПОРТ · БЪЛГАРИЯ');
+    set('.panel-intro .eyebrow','CITY NETWORK','ГРАДСКА МРЕЖА');
+    set('.panel-intro h1','Move with the city.','Движи се с града.');
+    set('.panel-intro p','Live locations of public buses, trams and trolleybuses, published by Sofia Urban Mobility Centre.','Местоположения на автобуси, трамваи, тролейбуси и метро от Центъра за градска мобилност.');
+    set('.data-source-line','OFFICIAL GTFS-REALTIME DATA','ОФИЦИАЛНИ GTFS ДАННИ В РЕАЛНО ВРЕМЕ');
+    const labels=document.querySelectorAll('.metric-label'); ['ON THE MAP','BUSES','TRAMS','TROLLEYS','METRO'].forEach((v,i)=>{if(labels[i])labels[i].textContent=t(v,['НА КАРТАТА','АВТОБУСИ','ТРАМВАИ','ТРОЛЕЙБУСИ','МЕТРО'][i]);});
+    if(els.search)els.search.placeholder=t('Search route or vehicle','Търси линия или превозно средство');
+    const modes=document.querySelectorAll('.filter'); ['All','Bus','Tram','Trolley','Metro'].forEach((v,i)=>{if(modes[i]){const count=modes[i].querySelector('span');const dot=modes[i].querySelector('.dot');modes[i].textContent=t(v,['Всички','Автобус','Трамвай','Тролейбус','Метро'][i])+' ';if(count)modes[i].append(count);if(dot)modes[i].prepend(dot);}});
+    set('.list-head .eyebrow','LIVE FLEET','ПРЕВОЗНИ СРЕДСТВА'); set('#stopsLabel','STOPS','СПИРКИ'); set('#cyclingLabel','BIKE LANES','ВЕЛОАЛЕИ');
+    if(els.languageToggle)els.languageToggle.textContent=t('БГ','EN');
+    if(els.mobileNav){const names=bg?['Карта','Транспорт','Спирки']:['Map','Fleet','Stops'];els.mobileNav.querySelectorAll('small').forEach((el,i)=>el.textContent=names[i]);}
+    const about=els.aboutDialog?.querySelector('h2');if(about)about.textContent=t('Sofia, in real time.','София в реално време.');
+    const kicker=els.aboutDialog?.querySelector('.dialog-kicker');if(kicker)kicker.textContent=t('OPEN CITY DATA','ОТВОРЕНИ ГРАДСКИ ДАННИ');
+  }
   async function start() {
     if (!window.L) {
       setConnection('error', 'MAP LIBRARY UNAVAILABLE');
@@ -1000,8 +1054,10 @@
     };
     updatePhonePanel();
     window.addEventListener('orientationchange', updatePhonePanel);
+    applyLanguage(language);
     restoreCachedSnapshot();
     await loadSnapshot();
+    await loadArrivals();
     await loadVehicles();
     if (STATIC_PAGES) {
       const listHeading = document.querySelector('.list-head .eyebrow');
@@ -1014,10 +1070,10 @@
       els.refresh.setAttribute('aria-label', 'Fetch latest live vehicle positions');
     }
     refreshTimer = setInterval(() => {
-      if (document.visibilityState === 'visible') loadVehicles();
+      if (document.visibilityState === 'visible') { loadVehicles(); loadArrivals(); }
     }, REFRESH_MS);
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') loadVehicles();
+      if (document.visibilityState === 'visible') { loadVehicles(); loadArrivals(); }
     });
     window.addEventListener('beforeunload', () => clearInterval(refreshTimer));
   }
