@@ -254,6 +254,15 @@ def build_planner_data(archive: zipfile.ZipFile) -> dict[str, Any]:
     if times_rows is None:
         raise RuntimeError("The static GTFS ZIP does not contain stop_times.txt")
 
+    def parse_gtfs_time(value: str) -> int | None:
+        try:
+            hours, minutes, seconds = (int(part) for part in value.split(":"))
+            if hours < 0 or minutes > 59 or seconds > 59:
+                return None
+            return hours * 3600 + minutes * 60 + seconds
+        except (ValueError, AttributeError):
+            return None
+
     trip_stops: dict[str, list[tuple[int, str, int | None, int | None]]] = {}
     for row in times_rows:
         trip_id = (row.get("trip_id") or "").strip()
@@ -264,15 +273,6 @@ def build_planner_data(archive: zipfile.ZipFile) -> dict[str, Any]:
             sequence = int(row.get("stop_sequence") or 0)
         except ValueError:
             continue
-
-        def parse_gtfs_time(value: str) -> int | None:
-            try:
-                hours, minutes, seconds = (int(part) for part in value.split(":"))
-                if hours < 0 or minutes > 59 or seconds > 59:
-                    return None
-                return hours * 3600 + minutes * 60 + seconds
-            except (ValueError, AttributeError):
-                return None
 
         arrival = parse_gtfs_time((row.get("arrival_time") or "").strip())
         departure = parse_gtfs_time((row.get("departure_time") or "").strip())
