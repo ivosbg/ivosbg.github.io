@@ -839,9 +839,12 @@
       .join('');
     const code = stop[1] ? `<small>${language === 'bg' ? 'Спирка' : 'Stop'} ${escapeHtml(stop[1])}</small><br/>` : '';
     const arrivals = (arrivalsByStop.get(String(stop[0])) || []).slice(0, 4);
-    const etaTitle = language === 'bg' ? 'Следващи пристигания' : 'Next arrivals';
-    const etaEmpty = language === 'bg' ? 'Няма налична прогноза за пристигане в реално време' : 'No real-time arrival prediction currently available';
-    const eta = arrivals.length ? '<div class="stop-arrivals"><strong>' + etaTitle + '</strong>' + arrivals.map(item => '<div><b>' + escapeHtml(item.routeNumber || '—') + '</b> · ' + escapeHtml(language === 'bg' ? ({Metro:'Метро',Bus:'Автобус',Tram:'Трамвай',Trolleybus:'Тролейбус'}[item.modeLabel] || item.modeLabel) : item.modeLabel) + '<span>' + escapeHtml(item.minutes) + (language === 'bg' ? ' мин.' : ' min') + '</span></div>').join('') + '</div>' : '<div class="stop-arrivals-empty">' + etaEmpty + '</div>';
+    const hasScheduledMetro = arrivals.some(item => item.scheduled);
+    const etaTitle = language === 'bg'
+      ? (hasScheduledMetro ? 'Следващи влакове · по разписание' : 'Следващи пристигания')
+      : (hasScheduledMetro ? 'Next trains · scheduled' : 'Next arrivals');
+    const etaEmpty = language === 'bg' ? 'Няма налично време за пристигане' : 'No arrival time available';
+    const eta = arrivals.length ? '<div class="stop-arrivals"><strong>' + etaTitle + '</strong>' + arrivals.map(item => '<div><b>' + escapeHtml(item.routeNumber || '—') + '</b> · ' + escapeHtml(language === 'bg' ? ({Metro:'Метро',Bus:'Автобус',Tram:'Трамвай',Trolleybus:'Тролейбус'}[item.modeLabel] || item.modeLabel) : item.modeLabel) + (item.scheduled ? '<small class="scheduled-tag">' + (language === 'bg' ? 'по разписание' : 'scheduled') + '</small>' : '') + '<span>' + escapeHtml(item.minutes) + (language === 'bg' ? ' мин.' : ' min') + '</span></div>').join('') + '</div>' : '<div class="stop-arrivals-empty">' + etaEmpty + '</div>';
     return `<strong>${escapeHtml(stop[2] || 'Stop')}</strong><br/>${code}${groups}${eta}`;
   }
 
