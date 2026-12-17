@@ -161,9 +161,11 @@
   function createIcon(vehicle) {
     const mode = MODE[vehicle.mode] || MODE.other;
     const label = routeLabel(vehicle) === '—' ? mode.glyph : routeLabel(vehicle);
-    const width = Math.max(34, Math.min(58, 16 + label.length * 8));
+    const isMetro = vehicle.mode === 'metro';
+    const width = isMetro ? 44 : Math.max(34, Math.min(58, 16 + label.length * 8));
+    const height = isMetro ? 44 : 28;
     const html = `<span class="vehicle-pin ${vehicle.mode}" aria-label="${escapeHtml(mode.label)} ${escapeHtml(label)}"><i>${escapeHtml(label)}</i></span>`;
-    return L.divIcon({ className: 'vehicle-icon-wrap', html, iconSize: [width, 28], iconAnchor: [width / 2, 14] });
+    return L.divIcon({ className: 'vehicle-icon-wrap', html, iconSize: [width, height], iconAnchor: [width / 2, height / 2] });
   }
 
   function initMap() {
