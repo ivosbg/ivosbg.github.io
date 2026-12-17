@@ -1461,6 +1461,7 @@
       };
       let navPointer = null;
       let navDragged = false;
+      let navHoldTimer = null;
       let suppressNavClick = false;
       const tabAtPoint = (x, y) => {
         const target = document.elementFromPoint(x, y);
@@ -1475,6 +1476,11 @@
         const initialX = button.dataset.nav === 'stops' ? 73 : 0;
         els.mobileNav.style.setProperty('--liquid-x', initialX + 'px');
         navDragged = false;
+        els.mobileNav.classList.remove('is-holding');
+        clearTimeout(navHoldTimer);
+        navHoldTimer = setTimeout(() => {
+          if (navPointer && !navDragged) els.mobileNav.classList.add('is-holding');
+        }, 380);
         els.mobileNav.classList.add('is-pressed');
         els.mobileNav.setPointerCapture?.(event.pointerId);
       });
@@ -1483,6 +1489,10 @@
         const dx = event.clientX - navPointer.startX;
         const dy = event.clientY - navPointer.startY;
         if (!navDragged && Math.abs(dx) < 7 && Math.abs(dy) < 7) return;
+        if (!navDragged) {
+          clearTimeout(navHoldTimer);
+          els.mobileNav.classList.remove('is-holding');
+        }
         navDragged = true;
         const tab = tabAtPoint(event.clientX, event.clientY) || (event.clientX < els.mobileNav.getBoundingClientRect().left + els.mobileNav.getBoundingClientRect().width / 2 ? 'map' : 'stops');
         navPointer.tab = tab;
@@ -1503,9 +1513,11 @@
           event.preventDefault();
         }
         const settledTab = els.mobileNav.querySelector('button.active')?.dataset.nav || 'map';
+        clearTimeout(navHoldTimer);
+        navHoldTimer = null;
         navPointer = null;
         navDragged = false;
-        els.mobileNav.classList.remove('is-pressed', 'is-dragging');
+        els.mobileNav.classList.remove('is-pressed', 'is-dragging', 'is-holding');
         els.mobileNav.style.setProperty('--liquid-stretch', '1');
         els.mobileNav.style.setProperty('--liquid-x', settledTab === 'stops' ? '73px' : '0px');
         if (suppressNavClick) setTimeout(() => { suppressNavClick = false; }, 0);
