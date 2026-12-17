@@ -101,8 +101,8 @@
     $('batteryDescription').textContent = t('Refresh less often and stop vehicle animations.', 'По-рядко обновяване и без анимации на превозните средства.');
     $('favoritesHeading').textContent = t('Favorite stops', 'Любими спирки');
     $('featuresFootnote').textContent = t(
-      'Favorites and movement history are stored only in this browser. Notifications work while the site is open; on iPhone, add the site to the Home Screen first.',
-      'Любимите спирки и историята се пазят само в този браузър. Известията работят, докато сайтът е отворен; на iPhone първо добави сайта към началния екран.'
+      'Favorites and movement history are stored only in this browser. Alerts are checked while the site is open in the foreground. iPhone requires Home Screen installation; full background alerts need a push server.',
+      'Любимите спирки и историята се пазят само в този браузър. Известията се проверяват, докато сайтът е отворен на екрана. На iPhone е нужно добавяне към началния екран; за известия при затворен сайт е нужен push сървър.'
     );
     notificationsButton.textContent = notificationsEnabled ? t('Enabled', 'Включени') : t('Enable', 'Включи');
     notificationsButton.classList.toggle('is-active', notificationsEnabled);
@@ -224,7 +224,8 @@
     const stop = (api()?.getStops() || []).find((item) => String(item[0]) === String(stopId));
     const stopName = stop?.[2] || t('Favorite stop', 'Любима спирка');
     const line = arrival.routeNumber || arrival.routeId || '—';
-    const mode = arrival.modeLabel || t('Public transport', 'Градски транспорт');
+    const modeNames = { Bus: 'Автобус', Tram: 'Трамвай', Trolleybus: 'Тролейбус', Metro: 'Метро' };
+    const mode = isBg() ? (modeNames[arrival.modeLabel] || 'Градски транспорт') : (arrival.modeLabel || 'Public transport');
     const body = t(
       mode + ' ' + line + ' is due at ' + stopName + ' in about ' + Math.max(0, arrival.minutes) + ' min.',
       mode + ' ' + line + ' пристига на ' + stopName + ' след около ' + Math.max(0, arrival.minutes) + ' мин.'
