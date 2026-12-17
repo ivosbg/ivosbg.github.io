@@ -5,44 +5,55 @@ Sofia Motion is a map-first public-transport dashboard for Sofia. It displays th
 This project supports two deployment modes:
 
 - **GitHub Pages:** a static site published with GitHub Actions. The workflow downloads and decodes the official feeds, writes JSON snapshots, and deploys the site every five minutes. GitHub Pages cannot run the Node.js API server itself.
-- **Windows/local:** runs the included Node.js server and fetches the official sources directly, refreshing positions every 20 seconds.
+- **Windows/macOS/Linux:** runs the included Node.js server and fetches the official sources directly, refreshing positions every 20 seconds.
 
 There are no sample vehicles. If the official feed cannot be fetched, the map shows an error state instead of made-up positions.
 
 ## Publish on GitHub Pages
 
-1. Create a new GitHub repository. A public repository is the simplest option for a Free account.
-2. Upload the **contents of this folder** to the repository root. Make sure `.github/workflows/pages.yml` is included. Do not upload the ZIP as a single file.
-3. Commit the files to the repository's `main` branch. If the default branch has a different name, change the `push.branches` value in `.github/workflows/pages.yml` to match it.
-4. Open **Settings → Pages** in the repository.
-5. Under **Build and deployment → Source**, select **GitHub Actions**.
-6. Open the **Actions** tab and check **Publish Sofia Motion to GitHub Pages**. The first run starts after the push. You can also choose **Run workflow** to trigger it manually.
-7. When the workflow succeeds, open **Settings → Pages** and use the published site link.
+1. Commit the project files to the repository's `main` branch. Make sure `.github/workflows/pages.yml` is included.
+2. Open **Settings → Pages** in the repository.
+3. Under **Build and deployment → Source**, select **GitHub Actions**.
+4. Open **Actions** and check **Publish Sofia Motion to GitHub Pages**. You can also choose **Run workflow** to trigger it manually.
+5. When the workflow succeeds, open **Settings → Pages** and use the published site link.
 
-The first successful deployment publishes the HTML/CSS/JavaScript together with JSON snapshots under `data/`. The `config.js` file generated during the build switches the browser to the static snapshot mode automatically. Repository subpaths such as `https://YOUR-USER.github.io/YOUR-REPO/` are supported because all site assets and data paths are relative.
+The Pages build publishes the HTML/CSS/JavaScript together with JSON snapshots under `data/`. The `config.js` file generated during the build switches the browser to static snapshot mode automatically. Relative paths also support repository subpaths.
 
 ### Data freshness on GitHub Pages
 
 GitHub Actions scheduled workflows have a minimum interval of five minutes. Actual start times can be delayed by GitHub, so the public Pages site is **not a second-by-second live tracker**. The page checks the deployed snapshot in the browser every minute and labels the connection as a published snapshot. The upstream data is refreshed when the workflow runs. The manual refresh button reloads the latest published snapshot; it cannot start an upstream fetch from the static website.
-
-To update the site immediately, open **Actions → Publish Sofia Motion to GitHub Pages → Run workflow**. New commits to `main` also trigger a build and deploy.
 
 ### If the workflow fails
 
 - Open **Actions**, select the latest workflow run, and inspect the failing step.
 - Check that **Settings → Pages → Source** is set to **GitHub Actions**.
 - Confirm the workflow file is present at `.github/workflows/pages.yml` on the default branch.
-- A temporary upstream feed outage does not insert fake positions. The workflow still publishes a clear data-source error, and the next scheduled run retries the feed.
+- A temporary upstream feed outage does not insert fake positions. The workflow publishes a clear data-source error, and the next scheduled run retries the feed.
 
-## Run locally on Windows
+## Run locally with Node.js
 
-1. Install Node.js 18 or newer: https://nodejs.org/
-2. Extract this folder.
-3. Double-click `start.bat`.
-4. On first launch, the script installs the decoder packages. Run `npm test` to check the route-number mapping.
-5. Open `http://127.0.0.1:4173` if the browser does not open automatically.
+Use a supported Node.js LTS release (Node.js 22 or newer): https://nodejs.org/. The repository includes `.nvmrc` for Node.js 26.
 
-The local app uses the Node.js API and refreshes the official vehicle feed every 20 seconds.
+**Windows:** extract the project folder and double-click `start.bat`. It checks the Node.js version, installs dependencies when needed, and starts the local server.
+
+**macOS / Linux:** open a terminal in the project folder and run:
+
+```bash
+bash start.sh
+```
+
+You can also start it manually on any supported platform:
+
+```bash
+npm install
+npm start
+```
+
+Then open `http://127.0.0.1:4173`. Check that the Node.js API is running at `http://127.0.0.1:4173/api/health`. Run `npm test` to execute the route-mapping unit tests and the server startup smoke test.
+
+The local Node.js server fetches the official feeds itself and refreshes vehicle data in the browser every 20 seconds. You can change the port with `PORT=4174 npm start`. For a hosted Node.js service, set `HOST=0.0.0.0` and `PORT` to the port supplied by the hosting provider.
+
+**Important:** GitHub Pages only hosts the static website and periodic JSON snapshots. It does not run this Node.js server. To make the Node.js API available publicly, the server must be deployed separately to a Node.js host; the Pages site can then be configured to use that API.
 
 ## Development commands
 
@@ -50,17 +61,7 @@ The local app uses the Node.js API and refreshes the official vehicle feed every
 npm install
 npm test
 npm start
-```
-
-Prepare just the static site shell locally (without trying to access upstream feeds):
-
-```bash
 npm run build:pages:assets
-```
-
-Build the real GitHub Pages output and fetch the current official data:
-
-```bash
 npm run build:pages
 ```
 
