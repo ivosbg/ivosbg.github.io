@@ -32,7 +32,7 @@ URLS = {
         "where=1%3D1&outFields=type%2Cposoka%2Clength&outSR=4326&f=geojson"
     ),
 }
-STATIC_FILES = ("index.html", "app.js", "styles.css", "favicon.svg")
+STATIC_FILES = ("index.html", "app.js", "styles.css", "features.js", "features.css", "manifest.webmanifest", "sw.js", "favicon.svg")
 
 
 def utc_now() -> str:
@@ -324,6 +324,7 @@ def build_vehicles() -> dict[str, Any]:
             "latitude": latitude,
             "longitude": longitude,
             "bearing": as_number(position.bearing),
+            "odometerMeters": optional_number(position, "odometer"),
             "speedMps": as_number(position.speed),
             "timestamp": timestamp,
             "currentStopSequence": optional_number(vehicle, "current_stop_sequence"),
