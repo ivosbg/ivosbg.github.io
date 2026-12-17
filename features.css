@@ -64,3 +64,8 @@ body.power-save .live-state i{animation:none!important}
 /* Make the vehicle popup close control easier to tap on phones */
 #vehicleCard .card-close{width:42px;height:42px;top:8px;right:8px;font-size:26px;display:grid;place-items:center;line-height:1;border-radius:50%;touch-action:manipulation}
 @media(max-width:600px){#vehicleCard .card-close{width:44px;height:44px;font-size:27px}}
+
+
+/* Plain, centered X close control — no circular background */
+#vehicleCard .card-close{width:44px;height:44px;top:8px;right:8px;padding:0;display:grid;place-items:center;background:transparent!important;border:0;border-radius:0!important;box-shadow:none;font-size:28px;line-height:1;text-align:center;color:var(--ink-2);-webkit-tap-highlight-color:transparent}
+#vehicleCard .card-close:hover,#vehicleCard .card-close:active{background:transparent!important;color:var(--ink)}
