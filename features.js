@@ -151,6 +151,26 @@
     saveHistorySoon();
     updateHistoryUI(api()?.getSelectedVehicle());
   }
+  function calculateObservedDistanceMeters(points) {
+    const earthRadius = 6371000;
+    let total = 0;
+    for (let index = 1; index < points.length; index += 1) {
+      const a = points[index - 1];
+      const b = points[index];
+      const seconds = (b[0] - a[0]) / 1000;
+      if (seconds <= 0 || seconds > 600) continue; // Do not bridge long gaps while the page was closed.
+      const lat1 = a[1] * Math.PI / 180;
+      const lat2 = b[1] * Math.PI / 180;
+      const dLat = (b[1] - a[1]) * Math.PI / 180;
+      const dLon = (b[2] - a[2]) * Math.PI / 180;
+      const h = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) ** 2;
+      const distance = 2 * earthRadius * Math.asin(Math.min(1, Math.sqrt(h)));
+      if (distance < 8 || distance / seconds > 28) continue; // Filter GPS jitter and implausible jumps.
+      total += distance;
+    }
+    return total;
+  }
+
   function formatObservedTime(timestamp) {
     if (!timestamp) return '—';
     return new Date(timestamp).toLocaleTimeString(isBg() ? 'bg-BG' : 'en-GB', { hour: '2-digit', minute: '2-digit' });
@@ -179,9 +199,10 @@
       historyVisibleFor = null;
       return;
     }
+    const observedKm = (calculateObservedDistanceMeters(points) / 1000).toLocaleString(isBg() ? 'bg-BG' : 'en-US', { maximumFractionDigits: 1 });
     historySummary.textContent = t(
-      points.length + ' observed positions · ' + formatObservedTime(points[0][0]) + '–' + formatObservedTime(points[points.length - 1][0]) + ' · this device only',
-      points.length + ' наблюдавани позиции · ' + formatObservedTime(points[0][0]) + '–' + formatObservedTime(points[points.length - 1][0]) + ' · само на това устройство'
+      points.length + ' observed positions · about ' + observedKm + ' km observed · last seen ' + formatObservedTime(record.lastSeen) + ' · this device only',
+      points.length + ' наблюдавани позиции · около ' + observedKm + ' км наблюдавани · последно засечен ' + formatObservedTime(record.lastSeen) + ' · само на това устройство'
     );
     historyButton.disabled = false;
     historyButton.textContent = historyVisibleFor === String(vehicle.id)
