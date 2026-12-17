@@ -136,11 +136,18 @@
   }
 
   function timeAgo(epoch) {
-    if (!epoch) return 'time not supplied';
+    if (!epoch) return language === 'bg' ? 'няма данни за времето' : 'time not supplied';
     const diff = Math.max(0, Math.round(Date.now() - Number(epoch) * 1000));
-    if (diff < 60_000) return `${Math.max(1, Math.round(diff / 1000))} sec ago`;
-    if (diff < 3_600_000) return `${Math.round(diff / 60_000)} min ago`;
-    return `${Math.round(diff / 3_600_000)} hr ago`;
+    if (diff < 60_000) {
+      const n = Math.max(1, Math.round(diff / 1000));
+      return language === 'bg' ? `${n} сек. преди` : `${n} sec ago`;
+    }
+    if (diff < 3_600_000) {
+      const n = Math.round(diff / 60_000);
+      return language === 'bg' ? `${n} мин. преди` : `${n} min ago`;
+    }
+    const n = Math.round(diff / 3_600_000);
+    return language === 'bg' ? `${n} ч. преди` : `${n} hr ago`;
   }
 
   function vehicleSpeed(vehicle) {
