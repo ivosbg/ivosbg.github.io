@@ -467,7 +467,8 @@
 
   function drawSelectedRoute(vehicle) {
     clearSelectedRoute();
-    const points = routeShapesByTrip?.[vehicle.tripId];
+    const shapeId = routeShapesByTrip?.tripToShape?.[vehicle.tripId];
+    const points = shapeId ? routeShapesByTrip?.shapes?.[shapeId] : null;
     if (!Array.isArray(points) || points.length < 2) {
       showToast(language === 'bg' ? 'Няма налично GPS трасе за този курс.' : 'No official route geometry is available for this trip.');
       return;
