@@ -224,6 +224,8 @@
   }
 
   function renderList() {
+    // The fleet panel is hidden on phones; skip creating its invisible vehicle rows.
+    if (window.matchMedia('(max-width: 600px)').matches) return;
     const filtered = visibleVehicles().sort((a, b) => {
       const aRoute = routeLabel(a);
       const bRoute = routeLabel(b);
@@ -250,38 +252,45 @@
     els.list.append(fragment);
   }
 
-  function animateMarkerTo(marker, latitude, longitude) {
-    const target = L.latLng(latitude, longitude);
-    const current = marker.getLatLng();
-    const distance = map.distance(current, target);
-    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  // One shared animation loop avoids one requestAnimationFrame loop per vehicle.
+  const markerAnimations = new Map();
+  let markerAnimationFrame = null;
 
-    if (reduceMotion || distance < 3) {
-      if (marker._motionFrame) cancelAnimationFrame(marker._motionFrame);
-      marker.setLatLng(target);
-      return;
-    }
-
-    if (marker._motionFrame) cancelAnimationFrame(marker._motionFrame);
-    const start = current;
-    const duration = Math.min(1200, Math.max(450, distance * 10));
-    let startedAt = null;
-
-    const step = (timestamp) => {
-      if (startedAt === null) startedAt = timestamp;
-      const progress = Math.min(1, (timestamp - startedAt) / duration);
+  function runMarkerAnimations(timestamp) {
+    markerAnimationFrame = null;
+    for (const [marker, animation] of markerAnimations) {
+      if (!marker._map) { markerAnimations.delete(marker); continue; }
+      if (animation.startedAt === null) animation.startedAt = timestamp;
+      const progress = Math.min(1, (timestamp - animation.startedAt) / animation.duration);
       const eased = progress < 0.5
         ? 4 * progress * progress * progress
         : 1 - Math.pow(-2 * progress + 2, 3) / 2;
       marker.setLatLng([
-        start.lat + (target.lat - start.lat) * eased,
-        start.lng + (target.lng - start.lng) * eased,
+        animation.start.lat + (animation.target.lat - animation.start.lat) * eased,
+        animation.start.lng + (animation.target.lng - animation.start.lng) * eased,
       ]);
-      if (progress < 1) marker._motionFrame = requestAnimationFrame(step);
-      else marker._motionFrame = null;
-    };
+      if (progress >= 1) markerAnimations.delete(marker);
+    }
+    if (markerAnimations.size) markerAnimationFrame = requestAnimationFrame(runMarkerAnimations);
+  }
 
-    marker._motionFrame = requestAnimationFrame(step);
+  function animateMarkerTo(marker, latitude, longitude) {
+    const target = L.latLng(latitude, longitude);
+    const current = marker.getLatLng();
+    const distance = current.distanceTo(target);
+    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const onScreen = map.getBounds().pad(0.2).contains(target);
+    if (reduceMotion || document.hidden || !onScreen || distance < 3) {
+      markerAnimations.delete(marker);
+      marker.setLatLng(target);
+      return;
+    }
+    markerAnimations.set(marker, {
+      start: current, target,
+      duration: Math.min(1200, Math.max(450, distance * 10)),
+      startedAt: null,
+    });
+    if (markerAnimationFrame === null) markerAnimationFrame = requestAnimationFrame(runMarkerAnimations);
   }
 
   function renderMarkers() {
@@ -289,35 +298,44 @@
     for (const vehicle of visibleVehicles()) {
       visibleIds.add(vehicle.id);
       let marker = markerById.get(vehicle.id);
-      const iconKey = `${vehicle.mode}:${routeLabel(vehicle)}`;
+      const iconKey = \`\${vehicle.mode}:\${routeLabel(vehicle)}\`;
+      const tooltipKey = \`\${routeLabel(vehicle)} · \${vehicle.label}\`;
       if (!marker) {
-        marker = L.marker([vehicle.latitude, vehicle.longitude], { icon: createIcon(vehicle), keyboard: true, title: `${MODE[vehicle.mode]?.label || 'Vehicle'} ${routeLabel(vehicle)} · ${vehicle.label}` });
+        marker = L.marker([vehicle.latitude, vehicle.longitude], { icon: createIcon(vehicle), keyboard: true, title: \`\${MODE[vehicle.mode]?.label || 'Vehicle'} \${routeLabel(vehicle)} · \${vehicle.label}\` });
         marker._motionIconKey = iconKey;
+        marker._motionTooltipKey = tooltipKey;
+        marker.bindTooltip(\`<strong>\${escapeHtml(routeLabel(vehicle))}</strong> · \${escapeHtml(vehicle.label)}\`, { direction: 'top', offset: [0, -13], opacity: 0.96, className: 'route-tooltip' });
         marker.on('click', () => selectVehicle(vehicle.id, false));
         marker.addTo(map);
         markerById.set(vehicle.id, marker);
       } else {
         animateMarkerTo(marker, vehicle.latitude, vehicle.longitude);
-        // Refresh the badge only when its public route label or vehicle mode changes.
-        // This avoids replaying the entrance animation on every 20-second feed refresh.
         if (marker._motionIconKey !== iconKey) {
           marker.setIcon(createIcon(vehicle));
           marker._motionIconKey = iconKey;
         }
-        marker.setOpacity(1);
+        if (marker._motionTooltipKey !== tooltipKey) {
+          marker.setTooltipContent(\`<strong>\${escapeHtml(routeLabel(vehicle))}</strong> · \${escapeHtml(vehicle.label)}\`);
+          marker._motionTooltipKey = tooltipKey;
+        }
       }
       const isSelected = selectedVehicle?.id === vehicle.id;
-      if (isSelected) marker.setZIndexOffset(1000);
-      else marker.setZIndexOffset(0);
-      marker.getElement()?.classList.toggle('vehicle-marker-selected', isSelected);
-      marker.bindTooltip(`<strong>${escapeHtml(routeLabel(vehicle))}</strong> · ${escapeHtml(vehicle.label)}`, { direction: 'top', offset: [0, -13], opacity: 0.96, className: 'route-tooltip' });
+      if (marker._motionSelected !== isSelected) {
+        marker.setZIndexOffset(isSelected ? 1000 : 0);
+        marker.getElement()?.classList.toggle('vehicle-marker-selected', isSelected);
+        marker._motionSelected = isSelected;
+      }
     }
     for (const [id, marker] of markerById) {
       if (!visibleIds.has(id)) {
-        if (marker._motionFrame) cancelAnimationFrame(marker._motionFrame);
+        markerAnimations.delete(marker);
         map.removeLayer(marker);
         markerById.delete(id);
       }
+    }
+    if (!markerAnimations.size && markerAnimationFrame !== null) {
+      cancelAnimationFrame(markerAnimationFrame);
+      markerAnimationFrame = null;
     }
   }
 
