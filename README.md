@@ -1,28 +1,84 @@
-# Bolt City Fleet
+# Sofia Motion — GitHub Pages + local version
 
-A responsive scooter map dashboard inspired by the reference map app. The included positions are generated demo data for central Sofia; they do not represent live Bolt vehicles.
+Sofia Motion is a map-first public-transport dashboard for Sofia. It displays the actual bus, tram and trolleybus locations published by Sofia Urban Mobility Centre. Public route labels are resolved from the official static GTFS `routes.txt` file and `route_short_name`; internal route IDs are never treated as public line numbers.
 
-## Run locally
+This project supports two deployment modes:
 
-Requires Node.js 18 or newer. From this folder, run:
+- **GitHub Pages:** a static site published with GitHub Actions. The workflow downloads and decodes the official feeds, writes JSON snapshots, and deploys the site every five minutes. GitHub Pages cannot run the Node.js API server itself.
+- **Windows/local:** runs the included Node.js server and fetches the official sources directly, refreshing positions every 20 seconds.
 
-```sh
-node server.mjs
+There are no sample vehicles. If the official feed cannot be fetched, the map shows an error state instead of made-up positions.
+
+## Publish on GitHub Pages
+
+1. Create a new GitHub repository. A public repository is the simplest option for a Free account.
+2. Upload the **contents of this folder** to the repository root. Make sure `.github/workflows/pages.yml` is included. Do not upload the ZIP as a single file.
+3. Commit the files to the repository's `main` branch. If the default branch has a different name, change the `push.branches` value in `.github/workflows/pages.yml` to match it.
+4. Open **Settings → Pages** in the repository.
+5. Under **Build and deployment → Source**, select **GitHub Actions**.
+6. Open the **Actions** tab and check **Publish Sofia Motion to GitHub Pages**. The first run starts after the push. You can also choose **Run workflow** to trigger it manually.
+7. When the workflow succeeds, open **Settings → Pages** and use the published site link.
+
+The first successful deployment publishes the HTML/CSS/JavaScript together with JSON snapshots under `data/`. The `config.js` file generated during the build switches the browser to the static snapshot mode automatically. Repository subpaths such as `https://YOUR-USER.github.io/YOUR-REPO/` are supported because all site assets and data paths are relative.
+
+### Data freshness on GitHub Pages
+
+GitHub Actions scheduled workflows have a minimum interval of five minutes. Actual start times can be delayed by GitHub, so the public Pages site is **not a second-by-second live tracker**. The page checks the deployed snapshot in the browser every minute and labels the connection as a published snapshot. The upstream data is refreshed when the workflow runs. The manual refresh button reloads the latest published snapshot; it cannot start an upstream fetch from the static website.
+
+To update the site immediately, open **Actions → Publish Sofia Motion to GitHub Pages → Run workflow**. New commits to `main` also trigger a build and deploy.
+
+### If the workflow fails
+
+- Open **Actions**, select the latest workflow run, and inspect the failing step.
+- Check that **Settings → Pages → Source** is set to **GitHub Actions**.
+- Confirm the workflow file is present at `.github/workflows/pages.yml` on the default branch.
+- A temporary upstream feed outage does not insert fake positions. The workflow still publishes a clear data-source error, and the next scheduled run retries the feed.
+
+## Run locally on Windows
+
+1. Install Node.js 18 or newer: https://nodejs.org/
+2. Extract this folder.
+3. Double-click `start.bat`.
+4. On first launch, the script installs the decoder packages. Run `npm test` to check the route-number mapping.
+5. Open `http://127.0.0.1:4173` if the browser does not open automatically.
+
+The local app uses the Node.js API and refreshes the official vehicle feed every 20 seconds.
+
+## Development commands
+
+```bash
+npm install
+npm test
+npm start
 ```
 
-Then open `http://localhost:4173`.
+Prepare just the static site shell locally (without trying to access upstream feeds):
 
-## Connect an authorized feed
+```bash
+npm run build:pages:assets
+```
 
-The app reads `GET /api/scooters`. With no environment variables configured, the server serves `data/scooters.json` and marks the interface as **DEMO FEED**. To connect your own authorized feed, configure the Node server with:
+Build the real GitHub Pages output and fetch the current official data:
 
-- `SCOOTER_FEED_URL`: a private server-accessible endpoint that returns a JSON array, `{ "scooters": [...] }`, or `{ "data": { "scooters": [...] } }`.
-- `SCOOTER_FEED_TOKEN`: optional bearer token. This stays in the server environment and is never sent to the browser.
+```bash
+npm run build:pages
+```
 
-Each row needs an ID and latitude/longitude. Optional fields include `status`, `battery`, `area`, `seen`, and `model`. The adapter accepts common coordinate aliases and filters invalid coordinates. Keep the feed endpoint and credentials on a trusted server; the browser only calls this app’s `/api/scooters` route.
+The generated static website is written to `dist/`.
 
-Bolt says it does not provide a public rider API. Its Fleet API is for approved fleet partners and focuses on partner fleet data. Confirm that your access and the fields cover your specific scooters before wiring it in. This project does not access private Bolt app endpoints.
+## Data sources and attribution
 
-## Map
+- Vehicle positions: `https://gtfs.sofiatraffic.bg/api/v1/vehicle-positions`
+- Static GTFS ZIP and route table: `https://gtfs.sofiatraffic.bg/api/v1/static`
+- Service alerts: `https://gtfs.sofiatraffic.bg/api/v1/alerts`
+- Cycling overlay: SofiaPlan ArcGIS FeatureServer layer 109. Source data is dated **1 February 2021**, so it is not shown as a live construction-status layer.
+- Background map: OpenStreetMap contributors.
 
-Leaflet and the OpenStreetMap based Carto tiles load from public CDNs, so the map needs internet access. Scooter records are requested from the local Node server every 30 seconds.
+Public-transport data attribution: **Център за градска мобилност / Столична община**, CC BY 4.0. Cycling overlay: Софияплан / SofiaPlan GIS. Map tiles © OpenStreetMap contributors.
+
+## Notes and limitations
+
+- This app shows public-transport vehicles included in the published feed; it does not track rental scooters or private vehicles.
+- Positions appear only when supplied by the official upstream feed. The feed can be empty or unavailable at times.
+- On GitHub Pages the feed is a periodically refreshed static snapshot. For true 20-second browser updates, use the local Node server or host the API server separately; GitHub Pages itself cannot run server-side code.
+- The map requires an internet connection to load OpenStreetMap tiles and Leaflet from the CDN.

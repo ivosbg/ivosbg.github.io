@@ -1,167 +1,447 @@
-const iconSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="18" r="3"/><circle cx="18" cy="18" r="3"/><path d="M6 18h7l4-8h3l2 8M13 18l3-8-1-3h-4"/></svg>';
-const state = { scooters: [], markers: new Map(), selectedId: null, filter: 'all', search: '', range: null, source: 'demo', map: null, toastTimer: null };
-const $ = (id) => document.getElementById(id);
+(() => {
+  'use strict';
 
-function showToast(message) {
-  const toast = $('toast'); toast.textContent = message; toast.classList.add('show');
-  clearTimeout(state.toastTimer); state.toastTimer = setTimeout(() => toast.classList.remove('show'), 2200);
-}
+  const SOFIA = [42.6977, 23.3219];
+  const STATIC_PAGES = window.SOFIA_MOTION_CONFIG?.mode === 'pages';
+  const REFRESH_MS = STATIC_PAGES ? 60_000 : 20_000;
 
-function byNumericId(value) { return Number(String(value).replace(/\D/g, '')) || 0; }
-function statusName(status) { return status === 'in-use' ? 'In use' : status === 'charging' ? 'Charging' : 'Available'; }
-function displayScooters() {
-  const query = state.search.trim().toLowerCase();
-  return state.scooters.filter((s) => {
-    const matchesStatus = state.filter === 'all' || s.status === state.filter;
-    const matchesQuery = !query || s.id.toLowerCase().includes(query) || s.area.toLowerCase().includes(query);
-    const id = byNumericId(s.id);
-    const matchesRange = !state.range || (id >= state.range[0] && id <= state.range[1]);
-    return matchesStatus && matchesQuery && matchesRange;
-  });
-}
-
-function markerClass(scooter) {
-  const status = scooter.status === 'in-use' ? 'in-use' : scooter.status === 'charging' ? 'charging' : '';
-  const low = scooter.battery < 25 ? 'low' : '';
-  const selected = scooter.id === state.selectedId ? 'selected' : '';
-  return `scooter-marker ${status} ${low} ${selected}`;
-}
-
-function initMap() {
-  if (!window.L) return false;
-  state.map = L.map('map', { zoomControl: false, attributionControl: true, preferCanvas: true }).setView([42.6977, 23.3219], 13);
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>', subdomains: 'abcd', maxZoom: 20 }).addTo(state.map);
-  return true;
-}
-
-function markerFor(scooter) {
-  const icon = L.divIcon({ className: 'custom-marker', html: `<div class="${markerClass(scooter)}">${iconSvg}</div>`, iconSize: [30, 30], iconAnchor: [15, 15] });
-  return L.marker([scooter.lat, scooter.lng], { icon, title: scooter.id, keyboard: true }).on('click', () => selectScooter(scooter.id, true));
-}
-
-function renderMarkers() {
-  if (!state.map) return;
-  const visible = new Set(displayScooters().map((s) => s.id));
-  for (const [id, marker] of state.markers) {
-    if (!visible.has(id)) { state.map.removeLayer(marker); state.markers.delete(id); }
+  function apiUrl(endpoint, manual = false) {
+    if (STATIC_PAGES) return `./data/${endpoint}.json?cache=${Date.now()}`;
+    return `/api/${endpoint}${manual ? '?refresh=1' : ''}`;
   }
-  for (const scooter of displayScooters()) {
-    const previous = state.markers.get(scooter.id);
-    if (previous) state.map.removeLayer(previous);
-    const marker = markerFor(scooter).addTo(state.map);
-    state.markers.set(scooter.id, marker);
+  const $ = (id) => document.getElementById(id);
+
+  const els = {
+    liveState: $('liveState'), liveLabel: $('liveLabel'), total: $('totalVehicles'),
+    buses: $('busCount'), trams: $('tramCount'), trolleys: $('trolleyCount'),
+    search: $('searchInput'), refresh: $('refreshBtn'), list: $('vehicleList'),
+    listCount: $('listCount'), allCount: $('allCount'), fresh: $('freshBadge'),
+    updated: $('updatedAt'), card: $('vehicleCard'), detailMode: $('detailMode'),
+    detailRoute: $('detailRoute'), detailType: $('detailType'), detailId: $('detailId'),
+    detailTime: $('detailTime'), detailExtra: $('detailExtra'),
+    closeCard: $('closeCard'), focusVehicle: $('focusVehicle'),
+    cityFocus: $('cityFocus'), zoomIn: $('zoomIn'), zoomOut: $('zoomOut'),
+    cyclingToggle: $('cyclingToggle'), aboutBtn: $('aboutBtn'), aboutDialog: $('aboutDialog'),
+    toast: $('toast'),
+  };
+
+  let map;
+  let vehicleData = [];
+  let markerById = new Map();
+  let selectedVehicle = null;
+  let modeFilter = 'all';
+  let searchTerm = '';
+  let firstFitDone = false;
+  let cyclingLayer = null;
+  let cyclingLoaded = false;
+  let toastTimer = null;
+  let refreshTimer = null;
+  let lastFeedTimestamp = null;
+
+  const MODE = {
+    bus: { label: 'Bus', color: '#67d5bd', glyph: 'B' },
+    tram: { label: 'Tram', color: '#f0b66f', glyph: 'T' },
+    trolley: { label: 'Trolleybus', color: '#9eafff', glyph: 'TB' },
+    metro: { label: 'Metro', color: '#c19cff', glyph: 'M' },
+    other: { label: 'Public transport', color: '#b7c1bd', glyph: '•' },
+  };
+
+  // GTFS route_type is the authoritative way to determine vehicle family.
+  // This avoids guessing from private/internal route_id prefixes.
+  function modeFromRoute(routeId, routeType) {
+    const type = Number(routeType);
+    if (type === 0 || type === 5) return 'tram';
+    if (type === 1 || type === 12) return 'metro';
+    if (type === 11) return 'trolley';
+    if (type === 3) return 'bus';
+    const route = String(routeId || '').toUpperCase().replace(/^SOFIA:/, '');
+    if (route.startsWith('TM')) return 'tram';
+    if (route.startsWith('TB')) return 'trolley';
+    if (route.startsWith('M')) return 'metro';
+    if (route.startsWith('A')) return 'bus';
+    return 'other';
   }
-}
 
-function renderList() {
-  const visible = displayScooters();
-  $('visibleCount').textContent = `${visible.length} scooter${visible.length === 1 ? '' : 's'}`;
-  $('scooterList').innerHTML = visible.length ? visible.map((s) => `<button class="scooter-row ${s.id === state.selectedId ? 'selected' : ''}" data-id="${escapeHtml(s.id)}"><span class="row-symbol">${iconSvg}</span><span class="row-info"><span class="row-top"><span class="row-id">${escapeHtml(s.id)}</span><span class="row-status ${s.status === 'in-use' ? 'status-in-use' : s.status === 'charging' ? 'status-charging' : ''}">${statusName(s.status)}</span></span><span class="row-area">${escapeHtml(s.area)}</span></span><span class="row-battery"><span class="mini-battery"><i style="width:${clamp(s.battery)}%"></i></span>${clamp(s.battery)}%</span></button>`).join('') : '<div class="empty-state"><strong>No scooters found</strong>Try another ID, area, or filter.</div>';
-  document.querySelectorAll('.scooter-row').forEach((row) => row.addEventListener('click', () => selectScooter(row.dataset.id, true)));
-  renderMarkers();
-}
-
-function renderStats() {
-  const available = state.scooters.filter((s) => s.status === 'available').length;
-  const inUse = state.scooters.filter((s) => s.status === 'in-use').length;
-  const low = state.scooters.filter((s) => s.battery < 25).length;
-  $('availableCount').textContent = String(available).padStart(2, '0');
-  $('inUseCount').textContent = String(inUse).padStart(2, '0');
-  $('lowCount').textContent = String(low).padStart(2, '0');
-  $('allCount').textContent = state.scooters.length;
-}
-
-function renderSelected() {
-  const scooter = state.scooters.find((s) => s.id === state.selectedId);
-  const card = $('selectionCard');
-  if (!scooter) { card.classList.add('hidden'); return; }
-  card.classList.remove('hidden');
-  $('selectedId').textContent = scooter.id;
-  $('selectedStatus').textContent = statusName(scooter.status).toUpperCase();
-  $('selectedStatus').className = `status-pill ${scooter.status === 'in-use' ? 'in-use' : scooter.status === 'charging' ? 'charging' : ''}`;
-  $('selectedBattery').textContent = `${clamp(scooter.battery)}%`;
-  $('batteryFill').style.width = `${clamp(scooter.battery)}%`;
-  $('rangeEstimate').textContent = `~ ${Math.round(clamp(scooter.battery) * .5)} km range`;
-  $('selectedSeen').textContent = scooter.seen || 'Recently';
-  $('selectedArea').textContent = scooter.area;
-  if (state.map && state.markers.has(scooter.id)) state.markers.get(scooter.id).setIcon(L.divIcon({ className: 'custom-marker', html: `<div class="${markerClass(scooter)}">${iconSvg}</div>`, iconSize: [30, 30], iconAnchor: [15, 15] }));
-}
-
-function selectScooter(id, pan = false) {
-  state.selectedId = id;
-  renderSelected(); renderList();
-  if (pan) {
-    const scooter = state.scooters.find((s) => s.id === id);
-    if (scooter && state.map) state.map.flyTo([scooter.lat, scooter.lng], Math.max(state.map.getZoom(), 15), { duration: .6 });
+  function routeLabel(vehicle) {
+    // routeNumber is supplied by the server only after joining GTFS-RT
+    // trip.route_id with static GTFS routes.txt route_short_name.
+    return vehicle.routeNumber ? String(vehicle.routeNumber) : '—';
   }
-}
 
-function escapeHtml(text) { return String(text).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]); }
-function clamp(n) { return Math.max(0, Math.min(100, Number(n) || 0)); }
+  function escapeHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, (char) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+    })[char]);
+  }
 
-async function loadFeed(showMessage = false) {
-  $('refreshButton').classList.add('spinning');
-  try {
-    const response = await fetch('/api/scooters', { cache: 'no-store' });
-    if (!response.ok) throw new Error('Feed unavailable');
-    const payload = await response.json();
-    state.scooters = Array.isArray(payload) ? payload : payload.scooters || [];
-    state.source = payload.source || 'demo';
-    $('feedLabel').textContent = state.source === 'connected' ? 'CONNECTED FEED' : 'DEMO FEED';
-    $('feedBadge').classList.toggle('connected', state.source === 'connected');
-    $('updatedLabel').textContent = `Updated ${new Date(payload.updatedAt || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
-    if (!state.selectedId || !state.scooters.some((s) => s.id === state.selectedId)) state.selectedId = state.scooters[0]?.id || null;
-    renderStats(); renderList(); renderSelected();
-    if (showMessage) showToast('Scooter data refreshed');
-  } catch {
-    $('updatedLabel').textContent = 'Feed unavailable';
-    if (showMessage) showToast('Could not reach the scooter feed');
-  } finally { $('refreshButton').classList.remove('spinning'); }
-}
+  function showToast(message) {
+    els.toast.textContent = message;
+    els.toast.classList.add('visible');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => els.toast.classList.remove('visible'), 3000);
+  }
 
-function bindEvents() {
-  $('searchInput').addEventListener('input', (event) => { state.search = event.target.value; renderList(); });
-  document.querySelectorAll('.filter-chip').forEach((button) => button.addEventListener('click', () => {
-    state.filter = button.dataset.filter;
-    document.querySelectorAll('.filter-chip').forEach((b) => b.classList.toggle('active', b === button));
+  function setConnection(state, label) {
+    els.liveState.className = `live-state ${state}`;
+    els.liveLabel.textContent = label;
+  }
+
+  function formatTime(epoch) {
+    if (!epoch) return '—';
+    const date = new Date(Number(epoch) * 1000);
+    if (Number.isNaN(date.getTime())) return '—';
+    return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  }
+
+  function timeAgo(epoch) {
+    if (!epoch) return 'time not supplied';
+    const diff = Math.max(0, Math.round(Date.now() - Number(epoch) * 1000));
+    if (diff < 60_000) return `${Math.max(1, Math.round(diff / 1000))} sec ago`;
+    if (diff < 3_600_000) return `${Math.round(diff / 60_000)} min ago`;
+    return `${Math.round(diff / 3_600_000)} hr ago`;
+  }
+
+  function vehicleSpeed(vehicle) {
+    if (!Number.isFinite(vehicle.speedMps)) return '';
+    return `${Math.round(vehicle.speedMps * 3.6)} km/h`;
+  }
+
+  function createIcon(vehicle) {
+    const mode = MODE[vehicle.mode] || MODE.other;
+    const label = routeLabel(vehicle) === '—' ? mode.glyph : routeLabel(vehicle);
+    const width = Math.max(34, Math.min(58, 16 + label.length * 8));
+    const html = `<span class="vehicle-pin ${vehicle.mode}" aria-label="${escapeHtml(mode.label)} ${escapeHtml(label)}"><i>${escapeHtml(label)}</i></span>`;
+    return L.divIcon({ className: 'vehicle-icon-wrap', html, iconSize: [width, 28], iconAnchor: [width / 2, 14] });
+  }
+
+  function initMap() {
+    map = L.map('map', { zoomControl: false, preferCanvas: true, zoomSnap: 0.5 }).setView(SOFIA, 13);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>',
+    }).addTo(map);
+    L.control.scale({ imperial: false, position: 'bottomright', maxWidth: 100 }).addTo(map);
+    setTimeout(() => map.invalidateSize(), 100);
+    window.addEventListener('resize', () => map.invalidateSize());
+  }
+
+  function isVisible(vehicle) {
+    const modeMatch = modeFilter === 'all' || vehicle.mode === modeFilter;
+    if (!modeMatch) return false;
+    if (!searchTerm) return true;
+    const haystack = `${routeLabel(vehicle)} ${vehicle.routeId} ${vehicle.id} ${vehicle.label} ${vehicle.tripId}`.toLowerCase();
+    return haystack.includes(searchTerm);
+  }
+
+  function visibleVehicles() {
+    return vehicleData.filter(isVisible);
+  }
+
+  function renderStats() {
+    const counts = vehicleData.reduce((acc, vehicle) => {
+      acc[vehicle.mode] = (acc[vehicle.mode] || 0) + 1;
+      return acc;
+    }, {});
+    els.total.textContent = vehicleData.length.toLocaleString();
+    els.buses.textContent = (counts.bus || 0).toLocaleString();
+    els.trams.textContent = (counts.tram || 0).toLocaleString();
+    els.trolleys.textContent = (counts.trolley || 0).toLocaleString();
+    els.allCount.textContent = vehicleData.length.toLocaleString();
+  }
+
+  function createVehicleRow(vehicle) {
+    const mode = MODE[vehicle.mode] || MODE.other;
+    const route = routeLabel(vehicle);
+    const speed = vehicleSpeed(vehicle);
+    const selected = selectedVehicle?.id === vehicle.id ? ' selected' : '';
+    const row = document.createElement('button');
+    row.className = `vehicle-row${selected}`;
+    row.type = 'button';
+    row.dataset.vehicleId = vehicle.id;
+    row.innerHTML = `
+      <span class="row-mode ${vehicle.mode}">${mode.glyph}</span>
+      <span class="row-main"><strong>${escapeHtml(route)}</strong><small>${escapeHtml(mode.label)} · ${escapeHtml(vehicle.label || vehicle.id)}</small></span>
+      <span class="row-right"><strong>${speed || 'LIVE'}</strong><small>${escapeHtml(timeAgo(vehicle.timestamp))}</small></span>
+    `;
+    row.addEventListener('click', () => selectVehicle(vehicle.id, true));
+    return row;
+  }
+
+  function renderList() {
+    const filtered = visibleVehicles().sort((a, b) => {
+      const aRoute = routeLabel(a);
+      const bRoute = routeLabel(b);
+      return aRoute.localeCompare(bRoute, undefined, { numeric: true }) || a.label.localeCompare(b.label);
+    });
+    els.list.replaceChildren();
+    els.listCount.textContent = `${filtered.length.toLocaleString()} shown`;
+    if (!vehicleData.length) {
+      const empty = document.createElement('div');
+      empty.className = 'empty-state';
+      empty.innerHTML = '<strong>No live positions received</strong><span>When the official feed responds, real buses, trams and trolleybuses will appear here. No sample vehicles are added.</span>';
+      els.list.append(empty);
+      return;
+    }
+    if (!filtered.length) {
+      const empty = document.createElement('div');
+      empty.className = 'empty-state compact-empty';
+      empty.innerHTML = '<strong>No matches</strong><span>Try another route number or vehicle ID.</span>';
+      els.list.append(empty);
+      return;
+    }
+    const fragment = document.createDocumentFragment();
+    filtered.forEach((vehicle) => fragment.append(createVehicleRow(vehicle)));
+    els.list.append(fragment);
+  }
+
+  function animateMarkerTo(marker, latitude, longitude) {
+    const target = L.latLng(latitude, longitude);
+    const current = marker.getLatLng();
+    const distance = map.distance(current, target);
+    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+    if (reduceMotion || distance < 3) {
+      if (marker._motionFrame) cancelAnimationFrame(marker._motionFrame);
+      marker.setLatLng(target);
+      return;
+    }
+
+    if (marker._motionFrame) cancelAnimationFrame(marker._motionFrame);
+    const start = current;
+    const duration = Math.min(1200, Math.max(450, distance * 10));
+    let startedAt = null;
+
+    const step = (timestamp) => {
+      if (startedAt === null) startedAt = timestamp;
+      const progress = Math.min(1, (timestamp - startedAt) / duration);
+      const eased = progress < 0.5
+        ? 4 * progress * progress * progress
+        : 1 - Math.pow(-2 * progress + 2, 3) / 2;
+      marker.setLatLng([
+        start.lat + (target.lat - start.lat) * eased,
+        start.lng + (target.lng - start.lng) * eased,
+      ]);
+      if (progress < 1) marker._motionFrame = requestAnimationFrame(step);
+      else marker._motionFrame = null;
+    };
+
+    marker._motionFrame = requestAnimationFrame(step);
+  }
+
+  function renderMarkers() {
+    const visibleIds = new Set();
+    for (const vehicle of visibleVehicles()) {
+      visibleIds.add(vehicle.id);
+      let marker = markerById.get(vehicle.id);
+      const iconKey = `${vehicle.mode}:${routeLabel(vehicle)}`;
+      if (!marker) {
+        marker = L.marker([vehicle.latitude, vehicle.longitude], { icon: createIcon(vehicle), keyboard: true, title: `${MODE[vehicle.mode]?.label || 'Vehicle'} ${routeLabel(vehicle)} · ${vehicle.label}` });
+        marker._motionIconKey = iconKey;
+        marker.on('click', () => selectVehicle(vehicle.id, false));
+        marker.addTo(map);
+        markerById.set(vehicle.id, marker);
+      } else {
+        animateMarkerTo(marker, vehicle.latitude, vehicle.longitude);
+        // Refresh the badge only when its public route label or vehicle mode changes.
+        // This avoids replaying the entrance animation on every 20-second feed refresh.
+        if (marker._motionIconKey !== iconKey) {
+          marker.setIcon(createIcon(vehicle));
+          marker._motionIconKey = iconKey;
+        }
+        marker.setOpacity(1);
+      }
+      const isSelected = selectedVehicle?.id === vehicle.id;
+      if (isSelected) marker.setZIndexOffset(1000);
+      else marker.setZIndexOffset(0);
+      marker.getElement()?.classList.toggle('vehicle-marker-selected', isSelected);
+      marker.bindTooltip(`<strong>${escapeHtml(routeLabel(vehicle))}</strong> · ${escapeHtml(vehicle.label)}`, { direction: 'top', offset: [0, -13], opacity: 0.96, className: 'route-tooltip' });
+    }
+    for (const [id, marker] of markerById) {
+      if (!visibleIds.has(id)) {
+        if (marker._motionFrame) cancelAnimationFrame(marker._motionFrame);
+        map.removeLayer(marker);
+        markerById.delete(id);
+      }
+    }
+  }
+
+  function renderAll() {
+    renderStats();
     renderList();
-  }));
-  $('refreshButton').addEventListener('click', () => loadFeed(true));
-  $('helpButton').addEventListener('click', () => $('connectionDialog').showModal());
-  $('rangeButton').addEventListener('click', () => $('rangeDialog').showModal());
-  $('applyRange').addEventListener('click', (event) => {
-    event.preventDefault();
-    const from = byNumericId($('rangeFrom').value), to = byNumericId($('rangeTo').value);
-    if (!from || !to || from > to) { showToast('Enter a valid ID range'); return; }
-    state.range = [from, to]; $('rangeDialog').close(); $('searchInput').value = ''; state.search = '';
-    document.querySelectorAll('.filter-chip').forEach((b) => b.classList.toggle('active', b.dataset.filter === 'all'));
-    state.filter = 'all'; renderList(); showToast(`${displayScooters().length} scooters in that range`);
-  });
-  $('closeSelection').addEventListener('click', () => { $('selectionCard').classList.add('hidden'); });
-  $('copyCoords').addEventListener('click', async () => {
-    const s = state.scooters.find((item) => item.id === state.selectedId);
-    if (!s) return;
-    try { await navigator.clipboard.writeText(`${s.lat}, ${s.lng}`); showToast('Coordinates copied'); }
-    catch { showToast(`${s.lat.toFixed(5)}, ${s.lng.toFixed(5)}`); }
-  });
-  $('focusSelected').addEventListener('click', () => selectScooter(state.selectedId, true));
-  $('locateButton').addEventListener('click', () => {
-    const visible = displayScooters();
-    if (visible.length && state.map) state.map.fitBounds(visible.map((s) => [s.lat, s.lng]), { padding: [60, 60], maxZoom: 14 });
-  });
-  $('zoomIn').addEventListener('click', () => state.map?.zoomIn());
-  $('zoomOut').addEventListener('click', () => state.map?.zoomOut());
-  document.addEventListener('keydown', (event) => {
-    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') { event.preventDefault(); $('searchInput').focus(); }
-    if (event.key === 'Escape') { document.querySelectorAll('dialog[open]').forEach((dialog) => dialog.close()); }
-  });
-}
+    renderMarkers();
+  }
 
-function boot() {
-  bindEvents();
-  if (initMap()) loadFeed();
-  else { $('updatedLabel').textContent = 'Map library unavailable'; showToast('Map service did not load. Check your connection.'); }
-  setInterval(() => loadFeed(), 30000);
-}
+  function selectVehicle(id, pan) {
+    const vehicle = vehicleData.find(item => item.id === id);
+    if (!vehicle) return;
+    selectedVehicle = vehicle;
+    const mode = MODE[vehicle.mode] || MODE.other;
+    els.detailMode.textContent = `LIVE ${mode.label.toUpperCase()}`;
+    els.detailRoute.textContent = routeLabel(vehicle);
+    els.detailType.textContent = mode.label;
+    els.detailId.textContent = vehicle.label || vehicle.id;
+    els.detailTime.textContent = timeAgo(vehicle.timestamp);
+    const speed = vehicleSpeed(vehicle);
+    const bearing = Number.isFinite(vehicle.bearing) ? `${Math.round(vehicle.bearing)}° bearing` : '';
+    els.detailExtra.textContent = [speed, bearing, `Trip ${vehicle.tripId || 'not supplied'}`].filter(Boolean).join(' · ');
+    els.card.classList.remove('hidden');
+    renderList();
+    renderMarkers();
+    if (pan) map.flyTo([vehicle.latitude, vehicle.longitude], Math.max(map.getZoom(), 15), { duration: 0.7 });
+  }
 
-document.addEventListener('DOMContentLoaded', boot);
+  async function loadVehicles({ manual = false } = {}) {
+    if (manual) els.refresh.classList.add('spinning');
+    try {
+      const response = await fetch(apiUrl('vehicles', manual), { cache: 'no-store' });
+      const data = await response.json();
+      if (!response.ok || data.error) throw new Error(data.error || `HTTP ${response.status}`);
+      const incoming = Array.isArray(data.vehicles) ? data.vehicles : [];
+      vehicleData = incoming.map((vehicle) => ({
+        ...vehicle,
+        mode: modeFromRoute(vehicle.routeId, vehicle.routeType),
+        routeNumber: vehicle.routeNumber ? String(vehicle.routeNumber) : null,
+      }));
+      lastFeedTimestamp = data.feedTimestamp || null;
+      renderAll();
+      const freshness = lastFeedTimestamp ? Date.now() - lastFeedTimestamp * 1000 : null;
+      const staleAfter = STATIC_PAGES ? 8 * 60_000 : 180_000;
+      if (freshness != null && freshness > staleAfter) {
+        setConnection('stale', STATIC_PAGES ? 'PUBLISHED DATA IS AGING' : 'FEED MAY BE STALE');
+      } else {
+        const liveLabel = data.routeLookupAvailable ? 'LIVE DATA CONNECTED' : 'LIVE · LINE NUMBERS UNAVAILABLE';
+        setConnection('connected', STATIC_PAGES ? 'PUBLISHED DATA SNAPSHOT' : liveLabel);
+      }
+      els.fresh.textContent = freshness != null && freshness >= 0
+        ? (STATIC_PAGES ? `${Math.round(freshness / 60_000)}M SNAPSHOT` : (freshness < 60_000 ? 'FRESH' : `${Math.round(freshness / 60_000)}M OLD`))
+        : (STATIC_PAGES ? 'SNAPSHOT' : 'LIVE');
+      els.updated.textContent = formatTime(lastFeedTimestamp);
+      if (!data.routeLookupAvailable && manual) {
+        showToast('Vehicle positions loaded, but official route numbers could not be matched.');
+      }
+      if (!firstFitDone && vehicleData.length) {
+        const bounds = L.latLngBounds(vehicleData.map(v => [v.latitude, v.longitude]));
+        if (bounds.isValid()) map.fitBounds(bounds.pad(0.08), { maxZoom: 14, animate: false });
+        firstFitDone = true;
+      }
+      if (selectedVehicle) {
+        const newerSelected = vehicleData.find(item => item.id === selectedVehicle.id);
+        if (newerSelected) selectVehicle(newerSelected.id, false);
+        else { selectedVehicle = null; els.card.classList.add('hidden'); }
+      }
+      if (manual) showToast(STATIC_PAGES
+        ? `Loaded the latest published snapshot: ${vehicleData.length} vehicles. New source data is published about every 5 minutes.`
+        : `${vehicleData.length} live vehicles received from Sofia Traffic`);
+    } catch (error) {
+      setConnection('error', STATIC_PAGES ? 'PUBLISHED SNAPSHOT UNAVAILABLE' : 'LIVE FEED UNAVAILABLE');
+      els.fresh.textContent = 'OFFLINE';
+      els.updated.textContent = 'Not connected';
+      if (!vehicleData.length) {
+        els.list.innerHTML = `<div class="empty-state error-empty"><strong>${STATIC_PAGES ? 'Could not load published snapshot' : 'Could not load live locations'}</strong><span>${escapeHtml(error.message)}<br/>Check your internet connection and refresh.</span></div>`;
+      }
+      if (manual) showToast(`Live feed error: ${error.message}`);
+    } finally {
+      els.refresh.classList.remove('spinning');
+    }
+  }
+
+  async function toggleCyclingLayer() {
+    const active = els.cyclingToggle.getAttribute('aria-pressed') === 'true';
+    if (active) {
+      if (cyclingLayer) map.removeLayer(cyclingLayer);
+      els.cyclingToggle.setAttribute('aria-pressed', 'false');
+      showToast('Cycling layer hidden');
+      return;
+    }
+    els.cyclingToggle.classList.add('loading');
+    try {
+      if (!cyclingLoaded) {
+        const response = await fetch(apiUrl('cycling'), { cache: 'no-store' });
+        const data = await response.json();
+        if (!response.ok || data.error) throw new Error(data.error || `HTTP ${response.status}`);
+        cyclingLayer = L.geoJSON(data.geojson, {
+          style: () => ({ color: '#a6e3a1', weight: 4, opacity: 0.86, dashArray: '7 5' }),
+          onEachFeature: (feature, layer) => {
+            const properties = feature.properties || {};
+            const type = properties.type || 'Built cycling path';
+            const direction = properties.posoka ? ` · ${properties.posoka}` : '';
+            layer.bindPopup(`<strong>${escapeHtml(type)}</strong><br/>${escapeHtml(direction)}<br/><small>SofiaPlan · source data through 01 Feb 2021</small>`);
+          },
+        });
+        cyclingLoaded = true;
+      }
+      cyclingLayer.addTo(map);
+      els.cyclingToggle.setAttribute('aria-pressed', 'true');
+      showToast('Cycling infrastructure layer enabled · source data through 01 Feb 2021');
+    } catch (error) {
+      showToast(`Could not load cycling data: ${error.message}`);
+    } finally {
+      els.cyclingToggle.classList.remove('loading');
+    }
+  }
+
+  function bindEvents() {
+    els.refresh.addEventListener('click', () => loadVehicles({ manual: true }));
+    els.search.addEventListener('input', () => {
+      searchTerm = els.search.value.trim().toLowerCase();
+      renderList();
+      renderMarkers();
+    });
+    document.querySelectorAll('.filter').forEach(button => {
+      button.addEventListener('click', () => {
+        modeFilter = button.dataset.mode;
+        document.querySelectorAll('.filter').forEach(item => item.classList.toggle('active', item === button));
+        renderList();
+        renderMarkers();
+      });
+    });
+    els.closeCard.addEventListener('click', () => {
+      selectedVehicle = null;
+      els.card.classList.add('hidden');
+      renderList();
+      renderMarkers();
+    });
+    els.focusVehicle.addEventListener('click', () => {
+      if (!selectedVehicle) return;
+      map.flyTo([selectedVehicle.latitude, selectedVehicle.longitude], Math.max(map.getZoom(), 16), { duration: 0.6 });
+    });
+    els.cityFocus.addEventListener('click', () => map.flyTo(SOFIA, 13, { duration: 0.7 }));
+    els.zoomIn.addEventListener('click', () => map.zoomIn());
+    els.zoomOut.addEventListener('click', () => map.zoomOut());
+    els.cyclingToggle.addEventListener('click', toggleCyclingLayer);
+    els.aboutBtn.addEventListener('click', () => els.aboutDialog.showModal());
+    document.addEventListener('keydown', (event) => {
+      if (event.key === '/' && !['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) {
+        event.preventDefault(); els.search.focus();
+      }
+      if (event.key === 'Escape' && !els.aboutDialog.open) {
+        selectedVehicle = null; els.card.classList.add('hidden'); renderList(); renderMarkers();
+      }
+    });
+  }
+
+  async function start() {
+    if (!window.L) {
+      setConnection('error', 'MAP LIBRARY UNAVAILABLE');
+      els.list.innerHTML = '<div class="empty-state error-empty"><strong>Map library did not load</strong><span>Check your internet connection and reload this page.</span></div>';
+      return;
+    }
+    initMap();
+    bindEvents();
+    await loadVehicles();
+    if (STATIC_PAGES) {
+      const listHeading = document.querySelector('.list-head .eyebrow');
+      if (listHeading) listHeading.textContent = 'PUBLISHED SNAPSHOT';
+      const intro = document.querySelector('.panel-intro p');
+      if (intro) intro.textContent = 'Recent bus, tram and trolleybus positions from Sofia’s official feed. GitHub Pages publishes a refreshed data snapshot about every 5 minutes.';
+      const aboutText = els.aboutDialog.querySelector('p');
+      if (aboutText) aboutText.textContent = 'Vehicle positions are decoded from Sofia Traffic GTFS-Realtime. This GitHub Pages edition displays the latest snapshot published by GitHub Actions, usually refreshed about every five minutes.';
+      els.refresh.title = 'Reload latest published snapshot';
+      els.refresh.setAttribute('aria-label', 'Reload latest published snapshot');
+    }
+    refreshTimer = setInterval(() => loadVehicles(), REFRESH_MS);
+    window.addEventListener('beforeunload', () => clearInterval(refreshTimer));
+  }
+
+  start();
+})();

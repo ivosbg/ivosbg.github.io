@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title">
+  <title id="title">Sofia Motion</title>
+  <defs>
+    <linearGradient id="bg" x1="7" y1="4" x2="58" y2="62" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#1b3028"/>
+      <stop offset="1" stop-color="#0a1410"/>
+    </linearGradient>
+    <linearGradient id="mint" x1="14" y1="14" x2="49" y2="49" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#d7ffe9"/>
+      <stop offset="1" stop-color="#70ddb7"/>
+    </linearGradient>
+    <filter id="glow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="2.2" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="19" fill="url(#bg)" stroke="#8ce4bd" stroke-opacity=".36" stroke-width="1.5"/>
+  <path d="M14 42.5 22.8 20l6.3 14.4 5.2-10.8L49 43H39.5l-5.3-9.2-4.1 9.2h-5.8l-3.1-7.3-2.8 6.8Z" fill="url(#mint)" filter="url(#glow)"/>
+  <circle cx="48.5" cy="16" r="4" fill="#8ce4bd"/>
+  <circle cx="48.5" cy="16" r="7" fill="none" stroke="#8ce4bd" stroke-opacity=".24"/>
+</svg>

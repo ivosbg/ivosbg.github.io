@@ -1,120 +1,268 @@
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
-import { extname, resolve, sep } from 'node:path';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
+import { unzipSync, strFromU8 } from 'fflate';
+import { buildRouteLookup, lookupGtfsRoute } from './gtfs-routes.mjs';
 
-const root = resolve(fileURLToPath(new URL('.', import.meta.url)));
-const port = Number(process.env.PORT || 4173);
-const mime = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml' };
-const boltCities = JSON.parse(await readFile(resolve(root, 'data/bolt-feeds.json'), 'utf8'));
-const allowedFeedHosts = new Set(['mds.bolt.eu', 'api.mobidata-bw.de', 'api.entur.io']);
-const feedCache = new Map();
-const cityById = new Map(boltCities.map((city) => [city.id, city]));
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const require = createRequire(import.meta.url);
+const GtfsRealtimeBindings = require('gtfs-realtime-bindings');
 
-async function fetchFeed(url) {
-  const parsed = new URL(url);
-  if (parsed.protocol !== 'https:' || !allowedFeedHosts.has(parsed.hostname)) throw new Error('Unrecognized public feed host');
-  const response = await fetch(parsed, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(12000) });
-  if (!response.ok) throw new Error(`Public feed returned HTTP ${response.status}`);
-  return response.json();
-}
+const PORT = Number(process.env.PORT || 4173);
+const HOST = '127.0.0.1';
+const VEHICLE_URL = 'https://gtfs.sofiatraffic.bg/api/v1/vehicle-positions';
+const STATIC_GTFS_URL = 'https://gtfs.sofiatraffic.bg/api/v1/static';
+const ALERT_URL = 'https://gtfs.sofiatraffic.bg/api/v1/alerts';
+const CYCLING_URL = 'https://gis.sofiaplan.bg/server/rest/services/programa_za_sofia/programa_sofia_atlas_na_analizite/FeatureServer/109/query?where=1%3D1&outFields=type%2Cposoka%2Clength&outSR=4326&f=geojson';
+const CACHE_MS = 12_000;
+const REQUEST_TIMEOUT_MS = 15_000;
 
-function rowsFrom(payload) {
-  const candidates = [payload?.data?.vehicles, payload?.data?.bikes, payload?.data?.en?.vehicles, payload?.data?.en?.bikes];
-  return candidates.find(Array.isArray);
-}
+let vehicleCache = { at: 0, value: null };
+let routeCache = { at: 0, value: null, error: null };
+let alertCache = { at: 0, value: null };
+let cyclingCache = { at: 0, value: null };
 
-async function getLiveCity(city) {
-  const cached = feedCache.get(city.id);
-  if (cached && cached.until > Date.now()) return cached.value;
-
-  const manifest = await fetchFeed(city.discoveryUrl);
-  const feedList = manifest?.data?.feeds ?? manifest?.data?.en?.feeds;
-  const vehicleFeed = feedList?.find((feed) => ['vehicle_status', 'free_bike_status'].includes(feed.name));
-  if (!vehicleFeed?.url) throw new Error(`No public vehicle feed for ${city.name}`);
-  const vehicleStatus = await fetchFeed(vehicleFeed.url);
-  const records = rowsFrom(vehicleStatus);
-  if (!records) throw new Error(`Unexpected vehicle feed format for ${city.name}`);
-  const infoFeed = feedList.find((feed) => feed.name === 'system_information');
-  const systemInfo = infoFeed?.url ? await fetchFeed(infoFeed.url).catch(() => null) : null;
-
-  const scooters = records.map((vehicle) => {
-    const lat = Number(vehicle.lat ?? vehicle.latitude);
-    const lng = Number(vehicle.lon ?? vehicle.lng ?? vehicle.longitude);
-    const fuel = Number(vehicle.current_fuel_percent ?? vehicle.battery_percent ?? vehicle.battery_level);
-    const battery = Number.isFinite(fuel) ? Math.round(fuel <= 1 ? fuel * 100 : fuel) : null;
-    const rangeMeters = Number(vehicle.current_range_meters ?? vehicle.range_meters);
-    return {
-      id: `BLT-${String(vehicle.vehicle_id ?? vehicle.bike_id ?? 'unit').slice(-6).toUpperCase()}`,
-      status: 'available',
-      battery,
-      rangeKm: Number.isFinite(rangeMeters) ? Math.round(rangeMeters / 1000) : null,
-      lat,
-      lng,
-      area: `${lat.toFixed(5)}, ${lng.toFixed(5)}`,
-      seen: 'Live feed',
-      model: 'Bolt scooter'
-    };
-  }).filter((vehicle, index, list) => {
-    const original = records[index];
-    return Number.isFinite(vehicle.lat) && Number.isFinite(vehicle.lng)
-      && vehicle.lat >= -90 && vehicle.lat <= 90 && vehicle.lng >= -180 && vehicle.lng <= 180
-      && !original.is_disabled && !original.is_reserved;
+function sendJson(res, status, value) {
+  const body = JSON.stringify(value);
+  res.writeHead(status, {
+    'content-type': 'application/json; charset=utf-8',
+    'cache-control': 'no-store',
+    'access-control-allow-origin': '*',
   });
+  res.end(body);
+}
 
-  if (!scooters.length) throw new Error(`No available scooters in ${city.name} right now`);
-  const center = scooters.reduce((result, vehicle) => [result[0] + vehicle.lat / scooters.length, result[1] + vehicle.lng / scooters.length], [0, 0]);
-  const ttl = Math.max(20, Math.min(120, Number(vehicleStatus.ttl) || 60));
+function asNumber(value) {
+  if (value == null) return null;
+  const number = Number(value.toString?.() ?? value);
+  return Number.isFinite(number) ? number : null;
+}
+
+function translationText(value) {
+  const translations = value?.translation;
+  if (!Array.isArray(translations) || translations.length === 0) return '';
+  const bg = translations.find(item => (item.language || '').toLowerCase().startsWith('bg'));
+  const en = translations.find(item => (item.language || '').toLowerCase().startsWith('en'));
+  return (bg || en || translations[0])?.text || '';
+}
+
+async function fetchBinary(url) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  try {
+    const response = await fetch(url, {
+      headers: { 'user-agent': 'SofiaMotionMap/1.0 (+local public-transit viewer)' },
+      signal: controller.signal,
+    });
+    if (!response.ok) throw new Error(`Upstream returned HTTP ${response.status}`);
+    const buffer = Buffer.from(await response.arrayBuffer());
+    if (buffer.length < 8) throw new Error('The upstream feed returned an empty or incomplete response');
+    return buffer;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+// The static feed's routes.txt maps internal route IDs to public line numbers.
+
+async function getStaticRoutes(force = false) {
+  const maxAge = 24 * 60 * 60_000;
+  if (!force && routeCache.value && Date.now() - routeCache.at < maxAge) return routeCache.value;
+  if (!force && routeCache.error && Date.now() - routeCache.at < 5 * 60_000) throw new Error(routeCache.error);
+  try {
+    const zipBuffer = await fetchBinary(STATIC_GTFS_URL);
+    const files = unzipSync(new Uint8Array(zipBuffer));
+    const routesPath = Object.keys(files).find(name => name.toLowerCase().endsWith('routes.txt'));
+    if (!routesPath) throw new Error('The static GTFS ZIP does not contain routes.txt');
+    const csv = strFromU8(files[routesPath]);
+    const routeLookup = buildRouteLookup(csv);
+    routeCache = { at: Date.now(), value: routeLookup, error: null };
+    return routeLookup;
+  } catch (error) {
+    routeCache = { at: Date.now(), value: null, error: error.message };
+    throw error;
+  }
+}
+
+async function getVehicles(force = false) {
+  if (!force && vehicleCache.value && Date.now() - vehicleCache.at < CACHE_MS) return vehicleCache.value;
+  const [buffer, routeResult] = await Promise.all([
+    fetchBinary(VEHICLE_URL),
+    getStaticRoutes(false).then(value => ({ value, error: null })).catch(error => ({ value: null, error: error.message })),
+  ]);
+  const routeMap = routeResult.value;
+  const feed = GtfsRealtimeBindings.transit_realtime.FeedMessage.decode(buffer);
+  const headerTimestamp = asNumber(feed.header?.timestamp);
+  const vehicles = [];
+
+  for (const entity of (feed.entity || [])) {
+    const vehicle = entity.vehicle;
+    const position = vehicle?.position;
+    if (!position) continue;
+    const latitude = asNumber(position.latitude);
+    const longitude = asNumber(position.longitude);
+    if (latitude == null || longitude == null) continue;
+    if (latitude < 41.5 || latitude > 43.8 || longitude < 22.0 || longitude > 24.7) continue;
+
+    const routeId = String(vehicle.trip?.routeId || '').trim().replace(/^sofia:/i, '');
+    // Never derive a public route number from an internal ID. Only trust the
+    // static GTFS route_short_name lookup; unmatched records remain unlabelled.
+    const routeInfo = lookupGtfsRoute(routeMap, routeId);
+    const vehicleId = vehicle.vehicle?.id || vehicle.vehicle?.label || entity.id || `vehicle-${vehicles.length + 1}`;
+    const timestamp = asNumber(vehicle.timestamp) ?? headerTimestamp;
+
+    vehicles.push({
+      id: String(vehicleId),
+      label: String(vehicle.vehicle?.label || vehicleId),
+      routeId,
+      routeNumber: routeInfo?.routeNumber || null,
+      routeName: routeInfo?.routeName || '',
+      routeType: routeInfo?.routeType ?? null,
+      tripId: vehicle.trip?.tripId ? String(vehicle.trip.tripId) : '',
+      latitude,
+      longitude,
+      bearing: asNumber(position.bearing),
+      speedMps: asNumber(position.speed),
+      timestamp,
+      currentStopSequence: asNumber(vehicle.currentStopSequence),
+      stopId: vehicle.stopId ? String(vehicle.stopId) : '',
+      vehicleStatus: vehicle.currentStatus ?? null,
+    });
+  }
+
   const value = {
-    source: 'bolt-gbfs',
-    city: { id: city.id, name: city.city, country: city.country },
-    updatedAt: vehicleStatus.last_updated || new Date().toISOString(),
-    expiresIn: ttl,
-    center,
-    licenseUrl: systemInfo?.data?.license_url || `https://bolt.eu/en/legal/security-gbfs-license/?category=micromobility`,
-    scooters
+    source: 'Център за градска мобилност / Столична община',
+    licence: 'CC BY 4.0',
+    feedTimestamp: headerTimestamp,
+    receivedAt: Date.now(),
+    routeLookupAvailable: Boolean(routeMap),
+    routeLookupError: routeResult.error,
+    routeRecords: routeMap?.count || 0,
+    count: vehicles.length,
+    vehicles,
   };
-  feedCache.set(city.id, { value, until: Date.now() + ttl * 1000 });
+  vehicleCache = { at: Date.now(), value };
   return value;
 }
 
-async function handleApi(req, res, pathname) {
-  if (req.method !== 'GET') { res.writeHead(405); res.end(); return; }
-  if (pathname === '/api/cities') {
-    res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=3600' });
-    res.end(JSON.stringify(boltCities.map(({ id, city, country }) => ({ id, city, country }))));
-    return;
+async function getAlerts(force = false) {
+  if (!force && alertCache.value && Date.now() - alertCache.at < 60_000) return alertCache.value;
+  try {
+    const buffer = await fetchBinary(ALERT_URL);
+    const feed = GtfsRealtimeBindings.transit_realtime.FeedMessage.decode(buffer);
+    const alerts = [];
+    for (const entity of (feed.entity || [])) {
+      const alert = entity.alert;
+      if (!alert) continue;
+      alerts.push({
+        id: entity.id || `alert-${alerts.length + 1}`,
+        header: translationText(alert.headerText) || 'Съобщение за движението',
+        description: translationText(alert.descriptionText),
+        cause: alert.cause ?? null,
+        effect: alert.effect ?? null,
+        activePeriods: (alert.activePeriod || []).map(period => ({
+          start: asNumber(period.start),
+          end: asNumber(period.end),
+        })),
+        informed: (alert.informedEntity || []).map(item => ({
+          routeId: item.routeId ? String(item.routeId).replace(/^sofia:/i, '') : '',
+          stopId: item.stopId ? String(item.stopId) : '',
+        })),
+      });
+    }
+    const value = { count: alerts.length, receivedAt: Date.now(), alerts };
+    alertCache = { at: Date.now(), value };
+    return value;
+  } catch (error) {
+    if (alertCache.value) return { ...alertCache.value, stale: true, warning: error.message };
+    throw error;
   }
-  if (pathname !== '/api/scooters') { res.writeHead(404); res.end(); return; }
-  const city = cityById.get(new URL(req.url, `http://${req.headers.host}`).searchParams.get('city'));
-  if (!city) {
-    res.writeHead(400, { 'content-type': 'application/json; charset=utf-8' });
-    res.end(JSON.stringify({ error: 'Choose a city from the published Bolt feed list.' }));
-    return;
+}
+
+async function getCycling(force = false) {
+  if (!force && cyclingCache.value && Date.now() - cyclingCache.at < 24 * 60 * 60_000) return cyclingCache.value;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  try {
+    const response = await fetch(CYCLING_URL, { signal: controller.signal });
+    if (!response.ok) throw new Error(`Cycling data service returned HTTP ${response.status}`);
+    const geojson = await response.json();
+    if (geojson.type !== 'FeatureCollection' || !Array.isArray(geojson.features)) {
+      throw new Error('The cycling data service returned an unexpected format');
+    }
+    const value = {
+      source: 'Софияплан — изградена велосипедна мрежа',
+      dataAsOf: '2021-02-01',
+      count: geojson.features.length,
+      geojson,
+    };
+    cyclingCache = { at: Date.now(), value };
+    return value;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+const mimeTypes = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.json': 'application/json; charset=utf-8',
+};
+
+async function serveStatic(req, res, pathname) {
+  const safePath = pathname === '/' ? '/index.html' : pathname;
+  const normalized = path.normalize(safePath).replace(/^([.][.][/\\])+/, '');
+  const filePath = path.join(__dirname, normalized);
+  if (!filePath.startsWith(__dirname)) {
+    res.writeHead(403); res.end('Forbidden'); return;
   }
   try {
-    const feed = await getLiveCity(city);
-    res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
-    res.end(JSON.stringify(feed));
-  } catch (error) {
-    res.writeHead(502, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
-    res.end(JSON.stringify({ error: `Could not load the live Bolt feed for ${city.city}.`, detail: error.message }));
+    const content = await readFile(filePath);
+    res.writeHead(200, { 'content-type': mimeTypes[path.extname(filePath)] || 'application/octet-stream' });
+    res.end(content);
+  } catch {
+    res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' });
+    res.end('Not found');
   }
 }
 
 const server = http.createServer(async (req, res) => {
-  const pathname = new URL(req.url, `http://${req.headers.host}`).pathname;
-  if (pathname.startsWith('/api/')) return handleApi(req, res, pathname);
-  if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); res.end(); return; }
-  let decoded;
-  try { decoded = decodeURIComponent(pathname); } catch { res.writeHead(400); res.end(); return; }
-  const target = resolve(root, `.${decoded === '/' ? '/index.html' : decoded}`);
-  if (!target.startsWith(root + sep) && target !== resolve(root, 'index.html')) { res.writeHead(403); res.end(); return; }
+  const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
   try {
-    const body = await readFile(target);
-    res.writeHead(200, { 'content-type': mime[extname(target)] || 'application/octet-stream', 'cache-control': 'no-cache' });
-    if (req.method === 'HEAD') res.end(); else res.end(body);
-  } catch { res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }); res.end('Not found'); }
+    if (req.method !== 'GET') return sendJson(res, 405, { error: 'Method not allowed' });
+    if (url.pathname === '/api/health') {
+      return sendJson(res, 200, { ok: true, city: 'Sofia', source: 'official Sofia GTFS-Realtime + static GTFS routes', checkedAt: new Date().toISOString() });
+    }
+    if (url.pathname === '/api/vehicles') {
+      const value = await getVehicles(url.searchParams.get('refresh') === '1');
+      return sendJson(res, 200, value);
+    }
+    if (url.pathname === '/api/alerts') {
+      const value = await getAlerts(url.searchParams.get('refresh') === '1');
+      return sendJson(res, 200, value);
+    }
+    if (url.pathname === '/api/cycling') {
+      const value = await getCycling(url.searchParams.get('refresh') === '1');
+      return sendJson(res, 200, value);
+    }
+    return serveStatic(req, res, decodeURIComponent(url.pathname));
+  } catch (error) {
+    const isAbort = error.name === 'AbortError';
+    sendJson(res, 502, {
+      error: isAbort ? 'The official data source took too long to respond.' : error.message,
+      source: url.pathname === '/api/cycling' ? 'SofiaPlan ArcGIS' : 'Sofia Traffic GTFS-Realtime',
+      hint: 'Check the internet connection and try refresh again. No sample positions are shown when live data is unavailable.',
+    });
+  }
 });
 
-server.listen(port, () => console.log(`Bolt city fleet is ready at http://localhost:${port}`));
+server.listen(PORT, HOST, () => {
+  console.log(`Sofia Motion is running at http://${HOST}:${PORT}`);
+  console.log('Live source: https://gtfs.sofiatraffic.bg/api/v1/vehicle-positions');
+  console.log('Press Ctrl+C to stop.');
+});

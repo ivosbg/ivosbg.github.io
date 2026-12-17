@@ -1,103 +1,109 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#10120e" />
-    <meta name="description" content="A live map and fleet dashboard for Bolt scooters." />
-    <title>Bolt — City fleet</title>
-    <link rel="preconnect" href="https://unpkg.com" />
-    <link rel="preconnect" href="https://basemaps.cartocdn.com" />
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
-    <link rel="stylesheet" href="./styles.css" />
-    <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-    <script defer src="./app.js"></script>
-  </head>
-  <body>
-    <main class="app-shell">
-      <div id="map" class="map" aria-label="Map showing available Bolt scooters"></div>
-      <div class="map-vignette" aria-hidden="true"></div>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0b1210" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="description" content="Live public transport and cycling infrastructure map for Sofia, Bulgaria." />
+  <title>Sofia Motion — Live city transport</title>
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <link rel="alternate icon" type="image/svg+xml" href="./favicon.svg" />
+  <link rel="apple-touch-icon" href="./favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://unpkg.com" />
+  <link rel="preconnect" href="https://tile.openstreetmap.org" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="./config.js"></script>
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <main class="app-shell">
+    <div id="map" class="map" aria-label="Live Sofia public transport map"></div>
+    <div class="map-shade" aria-hidden="true"></div>
 
-      <header class="topbar">
-        <a class="brand" href="#" aria-label="Bolt fleet home">
-          <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 28 28"><path d="M16.4 2.5 6.7 15h6.7l-1.6 10.5L21.5 12h-6.7l1.6-9.5Z" fill="currentColor"/></svg></span>
-          <span class="brand-name">bolt<span class="brand-separator">/</span><span class="brand-sub">CITY FLEET</span></span>
-        </a>
-        <div class="topbar-right">
-          <div class="feed-badge" id="feedBadge"><span class="feed-dot"></span><span id="feedLabel">CONNECTING</span></div>
-          <button class="icon-button" id="helpButton" aria-label="Data connection information" title="Data connection information">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9a2.45 2.45 0 1 1 4.65 1.08c-.56 1.05-2.25 1.34-2.25 2.92M12 16.5h.01"/></svg>
-          </button>
-          <div class="avatar" aria-label="Bolt fleet">BLT</div>
-        </div>
-      </header>
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="Sofia Motion home">
+        <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M5 22.5 12.5 7 17 17l4-8 6 13.5h-5.3L19 17.8l-3.1 6.7h-3.3L10.5 18l-2.2 4.5Z" fill="currentColor"/></svg></span>
+        <span class="brand-word">SOFIA<span>/</span>MOTION</span>
+      </a>
+      <div class="topbar-right">
+        <div class="live-state" id="liveState"><i></i><span id="liveLabel">CONNECTING TO LIVE FEED</span></div>
+        <button class="icon-btn" id="aboutBtn" aria-label="About data" title="About data">i</button>
+      </div>
+    </header>
 
-      <aside class="fleet-panel">
-        <div class="panel-intro">
-          <div class="eyebrow"><span class="eyebrow-line"></span> FLEET OVERVIEW <span class="today" id="todayLabel">LIVE CITIES</span></div>
-          <h1>Move through<br /><em>your city.</em></h1>
-          <p>Every scooter, one clear view.</p>
-          <label class="city-picker"><span class="city-picker-label">CITY FEED</span><select id="citySelect" aria-label="Choose a scooter city"><option value="">Loading Bolt cities…</option></select><span class="picker-caret">⌄</span></label>
-        </div>
-
-        <div class="stat-grid" aria-live="polite">
-          <div class="stat-card stat-available"><span class="stat-label"><i></i> AVAILABLE</span><strong id="availableCount">—</strong><span class="stat-note">ready to ride</span></div>
-          <div class="stat-card"><span class="stat-label"><i class="dot-orange"></i> LOW BATTERY</span><strong id="lowCount">—</strong><span class="stat-note">under 25%</span></div>
-          <div class="stat-card"><span class="stat-label"><i class="dot-muted"></i> AVG RANGE</span><strong id="averageRange">—</strong><span class="stat-note">kilometres</span></div>
-        </div>
-
-        <div class="search-wrap">
-          <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.3"/><path d="m15.4 15.4 4.1 4.1"/></svg>
-          <input id="searchInput" type="search" placeholder="Find scooter by ID" autocomplete="off" aria-label="Find scooter by ID or area" />
-          <kbd>⌘ K</kbd>
-        </div>
-
-        <div class="filters" role="group" aria-label="Filter scooters">
-          <button class="filter-chip active" data-filter="all">All <span id="allCount">—</span></button>
-          <button class="filter-chip" data-filter="available">Available</button>
-          <button class="filter-chip" data-filter="low">Low battery</button>
-          <button class="filter-chip" data-filter="range">Long range</button>
-        </div>
-
-        <div class="list-heading"><span>NEARBY SCOOTERS</span><button id="refreshButton" class="refresh-button" aria-label="Refresh scooter data" title="Refresh data"><svg viewBox="0 0 24 24"><path d="M20 7v5h-5M4.6 10A7.5 7.5 0 0 1 18 7l2 5M4 17v-5h5m10.4 2A7.5 7.5 0 0 1 6 17l-2-5"/></svg></button></div>
-        <div class="scooter-list" id="scooterList" aria-live="polite"></div>
-        <div class="panel-footer"><span class="footer-dot"></span><span id="updatedLabel">Loading fleet…</span><span class="footer-sep">·</span><span id="visibleCount">— scooters</span><a id="feedCredit" class="feed-credit" href="https://github.com/MobilityData/gbfs" target="_blank" rel="noreferrer">GBFS</a></div>
-      </aside>
-
-      <div class="map-controls" aria-label="Map controls">
-        <button id="locateButton" class="map-control" title="Center on fleet" aria-label="Center on fleet"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3M12 19v3M2 12h3m14 0h3"/></svg></button>
-        <div class="zoom-controls"><button id="zoomIn" aria-label="Zoom in">+</button><button id="zoomOut" aria-label="Zoom out">−</button></div>
-        <button id="rangeButton" class="range-button"><svg viewBox="0 0 24 24"><path d="M4 6h16M7 12h10m-7 6h4"/></svg><span>RANGE SCAN</span></button>
+    <aside class="side-panel">
+      <div class="panel-intro">
+        <div class="eyebrow"><span class="eyebrow-line"></span> CITY NETWORK <span class="today-mark">SOFIA · BG</span></div>
+        <h1>Move with<br /><em>the city.</em></h1>
+        <p>Live locations of public buses, trams and trolleybuses, published by Sofia Urban Mobility Centre.</p>
+        <div class="data-source-line"><span class="source-pulse"></span> OFFICIAL GTFS-REALTIME DATA</div>
       </div>
 
-      <section class="selection-card" id="selectionCard" aria-live="polite">
-        <div class="selection-accent"></div>
-        <div class="selection-head"><div><div class="eyebrow">SELECTED SCOOTER</div><div class="vehicle-title"><span id="selectedId">BLT—1048</span><span class="status-pill" id="selectedStatus">AVAILABLE</span></div></div><button id="closeSelection" class="close-button" aria-label="Close scooter details">×</button></div>
-        <div class="selection-main">
-          <div class="scooter-visual" aria-hidden="true"><svg viewBox="0 0 170 100"><circle cx="42" cy="76" r="14"/><circle cx="130" cy="76" r="14"/><path d="M43 74h38l22-33h24l10 34M82 74l18-34m-18 34 8-42h23m-8 9h18"/><path d="M94 27h14"/><path d="M99 18v10"/></svg><span class="visual-glow"></span></div>
-          <div class="vehicle-metrics"><div class="metric-block"><span class="metric-label">BATTERY</span><div class="battery-row"><span class="battery-icon"><i id="batteryFill"></i></span><strong id="selectedBattery">—</strong></div><span class="metric-sub" id="rangeEstimate">Range unavailable</span></div><div class="metric-block"><span class="metric-label">FEED UPDATED</span><strong id="selectedSeen">—</strong><span class="metric-sub" id="selectedArea">—</span></div></div>
-        </div>
-        <div class="selection-actions"><button class="primary-action" id="copyCoords"><svg viewBox="0 0 24 24"><path d="M8 8V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-3M5 8h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2Z"/></svg> COPY COORDINATES</button><button class="secondary-action" id="focusSelected" aria-label="Focus selected scooter on map"><svg viewBox="0 0 24 24"><path d="M12 22s7-6.2 7-13a7 7 0 0 0-14 0c0 6.8 7 13 7 13Z"/><circle cx="12" cy="9" r="2.2"/></svg></button></div>
+      <section class="metrics" aria-label="Live vehicle statistics">
+        <div class="metric metric-main"><span class="metric-label">ON THE MAP</span><strong id="totalVehicles">—</strong><span class="metric-foot">live vehicles</span></div>
+        <div class="metric"><span class="metric-label">BUSES</span><strong id="busCount">—</strong><span class="metric-foot"><i class="dot bus"></i> moving</span></div>
+        <div class="metric"><span class="metric-label">TRAMS</span><strong id="tramCount">—</strong><span class="metric-foot"><i class="dot tram"></i> moving</span></div>
+        <div class="metric"><span class="metric-label">TROLLEYS</span><strong id="trolleyCount">—</strong><span class="metric-foot"><i class="dot trolley"></i> moving</span></div>
       </section>
 
-      <div id="toast" class="toast" role="status"></div>
+      <div class="tools-row">
+        <label class="search-box"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.3"/><path d="m15.4 15.4 4.1 4.1"/></svg><input id="searchInput" type="search" placeholder="Search route or vehicle" autocomplete="off"/><kbd>/</kbd></label>
+        <button id="refreshBtn" class="refresh-btn" title="Refresh live data" aria-label="Refresh live data"><svg viewBox="0 0 24 24"><path d="M20 7v5h-5M4.6 10A7.5 7.5 0 0 1 18 7l2 5M4 17v-5h5m10.4 2A7.5 7.5 0 0 1 6 17l-2-5"/></svg></button>
+      </div>
 
-      <dialog id="rangeDialog" class="dialog-card">
-        <form method="dialog" class="dialog-form"><button class="dialog-close" aria-label="Close">×</button></form>
-        <span class="dialog-icon"><svg viewBox="0 0 24 24"><path d="M4 6h16M7 12h10m-7 6h4"/></svg></span>
-        <div class="eyebrow">QUICK TOOL</div><h2>Find your range.</h2><p>Filter the live fleet by the battery level that works for your ride.</p>
-        <div class="range-fields"><label>BATTERY FROM<input id="rangeFrom" inputmode="numeric" value="20" /></label><span>TO</span><label>BATTERY TO<input id="rangeTo" inputmode="numeric" value="100" /></label></div>
-        <button id="applyRange" class="dialog-submit">SHOW MATCHING SCOOTERS <span>↗</span></button>
-      </dialog>
+      <div class="filter-row" role="group" aria-label="Filter transport modes">
+        <button class="filter active" data-mode="all">All <span id="allCount">—</span></button>
+        <button class="filter" data-mode="bus"><i class="dot bus"></i> Bus</button>
+        <button class="filter" data-mode="tram"><i class="dot tram"></i> Tram</button>
+        <button class="filter" data-mode="trolley"><i class="dot trolley"></i> Trolley</button>
+      </div>
 
-      <dialog id="connectionDialog" class="dialog-card connection-dialog">
-        <form method="dialog" class="dialog-form"><button class="dialog-close" aria-label="Close">×</button></form>
-        <span class="dialog-icon"><svg viewBox="0 0 24 24"><path d="M7 17.5A4.5 4.5 0 0 1 7.5 8.6 6 6 0 0 1 19 10.5a3.5 3.5 0 0 1-1 7H7Z"/><path d="m9 13 2 2 4-4"/></svg></span>
-        <div class="eyebrow">LIVE DATA</div><h2>Available in your city.</h2><p>The map reads Bolt’s public GBFS availability feed. Choose a city to see scooters that are ready to rent, including their latest location, battery, and estimated range.</p>
-        <div class="connection-note"><span class="note-dot note-dot-muted"></span><div><strong>Ride privacy</strong><span>The public feed does not include scooters while they’re on an active trip. Use Bolt’s app to follow a scooter you’ve rented.</span></div></div>
-        <div class="connection-note"><span class="note-dot"></span><div><strong>City coverage</strong><span>Live coverage varies by city. Where no public feed is listed, use the Bolt app to find available scooters nearby.</span></div></div>
-        <a class="docs-link" href="https://github.com/MobilityData/gbfs/blob/master/systems.csv" target="_blank" rel="noreferrer">PUBLIC FEED CITY LIST <span>↗</span></a>
-      </dialog>
-    </main>
-  </body>
+      <div class="list-head"><div><span class="eyebrow">LIVE FLEET</span><strong id="listCount">Waiting for positions</strong></div><span class="fresh-badge" id="freshBadge">—</span></div>
+      <div class="vehicle-list" id="vehicleList" aria-live="polite"><div class="empty-state"><span class="loader"></span><strong>Connecting to Sofia Traffic</strong><span>Waiting for the first live vehicle update…</span></div></div>
+      <div class="panel-bottom">
+        <div class="bottom-line"><span class="bottom-label">LAST FEED UPDATE</span><strong id="updatedAt">Waiting…</strong></div>
+        <div class="attribution">Data: <strong>Център за градска мобилност / Столична община</strong> · CC BY 4.0</div>
+      </div>
+    </aside>
+
+    <div class="map-actions">
+      <button class="map-action" id="cityFocus" title="Focus Sofia" aria-label="Focus Sofia"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3M12 19v3M2 12h3m14 0h3"/></svg></button>
+      <div class="zoom-stack"><button id="zoomIn" aria-label="Zoom in">+</button><button id="zoomOut" aria-label="Zoom out">−</button></div>
+      <button class="layer-btn" id="cyclingToggle" aria-pressed="false"><span class="layer-glyph">⌁</span><span>BIKE LANES</span><i></i></button>
+    </div>
+
+    <div class="map-legend" id="mapLegend">
+      <span><i class="dot bus"></i> Bus</span><span><i class="dot tram"></i> Tram</span><span><i class="dot trolley"></i> Trolleybus</span><small class="legend-note">NUMBER = ROUTE LINE</small>
+    </div>
+
+    <section class="vehicle-card hidden" id="vehicleCard" aria-live="polite">
+      <button class="card-close" id="closeCard" aria-label="Close details">×</button>
+      <div class="card-kicker" id="detailMode">LIVE VEHICLE</div>
+      <div class="card-title"><strong id="detailRoute">—</strong><span id="detailType">—</span></div>
+      <div class="card-meta"><span>Vehicle <strong id="detailId">—</strong></span><span>Updated <strong id="detailTime">—</strong></span></div>
+      <div class="card-foot" id="detailExtra">Position supplied by Sofia Traffic GTFS-Realtime.</div>
+      <button class="focus-vehicle" id="focusVehicle">FOCUS ON MAP <span>↗</span></button>
+    </section>
+
+    <div class="toast" id="toast" role="status"></div>
+
+    <dialog id="aboutDialog" class="about-dialog">
+      <form method="dialog"><button class="dialog-x" aria-label="Close">×</button></form>
+      <div class="dialog-kicker">OPEN CITY DATA</div>
+      <h2>Sofia, in real time.</h2>
+      <p>Vehicle positions are decoded from the official Sofia Traffic GTFS-Realtime feed. The map refreshes automatically and only draws vehicles included in the live feed.</p>
+      <div class="source-card"><span class="source-symbol">↗</span><div><strong>Vehicle positions</strong><span>gtfs.sofiatraffic.bg · GTFS-Realtime</span><a href="https://gtfs.sofiatraffic.bg/api/v1/vehicle-positions" target="_blank" rel="noreferrer">Open official feed</a></div></div>
+      <div class="source-card"><span class="source-symbol">⌁</span><div><strong>Built cycling network</strong><span>SofiaPlan GIS · data last current to 01 Feb 2021</span><a href="https://gis.sofiaplan.bg/server/rest/services/programa_za_sofia/programa_sofia_atlas_na_analizite/FeatureServer/109" target="_blank" rel="noreferrer">Open dataset</a></div></div>
+      <p class="licence-note">Public-transport attribution: ЦГМ / Столична община · CC BY 4.0. Map tiles © OpenStreetMap contributors.</p>
+    </dialog>
+
+    <div class="map-credit">SOFIA · BULGARIA <span>42°41′ N / 23°19′ E</span></div>
+  </main>
+</body>
 </html>
