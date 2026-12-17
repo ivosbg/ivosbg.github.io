@@ -802,7 +802,7 @@ def build_site(assets_only: bool = False) -> None:
             "error": "Live data has not been generated yet. Run the GitHub Actions workflow to fetch the latest Sofia feed.",
             "checkedAt": utc_now(),
         }
-        for name in ("vehicles", "arrivals", "alerts", "cycling", "stops"):
+        for name in ("vehicles", "arrivals", "alerts", "cycling", "stops", "planner"):
             write_json(OUTPUT / "data" / f"{name}.json", message)
         print(f"Static assets prepared in {OUTPUT} (without fetching upstream data).")
         return
@@ -812,6 +812,7 @@ def build_site(assets_only: bool = False) -> None:
     write_endpoint("alerts", build_alerts)
     write_endpoint("cycling", build_cycling)
     write_endpoint("stops", build_stops)
+    write_endpoint("planner", build_planner)
     print(f"Static site and data snapshots built in {OUTPUT}.")
 
 
