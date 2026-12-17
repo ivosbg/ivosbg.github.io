@@ -134,8 +134,12 @@
       ids.slice(0, ids.length - 450).forEach((id) => delete historyByVehicle[id]);
     }
   }
-  function recordVehicleHistory(vehicles) {
+  function recordVehicleHistory(vehicles, source, feedTimestamp) {
+    if (source === 'cached') return; // A restored old snapshot is not a new observation.
     const now = Date.now();
+    const feedAge = Number(feedTimestamp) > 0 ? now - Number(feedTimestamp) * 1000 : null;
+    if (source === 'snapshot' && (feedAge == null || feedAge > 8 * 60 * 1000 || feedAge < -60 * 1000)) return;
+    if (source === 'live' && feedAge != null && (feedAge > 8 * 60 * 1000 || feedAge < -60 * 1000)) return;
     (vehicles || []).forEach((vehicle) => {
       if (!vehicle || vehicle.id == null || !Number.isFinite(Number(vehicle.latitude)) || !Number.isFinite(Number(vehicle.longitude))) return;
       const id = String(vehicle.id);
@@ -382,7 +386,7 @@
     }
   });
 
-  document.addEventListener('sofia-motion:vehicles', (event) => recordVehicleHistory(event.detail?.vehicles || []));
+  document.addEventListener('sofia-motion:vehicles', (event) => recordVehicleHistory(event.detail?.vehicles || [], event.detail?.source, event.detail?.feedTimestamp));
   document.addEventListener('sofia-motion:stops', renderFavorites);
   document.addEventListener('sofia-motion:arrivals', (event) => checkFavoriteArrivals(event.detail?.arrivalsByStop || new Map()));
   document.addEventListener('sofia-motion:vehicle-selected', (event) => updateHistoryUI(event.detail?.vehicle || null));
