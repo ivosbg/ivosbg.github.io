@@ -226,8 +226,16 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
   .map-actions{top:calc(66px + env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right))}
   .map-action,.zoom-stack button{height:36px}.map-action,.zoom-stack button{width:36px}
   .map-legend,.map-credit{display:none}
-  .vehicle-card{top:calc(66px + env(safe-area-inset-top));right:64px;bottom:auto;left:10px;width:auto;padding:16px 18px;border-radius:18px}
-  .card-title strong{font-size:30px}
+  .vehicle-card{top:auto;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));left:12px;width:auto;max-width:440px;margin-inline:auto;padding:12px 14px 11px;border-radius:16px}
+  .card-close{top:7px;right:7px;width:30px;height:30px}
+  .card-kicker{padding-right:34px;font-size:10px}
+  .card-title{gap:8px;margin-top:4px}
+  .card-title strong{font-size:28px}
+  .card-title span{font-size:12px}
+  .card-meta{gap:8px;margin-top:9px;padding:7px 0;font-size:10px}
+  .card-meta strong{font-size:12px}
+  .card-foot{min-height:0;margin-top:7px;font-size:11px;line-height:1.35;overflow-wrap:anywhere}
+  .focus-vehicle{height:36px;margin-top:8px;border-radius:10px;font-size:11px}
   .toast{top:calc(64px + env(safe-area-inset-top));bottom:auto;width:max-content;max-width:calc(100vw - 26px);text-align:center}
   .about-dialog{width:calc(100vw - 24px);max-height:calc(100dvh - 32px);padding:24px 20px;overflow-y:auto}
 }
