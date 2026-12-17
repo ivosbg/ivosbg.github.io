@@ -785,6 +785,102 @@
     }
   }
 
+  // Liquid-glass switch behaviour (tap, drag, keyboard) for the BIKE LANES layer.
+  // The switch only animates; `onToggle` is the real layer logic and owns aria-pressed.
+  function setupLiquidSwitch(el, onToggle) {
+    const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+    const isOn = () => el.getAttribute('aria-pressed') === 'true';
+    let complete = isOn() ? 100 : 0;
+    let raf = 0;
+    let busy = false;
+    let press = null;
+    let swallowClickUntil = 0;
+
+    const paint = (value) => { complete = value; el.style.setProperty('--complete', value.toFixed(2)); };
+    const setLook = (active) => { el.dataset.active = String(active); el.dataset.pressed = String(active); };
+
+    function tween(to, ms) {
+      cancelAnimationFrame(raf);
+      const from = complete;
+      if (reduceMotion() || from === to || ms <= 0) { paint(to); return Promise.resolve(); }
+      return new Promise((resolve) => {
+        const t0 = performance.now();
+        const step = (now) => {
+          const k = Math.min(1, (now - t0) / ms);
+          paint(from + (to - from) * k);
+          if (k < 1) raf = requestAnimationFrame(step); else resolve();
+        };
+        raf = requestAnimationFrame(step);
+      });
+    }
+
+    // Finish at whatever the layer's real state is, then drop the droplet back into the thumb.
+    async function settle() {
+      await tween(isOn() ? 100 : 0, 120);
+      await sleep(reduceMotion() ? 0 : 50);
+      el.style.setProperty('--delta', 0);
+      setLook(false);
+    }
+
+    async function run(wantOn, { delayed = false } = {}) {
+      busy = true;
+      setLook(true);
+      try {
+        if (delayed && !reduceMotion()) await sleep(180); // let the cap melt before sliding
+        if (wantOn !== isOn()) await onToggle();
+      } finally {
+        await settle();
+        busy = false;
+      }
+    }
+
+    el.addEventListener('pointerdown', (event) => {
+      if (busy || event.button !== 0 || !event.isPrimary) return;
+      const rect = el.getBoundingClientRect();
+      const remaining = Math.max(24, isOn() ? event.clientX - rect.left : rect.right - event.clientX);
+      press = { id: event.pointerId, x: event.clientX, lastX: event.clientX, t: performance.now(), moved: false, remaining, wasOn: isOn() };
+      el.setPointerCapture(event.pointerId);
+      cancelAnimationFrame(raf);
+      setLook(true);
+    });
+
+    el.addEventListener('pointermove', (event) => {
+      if (!press || event.pointerId !== press.id) return;
+      const dx = event.clientX - press.x;
+      if (!press.moved && Math.abs(dx) > 4) press.moved = true;
+      if (!press.moved) return;
+      const progress = Math.min(1, Math.max(0, (press.wasOn ? -dx : dx) / press.remaining));
+      paint(press.wasOn ? 100 * (1 - progress) : 100 * progress);
+      el.style.setProperty('--delta', Math.min(Math.abs(event.clientX - press.lastX), 12));
+      press.lastX = event.clientX;
+    });
+
+    const release = (event) => {
+      if (!press || event.pointerId !== press.id) return;
+      const p = press;
+      press = null;
+      swallowClickUntil = performance.now() + 400; // the click that follows a pointer gesture is already handled
+      if (el.hasPointerCapture(event.pointerId)) el.releasePointerCapture(event.pointerId);
+      el.style.setProperty('--delta', 0);
+      if (event.type === 'pointercancel') { busy = true; settle().finally(() => { busy = false; }); return; }
+      if (p.moved) { run(complete >= 50); return; }
+      if (performance.now() - p.t <= 250) { run(!p.wasOn, { delayed: true }); return; }
+      busy = true; settle().finally(() => { busy = false; }); // long press without dragging: just peek
+    };
+    el.addEventListener('pointerup', release);
+    el.addEventListener('pointercancel', release);
+
+    // Keyboard (Enter / Space) and assistive tech arrive as clicks with no pointer gesture.
+    el.addEventListener('click', (event) => {
+      if (busy || performance.now() < swallowClickUntil) return;
+      run(!isOn(), { delayed: true });
+    });
+
+    paint(complete);
+    setLook(false);
+  }
+
   function bindEvents() {
     els.mobilePanelToggle?.addEventListener('click', () => {
       const collapsed = !els.sidePanel.classList.contains('is-collapsed');
@@ -817,7 +913,7 @@
     els.cityFocus.addEventListener('click', showMyLocation);
     els.zoomIn.addEventListener('click', () => map.zoomIn());
     els.zoomOut.addEventListener('click', () => map.zoomOut());
-    els.cyclingToggle.addEventListener('click', toggleCyclingLayer);
+    setupLiquidSwitch(els.cyclingToggle, toggleCyclingLayer);
     els.aboutBtn.addEventListener('click', () => els.aboutDialog.showModal());
     document.addEventListener('keydown', (event) => {
       if (event.key === '/' && !['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) {
