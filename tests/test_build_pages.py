@@ -77,7 +77,7 @@ class StopsTests(unittest.TestCase):
     def test_planner_graph_uses_scheduled_adjacent_stop_times(self):
         files = {
             "stops.txt": "stop_id,stop_code,stop_name,stop_lat,stop_lon,location_type\n"
-                         "S1,1,Начало,42.69,23.33,0\nS2,2,Край,42.70,23.31,0\n",
+                         "S1,1,Начало,42.69,23.33,0\nS2,2,Край,42.70,23.31,0\nS3,1,Начало,42.6901,23.3301,0\n",
             "routes.txt": "route_id,route_short_name,route_long_name,route_type,route_color\nA1,94,Автобус 94,3,16915F\n",
             "trips.txt": "route_id,service_id,trip_id\nA1,weekday,t1\nA1,weekday,t2\n",
             "stop_times.txt": "trip_id,arrival_time,departure_time,stop_id,stop_sequence\n"
@@ -91,11 +91,14 @@ class StopsTests(unittest.TestCase):
             for name, value in files.items():
                 archive.writestr(name, value)
         data = build_planner_data(zipfile.ZipFile(io.BytesIO(buffer.getvalue())))
-        self.assertEqual(data["stopCount"], 2)
-        self.assertEqual(data["edgeCount"], 1)
-        self.assertEqual(data["edges"][0]["line"], "94")
-        self.assertEqual(data["edges"][0]["minutes"], 11)
-        self.assertEqual(data["edges"][0]["color"], "#16915F")
+        self.assertEqual(data["stopCount"], 3)
+        transit_edges = [edge for edge in data["edges"] if edge["mode"] != "walk"]
+        walking_edges = [edge for edge in data["edges"] if edge["mode"] == "walk"]
+        self.assertEqual(len(transit_edges), 1)
+        self.assertEqual(len(walking_edges), 2)
+        self.assertEqual(transit_edges[0]["line"], "94")
+        self.assertEqual(transit_edges[0]["minutes"], 11)
+        self.assertEqual(transit_edges[0]["color"], "#16915F")
 
 
 class OdometerFieldTests(unittest.TestCase):
