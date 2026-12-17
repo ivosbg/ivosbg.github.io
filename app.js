@@ -519,7 +519,7 @@
       if (event && event.target !== els.card) return;
       els.card.removeEventListener('animationend', finish);
       els.card.classList.remove('is-closing');
-      closeVehicleCard();
+      els.card.classList.add('hidden');
     };
     els.card.addEventListener('animationend', finish);
   }
