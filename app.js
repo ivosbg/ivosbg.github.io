@@ -3,7 +3,11 @@
 
   const SOFIA = [42.6977, 23.3219];
   const CONFIG = window.SOFIA_MOTION_CONFIG || {};
-  const API_BASE_URL = String(CONFIG.apiBaseUrl || '').trim().replace(/\\/+$/, '');
+  const API_BASE_URL = (() => {
+    let value = String(CONFIG.apiBaseUrl || '').trim();
+    while (value.endsWith('/')) value = value.slice(0, -1);
+    return value;
+  })();
   const STATIC_PAGES = CONFIG.mode === 'pages' && !API_BASE_URL;
   const REFRESH_MS = STATIC_PAGES ? 60_000 : 20_000;
 
