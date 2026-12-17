@@ -42,6 +42,9 @@
   let lastFeedTimestamp = null;
   let routeInfoById = new Map();
   let directFetchInFlight = false;
+  let myLocationMarker = null;
+  let myLocationAccuracy = null;
+  let userCenteredMap = false;
 
   const MODE = {
     bus: { label: 'Bus', color: '#67d5bd', glyph: 'B' },
@@ -311,6 +314,90 @@
     window.setTimeout(() => map.invalidateSize(), 190);
   }
 
+  function showMyLocation() {
+    if (!navigator.geolocation) {
+      showToast('Location is not supported by this browser.');
+      return;
+    }
+    if (els.cityFocus.dataset.locating === 'true') return;
+
+    els.cityFocus.dataset.locating = 'true';
+    els.cityFocus.classList.add('is-locating');
+    els.cityFocus.setAttribute('aria-busy', 'true');
+    showToast('Finding your location… Allow location access if your browser asks.');
+
+    navigator.geolocation.getCurrentPosition((position) => {
+      const latitude = Number(position.coords.latitude);
+      const longitude = Number(position.coords.longitude);
+      const accuracy = Number(position.coords.accuracy);
+      if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+        showToast('Your browser returned an invalid location. Please try again.');
+        return;
+      }
+
+      const point = [latitude, longitude];
+      const accuracyRadius = Number.isFinite(accuracy) && accuracy > 0
+        ? Math.max(8, Math.min(accuracy, 5000))
+        : 40;
+
+      if (!myLocationAccuracy) {
+        myLocationAccuracy = L.circle(point, {
+          radius: accuracyRadius,
+          color: '#3188f5',
+          weight: 1.5,
+          opacity: 0.72,
+          fillColor: '#3188f5',
+          fillOpacity: 0.12,
+          interactive: false,
+        }).addTo(map);
+      } else {
+        myLocationAccuracy.setLatLng(point);
+        myLocationAccuracy.setRadius(accuracyRadius);
+      }
+
+      if (!myLocationMarker) {
+        myLocationMarker = L.marker(point, {
+          icon: L.divIcon({
+            className: 'my-location-icon-wrap',
+            html: '<span class="my-location-pulse"><i></i></span>',
+            iconSize: [32, 32],
+            iconAnchor: [16, 16],
+          }),
+          keyboard: false,
+          interactive: false,
+          zIndexOffset: 2500,
+          title: 'Your location',
+        }).addTo(map);
+      } else {
+        myLocationMarker.setLatLng(point);
+      }
+
+      userCenteredMap = true;
+      firstFitDone = true;
+      const targetZoom = Math.min(18, Math.max(map.getZoom(), 16));
+      map.flyTo(point, targetZoom, { duration: 0.85 });
+      els.cityFocus.classList.add('is-active');
+      const accuracyText = Number.isFinite(accuracy) && accuracy > 0
+        ? ' (accuracy about ' + Math.round(accuracy) + ' m)'
+        : '';
+      showToast('Your location is shown on the map' + accuracyText + '. It is not saved by this site.');
+    }, (error) => {
+      let message = 'Could not get your location. Please try again.';
+      if (error.code === error.PERMISSION_DENIED) {
+        message = 'Location permission was denied. Allow location access in your browser settings, then try again.';
+      } else if (error.code === error.POSITION_UNAVAILABLE) {
+        message = 'Your location is temporarily unavailable. Check your device location settings.';
+      } else if (error.code === error.TIMEOUT) {
+        message = 'Finding your location took too long. Please try again.';
+      }
+      showToast(message);
+    }, {
+      enableHighAccuracy: true,
+      timeout: 15000,
+      maximumAge: 10000,
+    });
+  }
+
   function selectVehicle(id, pan) {
     const vehicle = vehicleData.find(item => item.id === id);
     if (!vehicle) return;
@@ -408,7 +495,7 @@
       if (!data.routeLookupAvailable && manual) {
         showToast('Vehicle positions loaded, but official route numbers could not be matched.');
       }
-      if (!firstFitDone && vehicleData.length) {
+      if (!firstFitDone && !userCenteredMap && vehicleData.length) {
         const bounds = L.latLngBounds(vehicleData.map(v => [v.latitude, v.longitude]));
         if (bounds.isValid()) map.fitBounds(bounds.pad(0.08), { maxZoom: 14, animate: false });
         firstFitDone = true;
@@ -626,7 +713,7 @@
         : (freshness != null && freshness >= 0 ? Math.round(freshness / 1000) + 'S OLD' : 'LIVE');
       els.updated.textContent = formatTime(lastFeedTimestamp);
 
-      if (!firstFitDone && vehicleData.length) {
+      if (!firstFitDone && !userCenteredMap && vehicleData.length) {
         const bounds = L.latLngBounds(vehicleData.map((vehicle) => [vehicle.latitude, vehicle.longitude]));
         if (bounds.isValid()) map.fitBounds(bounds.pad(0.08), { maxZoom: 14, animate: false });
         firstFitDone = true;
@@ -720,7 +807,7 @@
       if (!selectedVehicle) return;
       map.flyTo([selectedVehicle.latitude, selectedVehicle.longitude], Math.max(map.getZoom(), 16), { duration: 0.6 });
     });
-    els.cityFocus.addEventListener('click', () => map.flyTo(SOFIA, 13, { duration: 0.7 }));
+    els.cityFocus.addEventListener('click', showMyLocation);
     els.zoomIn.addEventListener('click', () => map.zoomIn());
     els.zoomOut.addEventListener('click', () => map.zoomOut());
     els.cyclingToggle.addEventListener('click', toggleCyclingLayer);
