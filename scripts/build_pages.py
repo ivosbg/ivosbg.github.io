@@ -376,7 +376,7 @@ def build_scheduled_metro_arrivals(now_utc: datetime | None = None) -> list[dict
     now_utc = now_utc or datetime.now(timezone.utc)
     sofia_tz = ZoneInfo("Europe/Sofia")
     now_local = now_utc.astimezone(sofia_tz)
-    window_end = now_utc.timestamp() + 2 * 60 * 60
+    window_end = now_utc.timestamp() + 24 * 60 * 60
     service_dates = [now_local.date() - timedelta(days=1), now_local.date(), now_local.date() + timedelta(days=1)]
 
     with open_static_gtfs() as archive:
@@ -500,7 +500,6 @@ def build_scheduled_metro_arrivals(now_utc: datetime | None = None) -> list[dict
                         "fromStopName": from_stop_name,
                         "toStopName": to_stop_name,
                     })
-    print(f"metro timetable diagnostics: routes={len(metro_routes)}, services={len(active_services)}, trips={metro_trip_count}, active_trips={active_trip_count}, trip_lookup={len(trip_lookup)}, departures={len(departures)}")
     departures.sort(key=lambda item: (item["stopId"], item["arrivalTime"]))
     # Keep a compact set of upcoming trains per station; duplicates are removed by trip/time.
     unique = {}
