@@ -55,6 +55,7 @@
         <span class="brand-word">SOFIA<span>/</span>MOTION</span><span class="brand-location">CITY TRANSIT · BULGARIA</span>
       </a>
       <div class="topbar-right">
+        <button class="language-toggle" id="languageToggle" type="button" aria-label="Switch language">БГ</button>
         <div class="live-state" id="liveState"><i></i><span id="liveLabel">CONNECTING TO LIVE FEED</span></div>
         <button class="icon-btn" id="aboutBtn" aria-label="About data" title="About data">i</button>
       </div>
@@ -77,6 +78,7 @@
         <div class="metric"><span class="metric-label">BUSES</span><strong id="busCount">—</strong><span class="metric-foot"><i class="dot bus"></i> moving</span></div>
         <div class="metric"><span class="metric-label">TRAMS</span><strong id="tramCount">—</strong><span class="metric-foot"><i class="dot tram"></i> moving</span></div>
         <div class="metric"><span class="metric-label">TROLLEYS</span><strong id="trolleyCount">—</strong><span class="metric-foot"><i class="dot trolley"></i> moving</span></div>
+        <div class="metric"><span class="metric-label">METRO</span><strong id="metroCount">—</strong><span class="metric-foot"><i class="dot metro"></i> moving</span></div>
       </section>
 
       <div class="tools-row">
@@ -88,6 +90,7 @@
         <button class="filter" data-mode="bus"><i class="dot bus"></i> Bus</button>
         <button class="filter" data-mode="tram"><i class="dot tram"></i> Tram</button>
         <button class="filter" data-mode="trolley"><i class="dot trolley"></i> Trolley</button>
+        <button class="filter" data-mode="metro"><i class="dot metro"></i> Metro</button>
       </div>
 
       <div class="list-head"><div><span class="eyebrow">LIVE FLEET</span><strong id="listCount">Waiting for positions</strong></div><span class="fresh-badge" id="freshBadge">—</span></div>
@@ -154,6 +157,7 @@
     </dialog>
 
     <div class="map-credit">SOFIA · BULGARIA <span>42°41′ N / 23°19′ E</span></div>
+    <nav class="mobile-nav" id="mobileNav" aria-label="Main navigation"><button type="button" data-nav="map" class="active"><span>⌖</span><small>Map</small></button><button type="button" data-nav="fleet"><span>▤</span><small>Fleet</small></button><button type="button" data-nav="stops"><span>●</span><small>Stops</small></button></nav>
   </main>
 </body>
 </html>
