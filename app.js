@@ -1069,7 +1069,7 @@
       stopsOn = true;
       renderStops();
       syncMobileNavState('stops');
-      if (map.getZoom() < 15) map.flyTo(map.getCenter(), 15, { duration: 0.45 });
+      if (!silent && map.getZoom() < 15) map.flyTo(map.getCenter(), 15, { duration: 0.45 });
       if (!silent) showToast(`${stopsData.length} stops on the map`);
     } catch (error) {
       showToast(`Could not load stops: ${error.message}`);
