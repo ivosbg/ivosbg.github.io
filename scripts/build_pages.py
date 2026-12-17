@@ -426,13 +426,17 @@ def build_scheduled_metro_arrivals(now_utc: datetime | None = None) -> list[dict
                         active_services.discard((service_id, date_key))
 
         trip_lookup = {}
+        metro_trip_count = 0
+        active_trip_count = 0
         for trip in trips_rows:
             route_id = normalize_route_id(trip.get("route_id") or "")
             route = lookup_route(route_lookup, route_id)
             if not route or route.get("routeType") not in (1, 12):
                 continue
+            metro_trip_count += 1
             service_id = (trip.get("service_id") or "").strip()
             if any((service_id, d.strftime("%Y%m%d")) in active_services for d in service_dates):
+                active_trip_count += 1
                 trip_lookup[(trip.get("trip_id") or "").strip()] = (route_id, route, service_id)
 
         # Resolve each trip's true first and last stops from stop_sequence.
@@ -496,6 +500,7 @@ def build_scheduled_metro_arrivals(now_utc: datetime | None = None) -> list[dict
                         "fromStopName": from_stop_name,
                         "toStopName": to_stop_name,
                     })
+    print(f"metro timetable diagnostics: routes={len(metro_routes)}, services={len(active_services)}, trips={metro_trip_count}, active_trips={active_trip_count}, trip_lookup={len(trip_lookup)}, departures={len(departures)}")
     departures.sort(key=lambda item: (item["stopId"], item["arrivalTime"]))
     # Keep a compact set of upcoming trains per station; duplicates are removed by trip/time.
     unique = {}
