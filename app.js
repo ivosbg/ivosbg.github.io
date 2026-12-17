@@ -45,6 +45,11 @@
   let lastFeedTimestamp = null;
   let routeInfoById = new Map();
   let routeShapesByTrip = {};
+  let plannerData = null;
+  let plannerLayer = null;
+  let plannerStartStop = null;
+  let plannerEndStop = null;
+  let plannerOptions = [];
   let selectedRouteLayer = null;
   let selectedRouteCasing = null;
   let selectedRouteArrow = null;
@@ -1111,8 +1116,243 @@
     return { sync: () => tween(isOn() ? 100 : 0, 350) };
   }
 
+
+  const plannerEls = {
+    dialog: $('routePlannerDialog'), open: $('routePlannerBtn'),
+    from: $('plannerFrom'), to: $('plannerTo'),
+    fromSuggestions: $('plannerFromSuggestions'), toSuggestions: $('plannerToSuggestions'),
+    swap: $('plannerSwap'), search: $('plannerSearch'), results: $('plannerResults'),
+  };
+
+  async function loadPlannerData() {
+    if (plannerData) return plannerData;
+    const response = await fetch(apiUrl('planner'), { cache: 'no-store' });
+    const data = await response.json();
+    if (!response.ok || data.error || !Array.isArray(data.stops) || !Array.isArray(data.edges)) {
+      throw new Error(data.error || 'Journey planner data is not available');
+    }
+    plannerData = data;
+    return plannerData;
+  }
+
+  function plannerStopLabel(stop) {
+    return stop ? (stop.name + (stop.code ? ' · ' + stop.code : '')) : '';
+  }
+
+  function renderPlannerSuggestions(which) {
+    const input = which === 'from' ? plannerEls.from : plannerEls.to;
+    const container = which === 'from' ? plannerEls.fromSuggestions : plannerEls.toSuggestions;
+    const query = input.value.trim().toLocaleLowerCase('bg');
+    const selected = which === 'from' ? plannerStartStop : plannerEndStop;
+    if (!plannerData || query.length < 2 || (selected && input.value === plannerStopLabel(selected))) {
+      container.classList.remove('open');
+      container.replaceChildren();
+      return;
+    }
+    const matches = plannerData.stops
+      .filter(stop => (stop.name + ' ' + stop.code).toLocaleLowerCase('bg').includes(query))
+      .sort((a, b) => {
+        const aStart = a.name.toLocaleLowerCase('bg').startsWith(query) ? 0 : 1;
+        const bStart = b.name.toLocaleLowerCase('bg').startsWith(query) ? 0 : 1;
+        return aStart - bStart || a.name.localeCompare(b.name, 'bg');
+      }).slice(0, 8);
+    container.replaceChildren();
+    for (const stop of matches) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = plannerStopLabel(stop);
+      button.addEventListener('click', () => {
+        if (which === 'from') { plannerStartStop = stop; plannerEls.from.value = plannerStopLabel(stop); }
+        else { plannerEndStop = stop; plannerEls.to.value = plannerStopLabel(stop); }
+        container.classList.remove('open');
+        container.replaceChildren();
+      });
+      container.append(button);
+    }
+    container.classList.toggle('open', matches.length > 0);
+  }
+
+  function plannerShortestPath(startId, endId, transferPenalty = 5, blockedRoutes = new Set()) {
+    if (!plannerData || startId === endId) return null;
+    const adjacency = new Map();
+    for (const edge of plannerData.edges) {
+      if (blockedRoutes.has(edge.routeId)) continue;
+      if (!adjacency.has(edge.from)) adjacency.set(edge.from, []);
+      adjacency.get(edge.from).push(edge);
+    }
+    const heap = [];
+    const push = item => {
+      heap.push(item);
+      let i = heap.length - 1;
+      while (i > 0) {
+        const p = Math.floor((i - 1) / 2);
+        if (heap[p].cost <= item.cost) break;
+        heap[i] = heap[p]; i = p;
+      }
+      heap[i] = item;
+    };
+    const pop = () => {
+      const first = heap[0], last = heap.pop();
+      if (heap.length) {
+        let i = 0;
+        while (true) {
+          let child = i * 2 + 1;
+          if (child >= heap.length) break;
+          if (child + 1 < heap.length && heap[child + 1].cost < heap[child].cost) child++;
+          if (heap[child].cost >= last.cost) break;
+          heap[i] = heap[child]; i = child;
+        }
+        heap[i] = last;
+      }
+      return first;
+    };
+    const startKey = startId + '::';
+    const distances = new Map([[startKey, 0]]);
+    const previous = new Map();
+    push({ key: startKey, stopId: startId, routeId: '', cost: 0 });
+    let destinationKey = null;
+    while (heap.length) {
+      const current = pop();
+      if (current.cost !== distances.get(current.key)) continue;
+      if (current.stopId === endId) { destinationKey = current.key; break; }
+      for (const edge of adjacency.get(current.stopId) || []) {
+        const transfer = current.routeId && current.routeId !== edge.routeId ? transferPenalty : 0;
+        const nextCost = current.cost + Math.max(0.5, Number(edge.minutes) || 1) + transfer;
+        const nextKey = edge.to + '::' + edge.routeId;
+        if (nextCost >= (distances.get(nextKey) ?? Infinity)) continue;
+        distances.set(nextKey, nextCost);
+        previous.set(nextKey, { key: current.key, edge });
+        push({ key: nextKey, stopId: edge.to, routeId: edge.routeId, cost: nextCost });
+      }
+    }
+    if (!destinationKey) return null;
+    const edges = [];
+    let cursor = destinationKey;
+    while (cursor !== startKey) {
+      const step = previous.get(cursor);
+      if (!step) return null;
+      edges.push(step.edge);
+      cursor = step.key;
+    }
+    edges.reverse();
+    return { edges, cost: distances.get(destinationKey) };
+  }
+
+  function buildPlannerJourney(path) {
+    if (!path) return null;
+    const stopById = new Map(plannerData.stops.map(stop => [stop.id, stop]));
+    const legs = [];
+    for (const edge of path.edges) {
+      const last = legs[legs.length - 1];
+      if (last && last.routeId === edge.routeId && last.to === edge.from) {
+        last.to = edge.to;
+        last.minutes += Number(edge.minutes) || 0;
+        last.edges.push(edge);
+      } else {
+        legs.push({
+          routeId: edge.routeId, line: edge.line, mode: edge.mode, color: edge.color,
+          from: edge.from, to: edge.to, minutes: Number(edge.minutes) || 0, edges: [edge],
+        });
+      }
+    }
+    legs.forEach(leg => {
+      leg.fromName = stopById.get(leg.from)?.name || leg.from;
+      leg.toName = stopById.get(leg.to)?.name || leg.to;
+    });
+    const rideMinutes = legs.reduce((sum, leg) => sum + leg.minutes, 0);
+    const transfers = Math.max(0, legs.length - 1);
+    return { legs, rideMinutes, transfers, totalMinutes: Math.round(rideMinutes + transfers * 5), edges: path.edges };
+  }
+
+  function calculatePlannerOptions() {
+    if (!plannerStartStop || !plannerEndStop) {
+      plannerEls.results.innerHTML = '<div class="planner-status">' + (language === 'bg' ? 'Избери начална и крайна спирка от предложенията.' : 'Choose a starting stop and destination from the suggestions.') + '</div>';
+      return;
+    }
+    if (plannerStartStop.id === plannerEndStop.id) {
+      plannerEls.results.innerHTML = '<div class="planner-status">' + (language === 'bg' ? 'Началната и крайната спирка трябва да са различни.' : 'Choose two different stops.') + '</div>';
+      return;
+    }
+    const first = plannerShortestPath(plannerStartStop.id, plannerEndStop.id, 5);
+    const paths = [];
+    if (first) paths.push(first);
+    const firstRoutes = [...new Set((first?.edges || []).map(edge => edge.routeId))];
+    for (const routeId of firstRoutes) {
+      if (paths.length >= 3) break;
+      const alternate = plannerShortestPath(plannerStartStop.id, plannerEndStop.id, 5, new Set([routeId]));
+      if (alternate && !paths.some(item => item.edges.map(edge => edge.routeId).join('|') === alternate.edges.map(edge => edge.routeId).join('|'))) paths.push(alternate);
+    }
+    plannerOptions = paths.map(buildPlannerJourney).filter(Boolean);
+    if (!plannerOptions.length) {
+      plannerEls.results.innerHTML = '<div class="planner-status">' + (language === 'bg' ? 'Не намерих връзка между тези спирки в публикуваното разписание.' : 'No scheduled connection was found between these stops.') + '</div>';
+      return;
+    }
+    plannerEls.results.innerHTML = plannerOptions.map((option, index) => {
+      const legs = option.legs.map(leg => {
+        const mode = language === 'bg'
+          ? ({ buses: 'Автобус', trams: 'Трамвай', trolleys: 'Тролейбус', metro: 'Метро' }[leg.mode] || leg.mode)
+          : ({ buses: 'Bus', trams: 'Tram', trolleys: 'Trolleybus', metro: 'Metro' }[leg.mode] || leg.mode);
+        const color = /^#[0-9a-f]{6}$/i.test(leg.color) ? leg.color : ({ buses:'#16915f', trams:'#e4571b', trolleys:'#2467e8', metro:'#7b3fe4' }[leg.mode] || '#1450d6');
+        return '<div class="planner-leg"><span class="planner-line-badge" style="background:' + color + '">' + escapeHtml(leg.line) + '</span><span><strong>' + mode + '</strong> · ' + escapeHtml(leg.fromName) + ' → ' + escapeHtml(leg.toName) + '<br/><small>' + Math.max(1, Math.round(leg.minutes)) + (language === 'bg' ? ' мин.' : ' min') + '</small></span></div>';
+      }).join('');
+      return '<button type="button" class="planner-option" data-planner-option="' + index + '"><span class="planner-option-head"><strong>' + option.totalMinutes + (language === 'bg' ? ' мин.' : ' min') + '</strong><small>' + (option.transfers ? option.transfers + (language === 'bg' ? ' прекач.' : ' transfers') : (language === 'bg' ? 'Без прекачване' : 'Direct')) + '</small></span><span class="planner-legs">' + legs + '</span></button>';
+    }).join('');
+    plannerEls.results.querySelectorAll('[data-planner-option]').forEach(button => {
+      button.addEventListener('click', () => showPlannerOption(Number(button.dataset.plannerOption)));
+    });
+  }
+
+  function showPlannerOption(index) {
+    const option = plannerOptions[index];
+    if (!option || !map) return;
+    if (plannerLayer) map.removeLayer(plannerLayer);
+    plannerLayer = L.layerGroup().addTo(map);
+    const stopById = new Map(plannerData.stops.map(stop => [stop.id, stop]));
+    const bounds = [];
+    for (const leg of option.legs) {
+      const coordinates = [stopById.get(leg.from), ...leg.edges.map(edge => stopById.get(edge.to))]
+        .filter(Boolean).map(stop => [stop.lat, stop.lon]);
+      if (coordinates.length < 2) continue;
+      bounds.push(...coordinates);
+      const color = /^#[0-9a-f]{6}$/i.test(leg.color) ? leg.color : ({ buses:'#16915f', trams:'#e4571b', trolleys:'#2467e8', metro:'#7b3fe4' }[leg.mode] || '#1450d6');
+      L.polyline(coordinates, { color, weight: 7, opacity: .9, lineCap: 'round', lineJoin: 'round' }).addTo(plannerLayer);
+    }
+    const start = stopById.get(plannerStartStop.id), end = stopById.get(plannerEndStop.id);
+    if (start) L.circleMarker([start.lat,start.lon], { radius: 9, color:'#fff', weight:3, fillColor:'#16a36a', fillOpacity:1 }).bindTooltip(language === 'bg' ? 'Начало' : 'Start').addTo(plannerLayer);
+    if (end) L.circleMarker([end.lat,end.lon], { radius: 9, color:'#fff', weight:3, fillColor:'#e4571b', fillOpacity:1 }).bindTooltip(language === 'bg' ? 'Край' : 'Destination').addTo(plannerLayer);
+    if (bounds.length > 1) map.fitBounds(L.latLngBounds(bounds).pad(.16), { maxZoom: 15, animate: true });
+    if (plannerEls.dialog.open) plannerEls.dialog.close();
+    showToast(language === 'bg' ? 'Маршрутът е показан схематично на картата.' : 'The stop-to-stop route is shown schematically on the map.');
+  }
+
+  function openRoutePlanner() {
+    plannerEls.dialog.showModal();
+    plannerEls.results.innerHTML = '<div class="planner-status">' + (language === 'bg' ? 'Зареждане на официалните спирки и разписания…' : 'Loading official stops and timetables…') + '</div>';
+    loadPlannerData().then(() => {
+      if (!plannerStartStop && !plannerEndStop) plannerEls.from.focus();
+      if (!plannerStartStop && !plannerEndStop) plannerEls.results.replaceChildren();
+    }).catch(error => {
+      plannerEls.results.innerHTML = '<div class="planner-status">' + escapeHtml(language === 'bg' ? 'Планировчикът не може да зареди данните: ' + error.message : 'Could not load journey data: ' + error.message) + '</div>';
+    });
+  }
+
   function bindEvents() {
     els.refresh.addEventListener('click', () => loadVehicles({ manual: true }));
+    plannerEls.open.addEventListener('click', openRoutePlanner);
+    plannerEls.from.addEventListener('input', () => { plannerStartStop = null; renderPlannerSuggestions('from'); });
+    plannerEls.to.addEventListener('input', () => { plannerEndStop = null; renderPlannerSuggestions('to'); });
+    plannerEls.swap.addEventListener('click', () => {
+      const start = plannerStartStop; plannerStartStop = plannerEndStop; plannerEndStop = start;
+      const value = plannerEls.from.value; plannerEls.from.value = plannerEls.to.value; plannerEls.to.value = value;
+      plannerEls.fromSuggestions.classList.remove('open'); plannerEls.toSuggestions.classList.remove('open');
+    });
+    plannerEls.search.addEventListener('click', async () => {
+      try { await loadPlannerData(); calculatePlannerOptions(); }
+      catch (error) { plannerEls.results.innerHTML = '<div class="planner-status">' + escapeHtml(error.message) + '</div>'; }
+    });
+    plannerEls.dialog.addEventListener('click', event => {
+      if (event.target === plannerEls.dialog) plannerEls.dialog.close();
+    });
     els.search.addEventListener('input', () => {
       searchTerm = els.search.value.trim().toLowerCase();
       renderList();
@@ -1178,6 +1418,15 @@
     set('#detailVehicleLabel','Vehicle','Превозно средство');
     set('#detailUpdatedLabel','Updated','Обновено');
     set('#focusVehicleLabel','FOCUS ON MAP','ПОКАЖИ НА КАРТАТА');
+    set('#plannerTitle','Plan your journey','Планирай пътуването си');
+    set('#plannerIntro','Choose two stops to find public transport connections across Sofia.','Избери две спирки, за да намериш връзка с градски транспорт в София.');
+    set('#plannerFromLabel','From','От');
+    set('#plannerToLabel','To','До');
+    if (plannerEls.from) plannerEls.from.placeholder = t('Starting stop','Начална спирка');
+    if (plannerEls.to) plannerEls.to.placeholder = t('Destination stop','Крайна спирка');
+    if (plannerEls.search) plannerEls.search.innerHTML = t('Find routes <span>↗</span>','Намери маршрути <span>↗</span>');
+    set('#plannerFootnote','Travel times are estimates based on scheduled GTFS trips, not live departure predictions. The map line connects stops schematically.','Времената са ориентировъчни според разписанието на GTFS, а не прогноза за следващо пристигане. Линията на картата свързва спирките схематично.');
+    if (plannerOptions.length && plannerData) calculatePlannerOptions();
     if (selectedVehicle) selectVehicle(selectedVehicle.id, false);
     set('.panel-intro .eyebrow','CITY NETWORK','ГРАДСКА МРЕЖА');
     set('.panel-intro h1','Move with the city.','Движи се с града.');
