@@ -109,6 +109,7 @@
 
     <div class="map-actions">
       <button class="map-action" id="cityFocus" title="Show my location" aria-label="Show my location"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3M12 19v3M2 12h3m14 0h3"/></svg></button>
+      <button class="map-action planner-open-btn" id="routePlannerBtn" title="Plan a journey" aria-label="Plan a journey"><svg viewBox="0 0 24 24"><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.5 18H11a4 4 0 0 0 4-4V10a4 4 0 0 1 4-4"/></svg></button>
       <div class="zoom-stack"><button id="zoomIn" aria-label="Zoom in">+</button><button id="zoomOut" aria-label="Zoom out">−</button></div>
       <div class="layer-switch">
         <span class="layer-glyph" aria-hidden="true">●</span>
@@ -153,6 +154,21 @@
     </section>
 
     <div class="toast" id="toast" role="status"></div>
+
+    <dialog id="routePlannerDialog" class="about-dialog route-planner-dialog">
+      <form method="dialog"><button class="dialog-x" aria-label="Close">×</button></form>
+      <div class="dialog-kicker">SOFIA MOTION · JOURNEY PLANNER</div>
+      <h2 id="plannerTitle">Plan your journey</h2>
+      <p id="plannerIntro">Choose two stops to find public transport connections across Sofia.</p>
+      <div class="planner-fields">
+        <label class="planner-field"><span id="plannerFromLabel">From</span><input id="plannerFrom" type="search" autocomplete="off" placeholder="Starting stop" aria-autocomplete="list" aria-controls="plannerFromSuggestions"/><div class="planner-suggestions" id="plannerFromSuggestions"></div></label>
+        <button class="planner-swap" id="plannerSwap" type="button" aria-label="Swap start and destination">↕</button>
+        <label class="planner-field"><span id="plannerToLabel">To</span><input id="plannerTo" type="search" autocomplete="off" placeholder="Destination stop" aria-autocomplete="list" aria-controls="plannerToSuggestions"/><div class="planner-suggestions" id="plannerToSuggestions"></div></label>
+      </div>
+      <button class="focus-vehicle planner-submit" id="plannerSearch" type="button">Find routes <span>↗</span></button>
+      <div class="planner-results" id="plannerResults" aria-live="polite"></div>
+      <p class="planner-footnote" id="plannerFootnote">Travel times are estimates based on scheduled GTFS trips, not live departure predictions. The map line connects stops schematically.</p>
+    </dialog>
 
     <dialog id="featuresDialog" class="about-dialog features-dialog">
       <form method="dialog"><button class="dialog-x" aria-label="Close">×</button></form>
