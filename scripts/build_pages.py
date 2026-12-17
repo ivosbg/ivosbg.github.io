@@ -32,7 +32,7 @@ URLS = {
         "where=1%3D1&outFields=type%2Cposoka%2Clength&outSR=4326&f=geojson"
     ),
 }
-STATIC_FILES = ("index.html", "app.js", "styles.css", "favicon.svg")
+STATIC_FILES = ("index.html", "app.js", "styles.css", "features.js", "features.css", "manifest.webmanifest", "sw.js", "favicon.svg", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png")
 
 
 def utc_now() -> str:
@@ -324,6 +324,7 @@ def build_vehicles() -> dict[str, Any]:
             "latitude": latitude,
             "longitude": longitude,
             "bearing": as_number(position.bearing),
+            "odometerMeters": optional_number(position, "odometer"),
             "speedMps": as_number(position.speed),
             "timestamp": timestamp,
             "currentStopSequence": optional_number(vehicle, "current_stop_sequence"),
@@ -623,7 +624,9 @@ def build_site(assets_only: bool = False) -> None:
         source = ROOT / name
         if not source.is_file():
             raise FileNotFoundError(f"Required site asset is missing: {source}")
-        (OUTPUT / name).write_bytes(source.read_bytes())
+        target = OUTPUT / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(source.read_bytes())
 
     (OUTPUT / "config.js").write_text(
         "window.SOFIA_MOTION_CONFIG = { mode: 'pages' };\n",
