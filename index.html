@@ -23,7 +23,7 @@
   <link rel="stylesheet" href="./features.css?v=liquid-glass-nav-20261218" />
   <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   <script src="./config.js?v=20261217-static-fix2"></script>
-  <script defer src="./app.js?v=remove-planner-map-icon-20261218"></script>
+  <script defer src="./app.js?v=stops-bottom-autozoom-20261218"></script>
   <script defer src="./features.js?v=20261217-features1"></script>
 </head>
 <body>
@@ -118,18 +118,6 @@
       <button class="map-action" id="cityFocus" title="Show my location" aria-label="Show my location"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3M12 19v3M2 12h3m14 0h3"/></svg></button>
       <button class="map-action" id="routePlannerBtn" title="Plan a journey" aria-label="Plan a journey"><svg viewBox="0 0 24 24"><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.5 18H11a4 4 0 0 0 4-4V10a4 4 0 0 1 4-4"/></svg></button>
       <div class="zoom-stack"><button id="zoomIn" aria-label="Zoom in">+</button><button id="zoomOut" aria-label="Zoom out">−</button></div>
-      <div class="layer-switch">
-        <span class="layer-glyph" aria-hidden="true">●</span>
-        <span class="layer-label" id="stopsLabel">STOPS</span>
-        <button type="button" class="lt" id="stopsToggle" aria-labelledby="stopsLabel" aria-pressed="false">
-          <span class="lt-knockout" aria-hidden="true"><span class="lt-indicator"><span class="lt-mask"></span></span></span>
-          <span class="lt-liquid" aria-hidden="true">
-            <span class="lt-shadow"></span>
-            <span class="lt-wrapper"><span class="lt-liquids"><span class="lt-liquid-shadow"></span><span class="lt-track"></span></span></span>
-            <span class="lt-cover"></span>
-          </span>
-        </button>
-      </div>
       <div class="layer-switch">
         <span class="layer-glyph" aria-hidden="true">⌁</span>
         <span class="layer-label" id="cyclingLabel">BIKE LANES</span>
