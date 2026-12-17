@@ -35,9 +35,15 @@ body.power-save .live-state i{animation:none!important}
   .favorites-list{max-height:190px}
 }
 
-/* Final mobile override: keep live vehicle details as a compact card */
+/* Final mobile override: narrower, softly rounded live vehicle card */
 @media (max-width:600px){
-  #vehicleCard.vehicle-card{top:auto!important;bottom:calc(76px + env(safe-area-inset-bottom))!important;left:12px!important;right:12px!important;width:auto!important;max-height:124px!important;height:auto!important;min-height:0!important;overflow:hidden!important;padding:7px 10px!important;border-radius:12px!important}
+  #vehicleCard.vehicle-card{
+    top:auto!important;bottom:calc(76px + env(safe-area-inset-bottom))!important;
+    left:50%!important;right:auto!important;transform:translateX(-50%)!important;
+    width:calc(100vw - 52px)!important;max-width:390px!important;
+    max-height:124px!important;height:auto!important;min-height:0!important;
+    overflow:hidden!important;padding:7px 12px!important;border-radius:22px!important
+  }
   #vehicleCard .card-kicker{font-size:7px!important;line-height:1!important}
   #vehicleCard .card-title{margin-top:2px!important;gap:5px!important}
   #vehicleCard .card-title strong{font-size:20px!important}
@@ -45,6 +51,6 @@ body.power-save .live-state i{animation:none!important}
   #vehicleCard .card-meta{margin-top:4px!important;padding:4px 0!important;font-size:7px!important}
   #vehicleCard .card-meta strong{font-size:9px!important}
   #vehicleCard .card-foot,#vehicleCard .history-summary,#vehicleCard .history-vehicle{display:none!important}
-  #vehicleCard .focus-vehicle{height:25px!important;min-height:25px!important;margin-top:4px!important;font-size:9px!important;border-radius:7px!important}
-  #vehicleCard .card-close{width:21px!important;height:21px!important;top:4px!important;right:4px!important;font-size:14px!important}
+  #vehicleCard .focus-vehicle{height:25px!important;min-height:25px!important;margin-top:4px!important;font-size:9px!important;border-radius:9px!important}
+  #vehicleCard .card-close{width:21px!important;height:21px!important;top:4px!important;right:5px!important;font-size:14px!important}
 }
