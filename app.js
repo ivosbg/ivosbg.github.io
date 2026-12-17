@@ -753,12 +753,12 @@
     }
   }
 
-  async function toggleCyclingLayer() {
+  async function toggleCyclingLayer({ silent = false } = {}) {
     const active = els.cyclingToggle.getAttribute('aria-pressed') === 'true';
     if (active) {
       if (cyclingLayer) map.removeLayer(cyclingLayer);
       els.cyclingToggle.setAttribute('aria-pressed', 'false');
-      showToast('Cycling layer hidden');
+      if (!silent) showToast('Cycling layer hidden');
       return;
     }
     els.cyclingToggle.classList.add('loading');
@@ -780,7 +780,7 @@
       }
       cyclingLayer.addTo(map);
       els.cyclingToggle.setAttribute('aria-pressed', 'true');
-      showToast('Cycling infrastructure layer enabled · source data through 01 Feb 2021');
+      if (!silent) showToast('Cycling infrastructure layer enabled · source data through 01 Feb 2021');
     } catch (error) {
       showToast(`Could not load cycling data: ${error.message}`);
     } finally {
@@ -821,7 +821,7 @@
     }
   }
 
-  async function toggleStopsLayer() {
+  async function toggleStopsLayer({ silent = false } = {}) {
     if (stopsOn) {
       stopsOn = false;
       renderStops();
@@ -842,7 +842,7 @@
       stopsOn = true;
       renderStops();
       els.stopsToggle.setAttribute('aria-pressed', 'true');
-      showToast(map.getZoom() < STOPS_MIN_ZOOM ? 'Zoom in closer to see stops' : `${stopsData.length} stops on the map`);
+      if (!silent) showToast(map.getZoom() < STOPS_MIN_ZOOM ? 'Zoom in closer to see stops' : `${stopsData.length} stops on the map`);
     } catch (error) {
       showToast(`Could not load stops: ${error.message}`);
     } finally {
@@ -944,6 +944,8 @@
 
     paint(complete);
     setLook(false);
+    // Glide to the layer's real state after it was changed from code (e.g. on by default).
+    return { sync: () => tween(isOn() ? 100 : 0, 350) };
   }
 
   function bindEvents() {
@@ -978,8 +980,11 @@
     els.cityFocus.addEventListener('click', showMyLocation);
     els.zoomIn.addEventListener('click', () => map.zoomIn());
     els.zoomOut.addEventListener('click', () => map.zoomOut());
-    setupLiquidSwitch(els.cyclingToggle, toggleCyclingLayer);
-    setupLiquidSwitch(els.stopsToggle, toggleStopsLayer);
+    const cyclingSwitch = setupLiquidSwitch(els.cyclingToggle, toggleCyclingLayer);
+    const stopsSwitch = setupLiquidSwitch(els.stopsToggle, toggleStopsLayer);
+    // Both overlays start switched on; a failed load leaves its switch off and shows the error.
+    Promise.all([toggleStopsLayer({ silent: true }), toggleCyclingLayer({ silent: true })])
+      .then(() => { stopsSwitch.sync(); cyclingSwitch.sync(); });
     map.on('moveend', renderStops);
     els.aboutBtn.addEventListener('click', () => els.aboutDialog.showModal());
     document.addEventListener('keydown', (event) => {

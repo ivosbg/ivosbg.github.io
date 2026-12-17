@@ -112,17 +112,17 @@ button{cursor:pointer}
 .attribution strong{color:var(--ink-2);font-weight:700}
 
 /* Map controls */
-.map-actions{position:absolute;z-index:650;top:80px;right:20px;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
-.map-action,.zoom-stack button{width:44px;height:44px;display:grid;place-items:center;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink-2);box-shadow:var(--shadow-sm);transition:.2s var(--ease)}
-.map-action svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.map-actions{position:absolute;z-index:650;top:80px;right:20px;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.map-action,.zoom-stack button{width:36px;height:36px;display:grid;place-items:center;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink-2);box-shadow:var(--shadow-sm);transition:.2s var(--ease)}
+.map-action svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .map-action:hover,.zoom-stack button:hover{color:var(--brand);border-color:var(--brand)}
 .map-action:active,.zoom-stack button:active{transform:scale(.95)}
 .map-action.is-locating,.map-action.is-active{color:var(--brand);border-color:var(--brand);background:var(--brand-soft)}
 .map-action.is-locating svg{animation:blink 1s ease-in-out infinite}
-.zoom-stack{display:flex;flex-direction:column;overflow:hidden;border-radius:12px;box-shadow:var(--shadow-sm);background:var(--card)}
-.zoom-stack button{border:0;border-radius:0;box-shadow:none;font-size:22px;font-weight:500}
+.zoom-stack{display:flex;flex-direction:column;overflow:hidden;border-radius:10px;box-shadow:var(--shadow-sm);background:var(--card)}
+.zoom-stack button{border:0;border-radius:0;box-shadow:none;font-size:18px;font-weight:500}
 .zoom-stack button+button{border-top:1px solid var(--line)}
-.layer-glyph{color:var(--ink-3);font-size:16px;line-height:0}
+.layer-glyph{color:var(--ink-3);font-size:13px;line-height:0}
 .map-legend{position:absolute;z-index:600;right:20px;bottom:20px;display:flex;align-items:center;gap:14px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.95);color:var(--ink-2);font-size:12px;font-weight:700;box-shadow:var(--shadow-sm)}
 .map-legend span{display:flex;align-items:center;gap:7px;white-space:nowrap}
 .map-legend .legend-note{display:none}
@@ -161,7 +161,7 @@ button{cursor:pointer}
 .toast{position:absolute;z-index:950;left:50%;bottom:24px;transform:translate(-50%,14px);padding:11px 16px;border-radius:12px;background:var(--ink);color:#fff;font-size:13px;font-weight:600;opacity:0;pointer-events:none;transition:.22s var(--ease);box-shadow:var(--shadow)}
 .toast.visible{opacity:1;transform:translate(-50%,0)}
 .about-dialog{position:fixed;z-index:1000;width:min(480px,calc(100vw - 28px));padding:28px;border:1px solid var(--line);border-radius:22px;background:var(--card);color:var(--ink);box-shadow:0 30px 90px rgba(22,32,46,.35)}
-.about-dialog::backdrop{background:rgba(22,32,46,.45);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+.about-dialog::backdrop{background:rgba(22,32,46,.45);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
 .about-dialog form{position:absolute;right:14px;top:12px}
 .dialog-x{width:32px;height:32px;border:0;border-radius:50%;background:var(--soft);color:var(--ink-2);font-size:20px}
 .dialog-kicker{color:var(--brand);font-size:11px;font-weight:800}
@@ -226,7 +226,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
   .row-main strong{font-size:15px}
   .panel-bottom{padding:9px 16px calc(10px + env(safe-area-inset-bottom))}
   .map-actions{top:calc(66px + env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right))}
-  .map-action,.zoom-stack button{height:44px}.map-action,.zoom-stack button{width:44px}
+  .map-action,.zoom-stack button{height:36px}.map-action,.zoom-stack button{width:36px}
   .map-legend,.map-credit{display:none}
   .vehicle-card{top:calc(66px + env(safe-area-inset-top));right:64px;bottom:auto;left:10px;width:auto;padding:16px 18px;border-radius:18px}
   .card-title strong{font-size:30px}
@@ -306,9 +306,9 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
 /* ===== BIKE LANES liquid-glass switch =====
    After Jhey's "Liquid Glass Toggle" (MIT). Sized for the map controls, no GSAP/Tweakpane,
    class names prefixed .lt- so they cannot collide with the rest of the UI. */
-.layer-switch{height:36px;display:flex;align-items:center;gap:8px;padding:0 8px 0 11px;border-radius:11px;color:var(--ink-2);font-size:10.5px;font-weight:800;white-space:nowrap}
+.layer-switch{height:30px;display:flex;align-items:center;gap:7px;padding:0 6px 0 9px;border-radius:9px;color:var(--ink-2);font-size:9.5px;font-weight:800;white-space:nowrap}
 .lt{
-  --complete:0;--hue:221;--border:3px;--width:56;--height:24;
+  --complete:0;--hue:221;--border:2px;--width:44;--height:20;
   --transition:.2s;--ease:ease-out;
   --p:min(1,calc(var(--complete) / 85));
   --checked:hsl(var(--hue),calc((8 + var(--p) * 75) * 1%),calc((81 - var(--p) * 35) * 1%));
@@ -338,7 +338,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
 .lt-liquid{position:absolute;top:50%;left:var(--border);height:calc(100% - 2 * var(--border));width:calc(60% - 2 * var(--border));border-radius:100px;container-type:inline-size;background:#0000;
   translate:calc((var(--complete) / 100) * (100cqi - 100% - 2 * var(--border))) -50%;
   transition-property:scale;transition-duration:var(--transition);transition-timing-function:var(--ease)}
-.lt-wrapper{position:absolute;inset:0;border-radius:100px;clip-path:inset(0 0 0 0 round 100px);filter:blur(3px);transition:filter var(--transition) var(--ease)}
+.lt-wrapper{position:absolute;inset:0;border-radius:100px;clip-path:inset(0 0 0 0 round 100px);filter:blur(2px);transition:filter var(--transition) var(--ease)}
 .lt-liquids{position:absolute;inset:0;border-radius:100px;overflow:hidden;transform:translate3d(0,0,0);filter:url(#lt-goo)}
 .lt-liquid-shadow{position:absolute;inset:0;border-radius:100px;transition:box-shadow calc(var(--transition) * .5) ease-out;
   box-shadow:inset 0 0 3px 4px var(--checked),inset calc(((var(--complete) / 100) * 8px) - 4px) 0 3px 4px var(--checked)}
