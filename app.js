@@ -302,20 +302,13 @@
     renderMarkers();
   }
 
+  // On phones the fleet panel is a fixed, collapsed header bar (map only): it cannot be opened.
   function setMobilePanelCollapsed(collapsed) {
     if (!els.mobilePanelToggle || !els.sidePanel) return;
     els.sidePanel.classList.toggle('is-collapsed', collapsed);
-    els.mobilePanelToggle.setAttribute('aria-expanded', String(!collapsed));
-    els.mobilePanelToggle.setAttribute(
-      'aria-label',
-      collapsed ? 'Expand vehicle list and filters' : 'Collapse vehicle panel to show more map'
-    );
-    const hint = els.mobilePanelToggle.querySelector('.mobile-sheet-hint');
-    if (hint) hint.textContent = collapsed ? 'Tap to open fleet' : 'Tap to close fleet';
-    const chevron = els.mobilePanelToggle.querySelector('.mobile-sheet-chevron');
-    if (chevron) chevron.textContent = collapsed ? '⌃' : '⌄';
     window.setTimeout(() => map.invalidateSize(), 190);
   }
+
 
   function showMyLocation() {
     if (!navigator.geolocation) {
@@ -949,10 +942,6 @@
   }
 
   function bindEvents() {
-    els.mobilePanelToggle?.addEventListener('click', () => {
-      const collapsed = !els.sidePanel.classList.contains('is-collapsed');
-      setMobilePanelCollapsed(collapsed);
-    });
     els.refresh.addEventListener('click', () => loadVehicles({ manual: true }));
     els.search.addEventListener('input', () => {
       searchTerm = els.search.value.trim().toLowerCase();

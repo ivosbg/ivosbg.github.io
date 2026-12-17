@@ -204,12 +204,10 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
   .icon-btn{width:38px;height:38px}
   .side-panel{top:auto;left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));width:auto;
     height:min(64dvh,580px);min-height:320px;border-radius:24px;transition:height .25s var(--ease),max-height .25s var(--ease);box-shadow:0 -6px 40px rgba(22,32,46,.18),var(--shadow)}
-  .mobile-panel-toggle{position:relative;display:flex;align-items:center;gap:8px;flex:none;width:100%;min-height:58px;padding:14px 18px 8px;border:0;border-bottom:1px solid var(--line);background:var(--card);text-align:left;touch-action:manipulation}
+  .mobile-panel-toggle{position:relative;display:flex;align-items:center;gap:8px;flex:none;width:100%;min-height:58px;padding:14px 18px 8px;border:0;border-bottom:1px solid var(--line);background:var(--card);text-align:left;pointer-events:none}
   .mobile-sheet-grip{position:absolute;top:7px;left:50%;width:38px;height:4px;transform:translateX(-50%);border-radius:99px;background:var(--line-2)}
   .mobile-sheet-title{margin-top:6px;font-size:13px;font-weight:800}
   .mobile-sheet-count{margin-top:6px;padding:3px 9px;border-radius:99px;background:var(--brand-soft);color:var(--brand);font-size:11px;font-weight:800;white-space:nowrap}
-  .mobile-sheet-hint{margin:6px 0 0 auto;color:var(--ink-3);font-size:11px;font-weight:600;white-space:nowrap}
-  .mobile-sheet-chevron{display:grid;place-items:center;width:28px;height:28px;margin-top:4px;border-radius:50%;background:var(--soft);color:var(--ink-2);font-size:16px}
   .side-panel.is-collapsed{height:66px;min-height:66px;max-height:66px}
   .side-panel.is-collapsed>:not(.mobile-panel-toggle){display:none!important}
   .side-panel>*{flex:0 0 auto}
