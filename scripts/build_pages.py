@@ -212,6 +212,124 @@ def build_stops() -> dict[str, Any]:
         return build_stops_data(archive)
 
 
+def build_planner_data(archive: zipfile.ZipFile) -> dict[str, Any]:
+    """Build a compact directed stop-to-stop graph from official GTFS trip patterns.
+
+    Edge durations are median scheduled times across trips on the same line.
+    They are journey-duration estimates, not live departure predictions.
+    """
+    stop_rows = gtfs_rows(archive, "stops.txt")
+    routes_path = gtfs_member(archive, "routes.txt")
+    trips_rows = gtfs_rows(archive, "trips.txt")
+    if stop_rows is None or not routes_path or trips_rows is None:
+        raise RuntimeError("The static GTFS ZIP is missing stops.txt, routes.txt or trips.txt")
+
+    stops: dict[str, dict[str, Any]] = {}
+    for row in stop_rows:
+        if (row.get("location_type") or "0").strip() not in ("", "0"):
+            continue
+        stop_id = (row.get("stop_id") or "").strip()
+        try:
+            lat, lon = float(row.get("stop_lat") or ""), float(row.get("stop_lon") or "")
+        except ValueError:
+            continue
+        name = (row.get("stop_name") or "").strip()
+        if stop_id and name and 41.5 <= lat <= 43.8 and 22.0 <= lon <= 24.7:
+            stops[stop_id] = {
+                "id": stop_id, "name": name, "code": (row.get("stop_code") or "").strip(),
+                "lat": round(lat, 6), "lon": round(lon, 6),
+            }
+
+    route_lookup = build_route_lookup(archive.read(routes_path).decode("utf-8-sig"))
+    trip_routes: dict[str, tuple[str, dict[str, Any], str]] = {}
+    for row in trips_rows:
+        trip_id = (row.get("trip_id") or "").strip()
+        route_id = normalize_route_id(row.get("route_id") or "")
+        route = lookup_route(route_lookup, route_id)
+        mode = STOP_MODES.get(route.get("routeType")) if route else None
+        if trip_id and route and route.get("routeNumber") and mode:
+            trip_routes[trip_id] = (route_id, route, mode)
+
+    times_rows = gtfs_rows(archive, "stop_times.txt")
+    if times_rows is None:
+        raise RuntimeError("The static GTFS ZIP does not contain stop_times.txt")
+
+    trip_stops: dict[str, list[tuple[int, str, int | None, int | None]]] = {}
+    for row in times_rows:
+        trip_id = (row.get("trip_id") or "").strip()
+        stop_id = (row.get("stop_id") or "").strip()
+        if trip_id not in trip_routes or stop_id not in stops:
+            continue
+        try:
+            sequence = int(row.get("stop_sequence") or 0)
+        except ValueError:
+            continue
+
+        def parse_gtfs_time(value: str) -> int | None:
+            try:
+                hours, minutes, seconds = (int(part) for part in value.split(":"))
+                if hours < 0 or minutes > 59 or seconds > 59:
+                    return None
+                return hours * 3600 + minutes * 60 + seconds
+            except (ValueError, AttributeError):
+                return None
+
+        arrival = parse_gtfs_time((row.get("arrival_time") or "").strip())
+        departure = parse_gtfs_time((row.get("departure_time") or "").strip())
+        trip_stops.setdefault(trip_id, []).append((sequence, stop_id, arrival, departure))
+
+    durations: dict[tuple[str, str, str], list[int]] = {}
+    edge_meta: dict[tuple[str, str, str], tuple[dict[str, Any], str]] = {}
+    for trip_id, sequence in trip_stops.items():
+        sequence.sort(key=lambda item: item[0])
+        route_id, route, mode = trip_routes[trip_id]
+        for first, second in zip(sequence, sequence[1:]):
+            from_id, to_id = first[1], second[1]
+            start = first[3] if first[3] is not None else first[2]
+            end = second[2] if second[2] is not None else second[3]
+            if start is None or end is None:
+                continue
+            seconds = end - start
+            if seconds <= 0 or seconds > 3600:
+                continue
+            key = (from_id, to_id, route_id)
+            durations.setdefault(key, []).append(seconds)
+            edge_meta[key] = (route, mode)
+
+    edges = []
+    for (from_id, to_id, route_id), samples in durations.items():
+        route, mode = edge_meta[(from_id, to_id, route_id)]
+        ordered = sorted(samples)
+        middle = len(ordered) // 2
+        median = ordered[middle] if len(ordered) % 2 else (ordered[middle - 1] + ordered[middle]) / 2
+        edges.append({
+            "from": from_id, "to": to_id, "routeId": route_id,
+            "line": str(route.get("routeNumber") or ""),
+            "name": route.get("routeName") or "",
+            "mode": mode, "color": "#" + (route.get("routeColor") or ""),
+            "minutes": max(0.5, round(median / 60, 1)),
+        })
+    edges.sort(key=lambda edge: (edge["from"], edge["to"], edge["line"], edge["routeId"]))
+    stop_records = sorted(stops.values(), key=lambda stop: (stop["name"].casefold(), stop["id"]))
+    if not edges:
+        raise RuntimeError("No usable scheduled stop-to-stop connections were found in GTFS")
+    return {
+        "source": "Център за градска мобилност / Столична община",
+        "licence": "CC BY 4.0",
+        "generatedAt": utc_now(),
+        "durationBasis": "median scheduled time between consecutive stops",
+        "stopCount": len(stop_records),
+        "edgeCount": len(edges),
+        "stops": stop_records,
+        "edges": edges,
+    }
+
+
+def build_planner() -> dict[str, Any]:
+    with open_static_gtfs() as archive:
+        return build_planner_data(archive)
+
+
 def as_number(value: Any) -> int | float | None:
     if value is None:
         return None
