@@ -14,6 +14,7 @@
 
   const els = {
     liveState: $('liveState'), liveLabel: $('liveLabel'), total: $('totalVehicles'),
+    sidePanel: document.querySelector('.side-panel'), mobilePanelToggle: $('mobilePanelToggle'),
     buses: $('busCount'), trams: $('tramCount'), trolleys: $('trolleyCount'),
     search: $('searchInput'), refresh: $('refreshBtn'), list: $('vehicleList'),
     listCount: $('listCount'), allCount: $('allCount'), fresh: $('freshBadge'),
@@ -293,10 +294,26 @@
     renderMarkers();
   }
 
+  function setMobilePanelCollapsed(collapsed) {
+    if (!els.mobilePanelToggle || !els.sidePanel) return;
+    els.sidePanel.classList.toggle('is-collapsed', collapsed);
+    els.mobilePanelToggle.setAttribute('aria-expanded', String(!collapsed));
+    els.mobilePanelToggle.setAttribute(
+      'aria-label',
+      collapsed ? 'Expand vehicle list and filters' : 'Collapse vehicle panel to show more map'
+    );
+    const hint = els.mobilePanelToggle.querySelector('.mobile-sheet-hint');
+    if (hint) hint.textContent = collapsed ? 'Tap to browse vehicles' : 'Tap to show more map';
+    const chevron = els.mobilePanelToggle.querySelector('.mobile-sheet-chevron');
+    if (chevron) chevron.textContent = collapsed ? '⌃' : '⌄';
+    window.setTimeout(() => map.invalidateSize(), 190);
+  }
+
   function selectVehicle(id, pan) {
     const vehicle = vehicleData.find(item => item.id === id);
     if (!vehicle) return;
     selectedVehicle = vehicle;
+    if (window.matchMedia('(max-width: 600px)').matches) setMobilePanelCollapsed(true);
     const mode = MODE[vehicle.mode] || MODE.other;
     els.detailMode.textContent = `LIVE ${mode.label.toUpperCase()}`;
     els.detailRoute.textContent = routeLabel(vehicle);
@@ -673,6 +690,10 @@
   }
 
   function bindEvents() {
+    els.mobilePanelToggle?.addEventListener('click', () => {
+      const collapsed = !els.sidePanel.classList.contains('is-collapsed');
+      setMobilePanelCollapsed(collapsed);
+    });
     els.refresh.addEventListener('click', () => loadVehicles({ manual: true }));
     els.search.addEventListener('input', () => {
       searchTerm = els.search.value.trim().toLowerCase();
