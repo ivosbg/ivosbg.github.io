@@ -246,3 +246,73 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
   .panel-intro .eyebrow,.panel-intro p,.data-source-line{display:none}
   .panel-intro{padding:10px 16px 6px}.panel-intro h1{font-size:20px;margin:0}
 }
+
+
+/* ═════════════════════════════════════════════════════════════
+   LIGHT LIQUID GLASS
+   Techniques from freefrontend.com/css-liquid-glass: layered glass,
+   specular inset edges, conic rim light, chromatic-aberration
+   refraction (Chromium), and a glass toggle with elastic motion.
+   ═════════════════════════════════════════════════════════════ */
+@property --a{syntax:'<angle>';inherits:false;initial-value:135deg}
+:root{
+  --glass-bg:linear-gradient(145deg,rgba(255,255,255,.78),rgba(255,255,255,.54));
+  --glass-bg-lite:linear-gradient(145deg,rgba(255,255,255,.62),rgba(255,255,255,.34));
+  --glass-blur:blur(22px) saturate(185%);
+  --glass-hi:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(255,255,255,.45),inset 0 0 0 1px rgba(255,255,255,.35),inset 0 -10px 22px -14px rgba(20,80,214,.14);
+  --glass-drop:0 1px 2px rgba(22,32,46,.06),0 18px 44px -10px rgba(22,32,46,.22);
+  --spring:cubic-bezier(.34,1.56,.64,1);
+  --rim:conic-gradient(from var(--a),rgba(255,255,255,.95),rgba(255,255,255,.1) 22%,rgba(20,80,214,.22) 48%,rgba(255,255,255,.08) 72%,rgba(255,255,255,.95));
+}
+.topbar{background:var(--glass-bg-lite);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);border-bottom:1px solid rgba(255,255,255,.7);box-shadow:inset 0 -1px 0 rgba(22,32,46,.05),0 8px 30px -12px rgba(22,32,46,.18)}
+.side-panel,.vehicle-card,.about-dialog{background:var(--glass-bg);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);border:1px solid rgba(255,255,255,.65);box-shadow:var(--glass-hi),var(--glass-drop)}
+.map-action,.layer-btn,.zoom-stack,.map-legend,.map-credit,.live-state,.icon-btn{background:var(--glass-bg-lite);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);border:1px solid rgba(255,255,255,.7);box-shadow:var(--glass-hi),0 8px 24px -8px rgba(22,32,46,.25)}
+.zoom-stack button,.zoom-stack button:hover{background:transparent;border:0;box-shadow:none}
+.zoom-stack button+button{border-top:1px solid rgba(22,32,46,.08)}
+
+/* Inner surfaces become frosted too */
+.metric{background:rgba(255,255,255,.5);border-color:rgba(255,255,255,.7);box-shadow:inset 0 1px 0 rgba(255,255,255,.9)}
+.metric-main{background:linear-gradient(120deg,rgba(20,80,214,.16),rgba(20,80,214,.05));border-color:rgba(20,80,214,.2)}
+.search-box,.filter{background:rgba(255,255,255,.62);border-color:rgba(22,32,46,.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.9)}
+.filter.active{background:linear-gradient(160deg,#2b3a50,#16202e);border-color:#16202e;box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 6px 16px -6px rgba(22,32,46,.5)}
+.list-head,.panel-bottom{background:rgba(255,255,255,.28);border-color:rgba(22,32,46,.07)}
+.vehicle-row:hover{background:rgba(255,255,255,.6)}
+.vehicle-row.selected{background:linear-gradient(100deg,rgba(20,80,214,.14),rgba(20,80,214,.04));box-shadow:inset 0 1px 0 rgba(255,255,255,.8)}
+.mobile-panel-toggle{background:transparent}
+
+/* Conic rim light (rotates on hover, after Petr Knoll's refraction button) */
+.side-panel::before,.vehicle-card::before,.about-dialog::before,.map-action::before,.layer-btn::before,.zoom-stack::before,.map-legend::before,.live-state::before,.icon-btn::before{
+  content:"";position:absolute;inset:0;border-radius:inherit;padding:1.2px;background:var(--rim);pointer-events:none;z-index:3;
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);transition:--a .8s var(--ease)}
+.map-action,.layer-btn,.zoom-stack,.live-state,.icon-btn{position:relative}
+.map-action:hover::before,.layer-btn:hover::before,.zoom-stack:hover::before,.icon-btn:hover::before{--a:315deg}
+.side-panel>*,.vehicle-card>*{position:relative;z-index:1}
+.side-panel>.mobile-panel-toggle{position:relative}
+.vehicle-card .card-close{position:absolute}
+
+/* Specular sheen across large glass */
+.side-panel::after,.vehicle-card::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:0;
+  background:radial-gradient(ellipse 85% 30% at 15% -6%,rgba(255,255,255,.7),transparent 70%),linear-gradient(115deg,transparent 40%,rgba(255,255,255,.35) 50%,transparent 60%)}
+
+/* Glass toggle bead with elastic motion (after Jhey's liquid toggle) */
+.layer-btn i{background:rgba(22,32,46,.14);box-shadow:inset 0 1px 2px rgba(22,32,46,.25)}
+.layer-btn i:after{background:linear-gradient(160deg,#fff,#e6eefc);box-shadow:inset 0 1px 0 #fff,0 2px 5px rgba(22,32,46,.35);transition:left .45s var(--spring),width .2s}
+.layer-btn:active i:after{width:16px}
+.layer-btn[aria-pressed=true] i{background:linear-gradient(90deg,#1450d6,#3f7bff);box-shadow:inset 0 1px 2px rgba(0,20,80,.4)}
+.layer-btn[aria-pressed=true]:active i:after{left:10px}
+
+/* Elastic tactile feedback */
+.map-action,.layer-btn,.filter,.icon-btn,.focus-vehicle{transition:transform .45s var(--spring),background .2s,border-color .2s,color .2s}
+@media (hover:hover){.map-action:hover,.layer-btn:hover,.icon-btn:hover{transform:scale(1.06)}}
+.map-action:active,.layer-btn:active,.filter:active,.icon-btn:active{transform:scale(.94)}
+
+/* Real refraction + chromatic aberration (Chromium, desktop/Android) */
+.lg-refract .map-action,.lg-refract .layer-btn,.lg-refract .live-state,.lg-refract .icon-btn,.lg-refract .zoom-stack{
+  -webkit-backdrop-filter:blur(2px) url(#lg-refract) saturate(170%) brightness(1.04);
+  backdrop-filter:blur(2px) url(#lg-refract) saturate(170%) brightness(1.04);
+  background:linear-gradient(145deg,rgba(255,255,255,.42),rgba(255,255,255,.16))}
+
+@media (prefers-reduced-transparency:reduce){
+  .topbar,.side-panel,.vehicle-card,.about-dialog,.map-action,.layer-btn,.zoom-stack,.map-legend,.map-credit,.live-state,.icon-btn{background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none}
+}
