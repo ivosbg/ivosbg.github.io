@@ -361,6 +361,7 @@
   });
 
   document.addEventListener('sofia-motion:vehicles', (event) => recordVehicleHistory(event.detail?.vehicles || []));
+  document.addEventListener('sofia-motion:stops', renderFavorites);
   document.addEventListener('sofia-motion:arrivals', (event) => checkFavoriteArrivals(event.detail?.arrivalsByStop || new Map()));
   document.addEventListener('sofia-motion:vehicle-selected', (event) => updateHistoryUI(event.detail?.vehicle || null));
   document.addEventListener('sofia-motion:vehicle-cleared', () => updateHistoryUI(null));
