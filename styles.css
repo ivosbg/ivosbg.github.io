@@ -1821,9 +1821,12 @@ button:active{transition-duration:.08s}
   .metric{height:46px}.metric-main{height:50px}
   .filter,.search-box,.refresh-btn{height:36px}
 }
+<<<<<<< HEAD
 
 /* Refresh lives in the map controls, directly under BIKE LANES */
 .map-actions .map-refresh{width:46px;height:46px;border-radius:var(--r-md);background:rgba(9,18,12,.91);border:1px solid rgba(231,246,236,.17)}
 .map-actions .map-refresh:hover{transform:translateY(-2px)}
 .map-actions .map-refresh.spinning{color:var(--mint)}
 @media (max-width:600px){.map-actions .map-refresh{width:46px;height:46px;border-radius:14px}}
+=======
+>>>>>>> 91f50c36a9c6073fe2e130815b1973404d0dbea1
