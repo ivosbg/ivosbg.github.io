@@ -43,10 +43,6 @@ class RouteLookupTests(unittest.TestCase):
         self.assertEqual(translation_text(message), "Обход")
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class StopsTests(unittest.TestCase):
     def make_zip(self, with_times=True):
         files = {
@@ -97,3 +93,7 @@ class OdometerFieldTests(unittest.TestCase):
                 return False
 
         self.assertIsNone(optional_number(Position(), "odometer"))
+
+
+if __name__ == "__main__":
+    unittest.main()
