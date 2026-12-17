@@ -151,8 +151,11 @@
   }
 
   function vehicleSpeed(vehicle) {
-    if (!Number.isFinite(vehicle.speedMps)) return '';
-    return `${Math.round(vehicle.speedMps * 3.6)} km/h`;
+    if (!Number.isFinite(vehicle.speedMps) || vehicle.speedMps < 0) return '';
+    const speedKmh = vehicle.speedMps * 3.6;
+    // GTFS-RT can occasionally contain GPS spikes; discard implausible city-vehicle speeds.
+    if (!Number.isFinite(speedKmh) || speedKmh > 100) return '';
+    return `${Math.round(speedKmh)} km/h`;
   }
 
   function createIcon(vehicle) {
