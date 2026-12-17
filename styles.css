@@ -134,7 +134,7 @@ button{cursor:pointer}
 .vehicle-pin{width:100%;height:28px;display:flex;align-items:center;justify-content:center;padding:0 8px;border:2px solid #fff;border-radius:9px;background:var(--mode-color);color:#fff;box-shadow:0 2px 8px rgba(22,32,46,.35);white-space:nowrap}
 .vehicle-pin i{font:800 12px/1 'Manrope',sans-serif;font-style:normal;letter-spacing:-.2px}
 .vehicle-pin.bus{--mode-color:var(--bus)}.vehicle-pin.tram{--mode-color:var(--tram)}
-.vehicle-pin.trolley{--mode-color:var(--trolley)}.vehicle-pin.metro{--mode-color:var(--metro)}.vehicle-pin.other{--mode-color:#6b7788}
+.vehicle-pin.trolley{--mode-color:var(--trolley)}.vehicle-pin.metro{--mode-color:var(--metro);width:44px;height:44px;box-sizing:border-box;padding:0;border-radius:50%;box-shadow:0 2px 9px rgba(22,32,46,.42)}.vehicle-pin.metro i{font-size:15px;letter-spacing:0}.vehicle-pin.other{--mode-color:#6b7788}
 .vehicle-marker-selected .vehicle-pin{box-shadow:0 0 0 3px var(--ink),0 6px 18px rgba(22,32,46,.45);transform:scale(1.08)}
 .route-tooltip{padding:6px 10px!important;border:0!important;border-radius:8px!important;background:var(--ink)!important;color:#fff!important;box-shadow:var(--shadow-sm)!important;font:600 12px 'Manrope',sans-serif!important}
 .route-tooltip strong{color:#fff;font-size:13px}
