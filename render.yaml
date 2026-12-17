@@ -3,7 +3,7 @@ services:
     name: sofia-motion-api
     runtime: node
     region: frankfurt
-    plan: starter
+    plan: free
     buildCommand: npm install --no-audit --no-fund
     startCommand: npm start
     healthCheckPath: /api/health
