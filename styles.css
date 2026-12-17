@@ -529,6 +529,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
     touch-action:none;-webkit-tap-highlight-color:transparent;
   }
   .mobile-nav button span{font-size:19px;line-height:21px}
+  .mobile-nav button span svg{display:block;width:21px;height:21px;min-width:21px;min-height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
   .mobile-nav button small{font-size:10px;letter-spacing:.1px}
   .mobile-nav button.active{color:#174bb8}
   .mobile-nav{transition:box-shadow .3s ease,background .3s ease}
