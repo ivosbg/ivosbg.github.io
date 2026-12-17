@@ -64,6 +64,7 @@ def build_route_lookup(csv_text: str) -> dict[str, dict[str, Any]]:
         route = {
             "routeNumber": (row.get("route_short_name") or "").strip() or None,
             "routeName": (row.get("route_long_name") or "").strip(),
+            "routeColor": (row.get("route_color") or "").strip().lstrip("#") or None,
             "routeType": route_type,
         }
         lookup[route_id] = route
@@ -271,6 +272,43 @@ def build_trip_endpoints(trip_ids: set[str]) -> dict[str, tuple[str, str]]:
                 first_last[trip_id] = (current[0], current[1], sequence, stop_id)
     return {trip_id: (stop_names.get(first, first), stop_names.get(last, last)) for trip_id, (_, first, _, last) in first_last.items()}
 
+def build_vehicle_shapes(trip_ids: set[str]) -> dict[str, list[list[float]]]:
+    """Return ordered GTFS shape coordinates for trips currently carrying vehicles."""
+    if not trip_ids:
+        return {}
+    with open_static_gtfs() as archive:
+        trips_rows = gtfs_rows(archive, "trips.txt")
+        if trips_rows is None:
+            return {}
+        trip_shapes = {}
+        for row in trips_rows:
+            trip_id = (row.get("trip_id") or "").strip()
+            shape_id = (row.get("shape_id") or "").strip()
+            if trip_id in trip_ids and shape_id:
+                trip_shapes[trip_id] = shape_id
+        wanted = set(trip_shapes.values())
+        if not wanted or not gtfs_member(archive, "shapes.txt"):
+            return {}
+        points: dict[str, list[tuple[int, float, float]]] = {}
+        for row in gtfs_rows(archive, "shapes.txt") or []:
+            shape_id = (row.get("shape_id") or "").strip()
+            if shape_id not in wanted:
+                continue
+            try:
+                lat = float(row.get("shape_pt_lat") or "")
+                lon = float(row.get("shape_pt_lon") or "")
+                sequence = int(row.get("shape_pt_sequence") or 0)
+            except ValueError:
+                continue
+            if 41.5 <= lat <= 43.8 and 22.0 <= lon <= 24.7:
+                points.setdefault(shape_id, []).append((sequence, lat, lon))
+    by_shape = {
+        shape_id: [[round(lat, 6), round(lon, 6)] for _, lat, lon in sorted(items)]
+        for shape_id, items in points.items() if len(items) >= 2
+    }
+    return {trip_id: by_shape[shape_id] for trip_id, shape_id in trip_shapes.items() if shape_id in by_shape}
+
+
 def build_vehicles() -> dict[str, Any]:
     route_lookup = None
     route_error = None
@@ -319,6 +357,7 @@ def build_vehicles() -> dict[str, Any]:
             "routeId": route_id,
             "routeNumber": route_info.get("routeNumber") if route_info else None,
             "routeName": route_info.get("routeName", "") if route_info else "",
+            "routeColor": route_info.get("routeColor") if route_info else None,
             "routeType": route_info.get("routeType") if route_info else None,
             "tripId": trip_id,
             "latitude": latitude,
@@ -341,6 +380,10 @@ def build_vehicles() -> dict[str, Any]:
         if endpoints:
             item["tripStartStop"], item["tripEndStop"] = endpoints
 
+    try:
+        vehicle_shapes = build_vehicle_shapes({item["tripId"] for item in vehicles if item.get("tripId")})
+    except Exception:
+        vehicle_shapes = {}  # Shape data is optional; never block live positions.
     unique_routes = {key.upper() for key in route_lookup} if route_lookup else set()
     return {
         "source": "Център за градска мобилност / Столична община",
@@ -354,6 +397,7 @@ def build_vehicles() -> dict[str, Any]:
         "routeRecords": len(unique_routes),
         "count": len(vehicles),
         "vehicles": vehicles,
+        "shapes": vehicle_shapes,
     }
 
 
