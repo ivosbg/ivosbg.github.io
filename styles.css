@@ -483,3 +483,64 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
   .focus-vehicle{height:29px;min-height:29px;margin-top:5px;border-radius:8px;font-size:10px}
   .history-vehicle{height:26px;min-height:26px;margin-top:4px}
 }
+
+/* iOS 26-inspired liquid-glass bottom navigation */
+@media(max-width:600px){
+  .mobile-nav{
+    --liquid-index:0;--liquid-stretch:1;
+    isolation:isolate;overflow:hidden;
+    width:151px;height:58px;box-sizing:border-box;
+    display:grid;grid-template-columns:repeat(2,68px);gap:5px;
+    padding:5px;align-items:stretch;
+    border:1px solid rgba(255,255,255,.72);border-radius:22px;
+    background:rgba(245,248,255,.48);
+    -webkit-backdrop-filter:blur(24px) saturate(1.8);
+    backdrop-filter:blur(24px) saturate(1.8);
+    box-shadow:0 12px 34px rgba(16,28,48,.20),inset 0 1px 0 rgba(255,255,255,.86),inset 0 -1px 0 rgba(255,255,255,.28);
+    touch-action:pan-y;
+    transition:box-shadow .3s ease,background .3s ease;
+  }
+  .mobile-nav::before{
+    content:"";position:absolute;inset:1px;border-radius:21px;pointer-events:none;z-index:0;
+    background:linear-gradient(145deg,rgba(255,255,255,.46),rgba(255,255,255,.04) 48%,rgba(255,255,255,.18));
+  }
+  .mobile-nav .liquid-indicator{
+    position:absolute;z-index:1;pointer-events:none;
+    left:5px;top:5px;width:68px;height:46px;border-radius:17px;
+    transform:translateX(calc(var(--liquid-index) * 73px)) scaleX(var(--liquid-stretch));
+    transform-origin:center;
+    background:linear-gradient(145deg,rgba(255,255,255,.82),rgba(224,237,255,.48) 58%,rgba(255,255,255,.56));
+    border:1px solid rgba(255,255,255,.92);
+    -webkit-backdrop-filter:blur(13px) saturate(2);
+    backdrop-filter:blur(13px) saturate(2);
+    box-shadow:inset 0 1.5px 1px rgba(255,255,255,.95),inset 0 -1px 2px rgba(86,125,190,.12),0 4px 12px rgba(35,70,130,.13),0 1px 3px rgba(255,255,255,.7);
+    transition:transform .52s cubic-bezier(.2,1.35,.35,1),border-radius .35s ease,background .3s ease;
+  }
+  .mobile-nav .liquid-indicator::after{
+    content:"";position:absolute;inset:1px 8px auto;height:13px;border-radius:50%;
+    background:linear-gradient(180deg,rgba(255,255,255,.88),rgba(255,255,255,0));
+    filter:blur(2px);opacity:.9;
+  }
+  .mobile-nav button{
+    position:relative;z-index:2;min-width:0;width:68px;height:46px;
+    gap:1px;border-radius:16px;background:transparent!important;
+    color:rgba(42,57,79,.72);font-weight:750;
+    transition:color .22s ease,transform .25s cubic-bezier(.2,1.35,.35,1);
+    touch-action:none;-webkit-tap-highlight-color:transparent;
+  }
+  .mobile-nav button span{font-size:19px;line-height:21px}
+  .mobile-nav button small{font-size:10px;letter-spacing:.1px}
+  .mobile-nav button.active{color:#174bb8}
+  .mobile-nav.is-pressed .liquid-indicator{border-radius:20px;filter:url(#nav-liquid-distortion);transition:transform .12s ease,border-radius .2s ease}
+  .mobile-nav.is-dragging .liquid-indicator{border-radius:24px;box-shadow:inset 0 2px 2px rgba(255,255,255,.98),inset 0 -2px 4px rgba(86,125,190,.16),0 7px 18px rgba(35,70,130,.2)}
+  .mobile-nav.is-dragging button.active{transform:scale(1.06)}
+  .mobile-nav.is-dragging .liquid-indicator{animation:liquid-wobble .42s ease-in-out infinite alternate}
+  @keyframes liquid-wobble{from{border-radius:19px 24px 21px 17px}to{border-radius:24px 18px 17px 23px}}
+  .side-panel,.side-panel.is-collapsed{bottom:calc(76px + env(safe-area-inset-bottom))}
+}
+@media(prefers-reduced-motion:reduce){
+  .mobile-nav .liquid-indicator,.mobile-nav button{transition:none!important}
+  .mobile-nav.is-dragging .liquid-indicator{animation:none!important}
+}
+
+.liquid-filter-defs{position:absolute;width:0;height:0;overflow:hidden;pointer-events:none}
