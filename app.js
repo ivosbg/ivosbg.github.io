@@ -298,13 +298,13 @@
     for (const vehicle of visibleVehicles()) {
       visibleIds.add(vehicle.id);
       let marker = markerById.get(vehicle.id);
-      const iconKey = \`\${vehicle.mode}:\${routeLabel(vehicle)}\`;
-      const tooltipKey = \`\${routeLabel(vehicle)} · \${vehicle.label}\`;
+      const iconKey = `${vehicle.mode}:${routeLabel(vehicle)}`;
+      const tooltipKey = `${routeLabel(vehicle)} · ${vehicle.label}`;
       if (!marker) {
-        marker = L.marker([vehicle.latitude, vehicle.longitude], { icon: createIcon(vehicle), keyboard: true, title: \`\${MODE[vehicle.mode]?.label || 'Vehicle'} \${routeLabel(vehicle)} · \${vehicle.label}\` });
+        marker = L.marker([vehicle.latitude, vehicle.longitude], { icon: createIcon(vehicle), keyboard: true, title: `${MODE[vehicle.mode]?.label || 'Vehicle'} ${routeLabel(vehicle)} · ${vehicle.label}` });
         marker._motionIconKey = iconKey;
         marker._motionTooltipKey = tooltipKey;
-        marker.bindTooltip(\`<strong>\${escapeHtml(routeLabel(vehicle))}</strong> · \${escapeHtml(vehicle.label)}\`, { direction: 'top', offset: [0, -13], opacity: 0.96, className: 'route-tooltip' });
+        marker.bindTooltip(`<strong>${escapeHtml(routeLabel(vehicle))}</strong> · ${escapeHtml(vehicle.label)}`, { direction: 'top', offset: [0, -13], opacity: 0.96, className: 'route-tooltip' });
         marker.on('click', () => selectVehicle(vehicle.id, false));
         marker.addTo(map);
         markerById.set(vehicle.id, marker);
@@ -315,7 +315,7 @@
           marker._motionIconKey = iconKey;
         }
         if (marker._motionTooltipKey !== tooltipKey) {
-          marker.setTooltipContent(\`<strong>\${escapeHtml(routeLabel(vehicle))}</strong> · \${escapeHtml(vehicle.label)}\`);
+          marker.setTooltipContent(`<strong>${escapeHtml(routeLabel(vehicle))}</strong> · ${escapeHtml(vehicle.label)}`);
           marker._motionTooltipKey = tooltipKey;
         }
       }
