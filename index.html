@@ -208,7 +208,8 @@
     </dialog>
 
     <div class="map-credit">SOFIA · BULGARIA <span>42°41′ N / 23°19′ E</span></div>
-    <nav class="mobile-nav" id="mobileNav" aria-label="Main navigation"><button type="button" data-nav="map" class="active"><span>⌖</span><small>Map</small></button><button type="button" data-nav="stops"><span>●</span><small>Stops</small></button></nav>
+    <nav class="mobile-nav" id="mobileNav" aria-label="Main navigation"><span class="liquid-indicator" aria-hidden="true"></span><button type="button" data-nav="map" class="active"><span>⌖</span><small>Map</small></button><button type="button" data-nav="stops"><span>●</span><small>Stops</small></button></nav>
+    <svg class="liquid-filter-defs" aria-hidden="true" focusable="false"><filter id="nav-liquid-distortion" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".025 .055" numOctaves="1" seed="8" result="noise"><animate attributeName="baseFrequency" values=".025 .055;.04 .07;.025 .055" dur="1.1s" repeatCount="indefinite"/></feTurbulence><feDisplacementMap in="SourceGraphic" in2="noise" scale="5" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
   </main>
 </body>
 </html>
