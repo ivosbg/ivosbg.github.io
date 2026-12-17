@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="theme-color" content="#0b1210" />
+  <meta name="theme-color" content="#08110c" />
   <meta name="color-scheme" content="dark" />
   <meta name="description" content="Live public transport and cycling infrastructure map for Sofia, Bulgaria." />
   <title>Sofia Motion — Live city transport</title>
@@ -14,12 +14,12 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="preconnect" href="https://unpkg.com" />
   <link rel="preconnect" href="https://tile.openstreetmap.org" />
-  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
-  <link rel="stylesheet" href="./styles.css?v=20261217-phone1" />
+  <link rel="stylesheet" href="./styles.css?v=20261217-premium1" />
   <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   <script src="./config.js?v=20261217-static-fix2"></script>
-  <script defer src="./app.js?v=20261217-phone1"></script>
+  <script defer src="./app.js?v=20261217-premium1"></script>
 </head>
 <body>
   <main class="app-shell">
@@ -29,7 +29,7 @@
     <header class="topbar">
       <a class="brand" href="./" aria-label="Sofia Motion home">
         <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M5 22.5 12.5 7 17 17l4-8 6 13.5h-5.3L19 17.8l-3.1 6.7h-3.3L10.5 18l-2.2 4.5Z" fill="currentColor"/></svg></span>
-        <span class="brand-word">SOFIA<span>/</span>MOTION</span>
+        <span class="brand-word">SOFIA<span>/</span>MOTION</span><span class="brand-location">CITY TRANSIT · BULGARIA</span>
       </a>
       <div class="topbar-right">
         <div class="live-state" id="liveState"><i></i><span id="liveLabel">CONNECTING TO LIVE FEED</span></div>
