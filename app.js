@@ -2,12 +2,15 @@
   'use strict';
 
   const SOFIA = [42.6977, 23.3219];
-  const STATIC_PAGES = window.SOFIA_MOTION_CONFIG?.mode === 'pages';
+  const CONFIG = window.SOFIA_MOTION_CONFIG || {};
+  const API_BASE_URL = String(CONFIG.apiBaseUrl || '').trim().replace(/\\/+$/, '');
+  const STATIC_PAGES = CONFIG.mode === 'pages' && !API_BASE_URL;
   const REFRESH_MS = STATIC_PAGES ? 60_000 : 20_000;
 
   function apiUrl(endpoint, manual = false) {
     if (STATIC_PAGES) return `./data/${endpoint}.json?cache=${Date.now()}`;
-    return `/api/${endpoint}${manual ? '?refresh=1' : ''}`;
+    const base = API_BASE_URL;
+    return `${base}/api/${endpoint}${manual ? '?refresh=1' : ''}`;
   }
   const $ = (id) => document.getElementById(id);
 
