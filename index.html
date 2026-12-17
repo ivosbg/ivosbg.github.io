@@ -16,10 +16,10 @@
   <link rel="preconnect" href="https://tile.openstreetmap.org" />
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
-  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./styles.css?v=20261217-phone1" />
   <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   <script src="./config.js?v=20261217-static-fix2"></script>
-  <script defer src="./app.js?v=20261217-live20s"></script>
+  <script defer src="./app.js?v=20261217-phone1"></script>
 </head>
 <body>
   <main class="app-shell">
@@ -38,6 +38,12 @@
     </header>
 
     <aside class="side-panel">
+      <button class="mobile-panel-toggle" id="mobilePanelToggle" type="button" aria-expanded="true" aria-controls="vehicleList" aria-label="Collapse vehicle panel to show more map">
+        <span class="mobile-sheet-grip" aria-hidden="true"></span>
+        <span class="mobile-sheet-title">VEHICLE FLEET</span>
+        <span class="mobile-sheet-hint">Tap to show more map</span>
+        <span class="mobile-sheet-chevron" aria-hidden="true">⌄</span>
+      </button>
       <div class="panel-intro">
         <div class="eyebrow"><span class="eyebrow-line"></span> CITY NETWORK <span class="today-mark">SOFIA · BG</span></div>
         <h1>Move with<br /><em>the city.</em></h1>
