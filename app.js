@@ -1555,9 +1555,8 @@
     }
     syncMobileNavState();
     if (els.mobilePanelToggle) els.mobilePanelToggle.addEventListener('click', () => setMobilePanelCollapsed(!els.sidePanel.classList.contains('is-collapsed')));
-    // Both overlays start switched on; a failed load leaves its switch off and shows the error.
-    Promise.all([toggleStopsLayer({ silent: true }), toggleCyclingLayer({ silent: true })])
-      .then(() => { cyclingSwitch.sync(); });
+    // Start in the Map tab on every page load; stops are enabled only when the user selects Stops.
+    toggleCyclingLayer({ silent: true }).then(() => { cyclingSwitch.sync(); });
     map.on('moveend', renderStops);
     els.aboutBtn.addEventListener('click', () => els.aboutDialog.showModal());
     document.addEventListener('keydown', (event) => {
