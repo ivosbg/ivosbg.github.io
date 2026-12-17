@@ -51,6 +51,16 @@
   let arrivalsByStop = new Map();
   let language = (() => { try { return localStorage.getItem('sofia-motion-language') || 'en'; } catch (_) { return 'en'; } })();
 
+  // Bind this control immediately, independently of map initialization.
+  // This guarantees language switching even if an optional map feature fails.
+  if (els.languageToggle && !els.languageToggle.dataset.languageBound) {
+    els.languageToggle.dataset.languageBound = 'true';
+    els.languageToggle.addEventListener('click', (event) => {
+      event.preventDefault();
+      applyLanguage(language === 'en' ? 'bg' : 'en');
+    });
+  }
+
   const MODE = {
     bus: { label: 'Bus', color: '#67d5bd', glyph: 'B' },
     tram: { label: 'Tram', color: '#f0b66f', glyph: 'T' },
@@ -968,14 +978,6 @@
   }
 
   function bindEvents() {
-    // Bind language switching before optional map overlays or controls are initialized.
-    // This keeps the language button usable even if an overlay setup fails.
-    if (els.languageToggle && !els.languageToggle.dataset.languageBound) {
-      els.languageToggle.dataset.languageBound = 'true';
-      els.languageToggle.addEventListener('click', () => {
-        applyLanguage(language === 'en' ? 'bg' : 'en');
-      });
-    }
     els.refresh.addEventListener('click', () => loadVehicles({ manual: true }));
     els.search.addEventListener('input', () => {
       searchTerm = els.search.value.trim().toLowerCase();
