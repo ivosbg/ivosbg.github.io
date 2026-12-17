@@ -45,3 +45,9 @@ body.power-save .live-state i{animation:none!important}
     border-radius:20px!important
   }
 }
+
+
+/* Restore the information below the vehicle details on short landscape screens */
+@media (max-height:560px) and (orientation:landscape) and (max-width:900px){
+  #vehicleCard .card-foot{display:block!important;min-height:0!important;margin-top:7px!important;font-size:11px!important;line-height:1.35!important;overflow-wrap:anywhere!important}
+}
