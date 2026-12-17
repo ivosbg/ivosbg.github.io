@@ -414,20 +414,25 @@
     });
   }
 
+  function vehicleModeName(mode) {
+    const names = { bus: ['Bus', 'Автобус'], tram: ['Tram', 'Трамвай'], trolley: ['Trolleybus', 'Тролейбус'], metro: ['Metro', 'Метро'], other: ['Vehicle', 'Превозно средство'] };
+    return (names[mode] || names.other)[language === 'bg' ? 1 : 0];
+  }
+
   function selectVehicle(id, pan) {
     const vehicle = vehicleData.find(item => item.id === id);
     if (!vehicle) return;
     selectedVehicle = vehicle;
     if (window.matchMedia('(max-width: 600px)').matches) setMobilePanelCollapsed(true);
     const mode = MODE[vehicle.mode] || MODE.other;
-    els.detailMode.textContent = `LIVE ${mode.label.toUpperCase()}`;
+    els.detailMode.textContent = language === 'bg' ? `НА ЖИВО · ${vehicleModeName(vehicle.mode).toLocaleUpperCase('bg')}` : `LIVE ${mode.label.toUpperCase()}`;
     els.detailRoute.textContent = routeLabel(vehicle);
-    els.detailType.textContent = mode.label;
+    els.detailType.textContent = vehicleModeName(vehicle.mode);
     els.detailId.textContent = vehicle.label || vehicle.id;
     els.detailTime.textContent = timeAgo(vehicle.timestamp);
     const speed = vehicleSpeed(vehicle);
     const bearing = Number.isFinite(vehicle.bearing) ? `${Math.round(vehicle.bearing)}° bearing` : '';
-    els.detailExtra.textContent = [speed, bearing, `Trip ${vehicle.tripId || 'not supplied'}`].filter(Boolean).join(' · ');
+    els.detailExtra.textContent = [speed, bearing ? (language === 'bg' ? `${Math.round(vehicle.bearing)}° посока` : bearing) : '', `${language === 'bg' ? 'Курс' : 'Trip'} ${vehicle.tripId || (language === 'bg' ? 'няма данни' : 'not supplied')}`].filter(Boolean).join(' · ');
     els.card.classList.remove('hidden');
     renderList();
     renderMarkers();
@@ -1037,6 +1042,10 @@
     const bg = language === 'bg'; const t = (en, bgText) => bg ? bgText : en;
     const set = (selector, en, bgText) => { const el = document.querySelector(selector); if (el) el.textContent = t(en,bgText); };
     set('.brand-location','CITY TRANSIT · BULGARIA','ГРАДСКИ ТРАНСПОРТ · БЪЛГАРИЯ');
+    set('#detailVehicleLabel','Vehicle','Превозно средство');
+    set('#detailUpdatedLabel','Updated','Обновено');
+    set('#focusVehicleLabel','FOCUS ON MAP','ПОКАЖИ НА КАРТАТА');
+    if (selectedVehicle) selectVehicle(selectedVehicle.id, false);
     set('.panel-intro .eyebrow','CITY NETWORK','ГРАДСКА МРЕЖА');
     set('.panel-intro h1','Move with the city.','Движи се с града.');
     set('.panel-intro p','Live locations of public buses, trams and trolleybuses, published by Sofia Urban Mobility Centre.','Местоположения на автобуси, трамваи, тролейбуси и метро от Центъра за градска мобилност.');
