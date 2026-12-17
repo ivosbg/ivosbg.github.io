@@ -474,7 +474,7 @@
         ? 'Маршрут: ' + (vehicle.tripStartStop || '—') + ' → ' + (vehicle.tripEndStop || '—')
         : 'Route: ' + (vehicle.tripStartStop || '—') + ' → ' + (vehicle.tripEndStop || '—'))
       : '';
-    els.detailExtra.textContent = [direction, speed, bearing ? (language === 'bg' ? `${Math.round(vehicle.bearing)}° посока` : bearing) : '', odometer, `${language === 'bg' ? 'Курс' : 'Trip'} `${vehicle.tripId || (language === 'bg' ? 'няма данни' : 'not supplied')}`].filter(Boolean).join(' · ');
+    els.detailExtra.textContent = [direction, speed, bearing ? (language === 'bg' ? `${Math.round(vehicle.bearing)}° посока` : bearing) : '', odometer, `${language === 'bg' ? 'Курс' : 'Trip'} ${vehicle.tripId || (language === 'bg' ? 'няма данни' : 'not supplied')}`].filter(Boolean).join(' · ');
     els.card.classList.remove('hidden');
     renderList();
     renderMarkers();
@@ -1102,7 +1102,9 @@
         event.preventDefault(); els.search.focus();
       }
       if (event.key === 'Escape' && !els.aboutDialog.open) {
-        selectedVehicle = null; els.card.classList.add('hidden'); renderList(); renderMarkers();
+        selectedVehicle = null; els.card.classList.add('hidden');
+        document.dispatchEvent(new CustomEvent('sofia-motion:vehicle-cleared'));
+        renderList(); renderMarkers();
       }
     });
   }
