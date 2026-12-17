@@ -465,16 +465,16 @@
     els.detailId.textContent = vehicle.label || vehicle.id;
     els.detailTime.textContent = timeAgo(vehicle.timestamp);
     const speed = vehicleSpeed(vehicle);
-    const bearing = Number.isFinite(vehicle.bearing) ? \`${Math.round(vehicle.bearing)}° bearing\` : '';
+    const bearing = Number.isFinite(vehicle.bearing) ? `${Math.round(vehicle.bearing)}° bearing` : '';
     const odometer = Number.isFinite(vehicle.odometerMeters) && vehicle.odometerMeters > 0
-      ? \`${language === 'bg' ? 'Одометър по данни на ЦГМ' : 'Reported odometer'}: \`${(vehicle.odometerMeters / 1000).toLocaleString(language === 'bg' ? 'bg-BG' : 'en-US', { maximumFractionDigits: 1 })} km\`
+      ? `${language === 'bg' ? 'Одометър по данни на ЦГМ' : 'Reported odometer'}: `${(vehicle.odometerMeters / 1000).toLocaleString(language === 'bg' ? 'bg-BG' : 'en-US', { maximumFractionDigits: 1 })} km`
       : '';
     const direction = vehicle.mode === 'metro' && (vehicle.tripStartStop || vehicle.tripEndStop)
       ? (language === 'bg'
         ? 'Маршрут: ' + (vehicle.tripStartStop || '—') + ' → ' + (vehicle.tripEndStop || '—')
         : 'Route: ' + (vehicle.tripStartStop || '—') + ' → ' + (vehicle.tripEndStop || '—'))
       : '';
-    els.detailExtra.textContent = [direction, speed, bearing ? (language === 'bg' ? \`${Math.round(vehicle.bearing)}° посока\` : bearing) : '', odometer, \`${language === 'bg' ? 'Курс' : 'Trip'} \`${vehicle.tripId || (language === 'bg' ? 'няма данни' : 'not supplied')}\`].filter(Boolean).join(' · ');
+    els.detailExtra.textContent = [direction, speed, bearing ? (language === 'bg' ? `${Math.round(vehicle.bearing)}° посока` : bearing) : '', odometer, `${language === 'bg' ? 'Курс' : 'Trip'} `${vehicle.tripId || (language === 'bg' ? 'няма данни' : 'not supplied')}`].filter(Boolean).join(' · ');
     els.card.classList.remove('hidden');
     renderList();
     renderMarkers();
@@ -494,6 +494,7 @@
       }));
       lastFeedTimestamp = cached.feedTimestamp || null;
       renderAll();
+      document.dispatchEvent(new CustomEvent('sofia-motion:vehicles', { detail: { vehicles: vehicleData } }));
       if (!firstFitDone) {
         const bounds = L.latLngBounds(vehicleData.map(v => [v.latitude, v.longitude]));
         if (bounds.isValid()) map.fitBounds(bounds.pad(0.08), { maxZoom: 14, animate: false });
@@ -544,6 +545,7 @@
         }
       }
       renderAll();
+      document.dispatchEvent(new CustomEvent('sofia-motion:vehicles', { detail: { vehicles: vehicleData } }));
       const freshness = lastFeedTimestamp ? Date.now() - lastFeedTimestamp * 1000 : null;
       const staleAfter = STATIC_PAGES ? 8 * 60_000 : 180_000;
       if (freshness != null && freshness > staleAfter) {
@@ -567,7 +569,7 @@
       if (selectedVehicle) {
         const newerSelected = vehicleData.find(item => item.id === selectedVehicle.id);
         if (newerSelected) selectVehicle(newerSelected.id, false);
-        else { selectedVehicle = null; els.card.classList.add('hidden'); }
+        else { selectedVehicle = null; els.card.classList.add('hidden'); document.dispatchEvent(new CustomEvent('sofia-motion:vehicle-cleared')); }
       }
       if (manual) showToast(STATIC_PAGES
         ? `Loaded the latest published snapshot: ${vehicleData.length} vehicles. New source data is published about every 5 minutes.`
@@ -777,6 +779,7 @@
       }
 
       renderAll();
+      document.dispatchEvent(new CustomEvent('sofia-motion:vehicles', { detail: { vehicles: vehicleData } }));
       setConnection('connected', 'LIVE FEED CONNECTED');
       const freshness = lastFeedTimestamp ? Date.now() - lastFeedTimestamp * 1000 : null;
       els.fresh.textContent = freshness != null && freshness >= 0 && freshness < 60_000
@@ -881,8 +884,8 @@
     const favoriteLabel = language === 'bg'
       ? (isFavorite ? '★ Премахни от любими' : '☆ Добави в любими')
       : (isFavorite ? '★ Remove favorite' : '☆ Add favorite');
-    const favoriteButton = \`<button type="button" class="stop-favorite-toggle" data-favorite-stop="\${escapeHtml(stop[0])}" aria-pressed="\${isFavorite}">\${favoriteLabel}</button>\`;
-    return \`<strong>\${escapeHtml(stop[2] || 'Stop')}</strong><br/>\${code}\${groups}\${eta}\${favoriteButton}\`;
+    const favoriteButton = `<button type="button" class="stop-favorite-toggle" data-favorite-stop="${escapeHtml(stop[0])}" aria-pressed="${isFavorite}">${favoriteLabel}</button>`;
+    return `<strong>${escapeHtml(stop[2] || 'Stop')}</strong><br/>${code}${groups}${eta}${favoriteButton}`;
   }
 
   function renderStops() {
@@ -1067,6 +1070,7 @@
     els.closeCard.addEventListener('click', () => {
       selectedVehicle = null;
       els.card.classList.add('hidden');
+      document.dispatchEvent(new CustomEvent('sofia-motion:vehicle-cleared'));
       renderList();
       renderMarkers();
     });
