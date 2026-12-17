@@ -64,7 +64,7 @@ jobs:
           import time
           import urllib.request
 
-          url = os.environ['SITE_URL'].rstrip('/') + '/data/vehicles.json'
+          url = os.environ['SITE_URL'].rstrip('/') + '/data/vehicles.json?cache=workflow-check'
           last_error = None
           for attempt in range(12):
               try:
