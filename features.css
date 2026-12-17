@@ -27,6 +27,9 @@
 .history-vehicle:disabled{opacity:.55;cursor:default}
 body.power-save .live-state i{animation:none!important}
 @media(max-width:600px){
+  .topbar-right{gap:6px}
+  .live-state{max-width:84px;padding:0 7px;font-size:9px}
+  .vehicle-card{max-height:calc(72dvh - env(safe-area-inset-top));overflow-y:auto}
   .features-dialog{width:calc(100vw - 24px);max-height:calc(84dvh - env(safe-area-inset-top));padding:22px}
   .feature-setting{padding:11px}
   .favorites-list{max-height:190px}
