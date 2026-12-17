@@ -76,15 +76,15 @@ class StopsTests(unittest.TestCase):
 
     def test_planner_graph_uses_scheduled_adjacent_stop_times(self):
         files = {
-            "stops.txt": "stop_id,stop_code,stop_name,stop_lat,stop_lon,location_type\\n"
-                         "S1,1,Начало,42.69,23.33,0\\nS2,2,Край,42.70,23.31,0\\n",
-            "routes.txt": "route_id,route_short_name,route_long_name,route_type,route_color\\nA1,94,Автобус 94,3,16915F\\n",
-            "trips.txt": "route_id,service_id,trip_id\\nA1,weekday,t1\\nA1,weekday,t2\\n",
-            "stop_times.txt": "trip_id,arrival_time,departure_time,stop_id,stop_sequence\\n"
-                              "t1,08:00:00,08:00:00,S1,1\\n"
-                              "t1,08:10:00,08:10:00,S2,2\\n"
-                              "t2,09:00:00,09:00:00,S1,1\\n"
-                              "t2,09:12:00,09:12:00,S2,2\\n",
+            "stops.txt": "stop_id,stop_code,stop_name,stop_lat,stop_lon,location_type\n"
+                         "S1,1,Начало,42.69,23.33,0\nS2,2,Край,42.70,23.31,0\n",
+            "routes.txt": "route_id,route_short_name,route_long_name,route_type,route_color\nA1,94,Автобус 94,3,16915F\n",
+            "trips.txt": "route_id,service_id,trip_id\nA1,weekday,t1\nA1,weekday,t2\n",
+            "stop_times.txt": "trip_id,arrival_time,departure_time,stop_id,stop_sequence\n"
+                              "t1,08:00:00,08:00:00,S1,1\n"
+                              "t1,08:10:00,08:10:00,S2,2\n"
+                              "t2,09:00:00,09:00:00,S1,1\n"
+                              "t2,09:12:00,09:12:00,S2,2\n",
         }
         buffer = io.BytesIO()
         with zipfile.ZipFile(buffer, "w") as archive:
