@@ -22,6 +22,7 @@ OUTPUT = ROOT / "dist"
 TIMEOUT_SECONDS = 20
 URLS = {
     "vehicles": "https://gtfs.sofiatraffic.bg/api/v1/vehicle-positions",
+    "trip_updates": "https://gtfs.sofiatraffic.bg/api/v1/trip-updates",
     "static_gtfs": "https://gtfs.sofiatraffic.bg/api/v1/static",
     "alerts": "https://gtfs.sofiatraffic.bg/api/v1/alerts",
     "cycling": (
@@ -138,7 +139,7 @@ def fetch_route_lookup() -> dict[str, dict[str, Any]]:
     return build_route_lookup(routes_csv)
 
 
-STOP_MODES = {0: "trams", 5: "trams", 3: "buses", 11: "trolleys"}
+STOP_MODES = {0: "trams", 5: "trams", 3: "buses", 11: "trolleys", 1: "metro", 12: "metro"}
 
 
 def line_sort_key(label: str) -> tuple[int, int, str]:
@@ -149,7 +150,7 @@ def line_sort_key(label: str) -> tuple[int, int, str]:
 def build_stops_data(archive: zipfile.ZipFile) -> dict[str, Any]:
     """Bus, tram and trolleybus stops from static GTFS, with the public line numbers serving each.
 
-    Record format: [stop_id, stop_code, name, latitude, longitude, buses, trams, trolleys].
+    Record format: [stop_id, stop_code, name, latitude, longitude, buses, trams, trolleys, metro].
     """
     stop_rows = gtfs_rows(archive, "stops.txt")
     if stop_rows is None:
@@ -191,7 +192,7 @@ def build_stops_data(archive: zipfile.ZipFile) -> dict[str, Any]:
         modes = served.get(stop_id, {})
         if lines_available and not modes:
             continue  # metro-only or unused stops
-        records.append(record + [sorted(modes.get(m, ()), key=line_sort_key) for m in ("buses", "trams", "trolleys")])
+        records.append(record + [sorted(modes.get(m, ()), key=line_sort_key) for m in ("buses", "trams", "trolleys", "metro")])
     if not records:
         raise RuntimeError("No usable stops were found in the static GTFS data")
     return {
@@ -327,6 +328,44 @@ def translation_text(translated: Any) -> str:
     return str((bg or en or items[0]).text or "")
 
 
+def build_arrivals() -> dict[str, Any]:
+    """Decode official GTFS-Realtime trip updates into stop-level arrival predictions."""
+    route_lookup = fetch_route_lookup()
+    feed = gtfs_realtime_pb2.FeedMessage()
+    feed.ParseFromString(fetch_bytes(URLS["trip_updates"]))
+    now = int(datetime.now(timezone.utc).timestamp())
+    arrivals: list[dict[str, Any]] = []
+    for entity in feed.entity:
+        if not message_has(entity, "trip_update"):
+            continue
+        update = entity.trip_update
+        trip = update.trip
+        route_id = normalize_route_id(trip.route_id or "")
+        route = lookup_route(route_lookup, route_id) or {}
+        route_type = route.get("routeType")
+        mode = "metro" if route_type in (1, 12) else "tram" if route_type in (0, 5) else "trolley" if route_type == 11 else "bus" if route_type == 3 else "other"
+        for stop_update in update.stop_time_update:
+            stop_id = str(stop_update.stop_id or "")
+            if not stop_id:
+                continue
+            event = None
+            if message_has(stop_update, "arrival") and message_has(stop_update.arrival, "time"):
+                event = stop_update.arrival
+            elif message_has(stop_update, "departure") and message_has(stop_update.departure, "time"):
+                event = stop_update.departure
+            if event is None:
+                continue
+            timestamp = optional_number(event, "time")
+            if timestamp is None or timestamp < now - 60 or timestamp > now + 7200:
+                continue
+            arrivals.append({
+                "stopId": stop_id, "routeId": route_id, "routeNumber": route.get("routeNumber") or "",
+                "mode": mode, "modeLabel": {"metro": "Metro", "tram": "Tram", "trolley": "Trolleybus", "bus": "Bus"}.get(mode, "Transit"),
+                "tripId": str(trip.trip_id or ""), "arrivalTime": timestamp, "delaySeconds": optional_number(event, "delay"),
+            })
+    arrivals.sort(key=lambda item: (item["stopId"], item["arrivalTime"]))
+    return {"source": "Център за градска мобилност / Столична община", "generatedAt": utc_now(), "count": len(arrivals), "arrivals": arrivals}
+
 def build_alerts() -> dict[str, Any]:
     feed = gtfs_realtime_pb2.FeedMessage()
     feed.ParseFromString(fetch_bytes(URLS["alerts"]))
@@ -418,12 +457,13 @@ def build_site(assets_only: bool = False) -> None:
             "error": "Live data has not been generated yet. Run the GitHub Actions workflow to fetch the latest Sofia feed.",
             "checkedAt": utc_now(),
         }
-        for name in ("vehicles", "alerts", "cycling", "stops"):
+        for name in ("vehicles", "arrivals", "alerts", "cycling", "stops"):
             write_json(OUTPUT / "data" / f"{name}.json", message)
         print(f"Static assets prepared in {OUTPUT} (without fetching upstream data).")
         return
 
     write_endpoint("vehicles", build_vehicles)
+    write_endpoint("arrivals", build_arrivals)
     write_endpoint("alerts", build_alerts)
     write_endpoint("cycling", build_cycling)
     write_endpoint("stops", build_stops)
