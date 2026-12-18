@@ -501,32 +501,32 @@ html body .mobile-nav{
 }
 
 
-/* TRUE FROSTED GLASS — blur the pixels BEHIND each translucent surface.
-   Keep the SVG lens/refraction out of backdrop-filter; it is a separate effect. */
+/* TRUE FROSTED GLASS — strong blur on large panes, lighter blur on tiny controls.
+   Blur the pixels behind each translucent surface; keep SVG refraction separate. */
 html body .topbar,
 html body .side-panel,
 html body .vehicle-card,
-html body .about-dialog,
+html body .about-dialog{
+  -webkit-backdrop-filter:blur(64px) saturate(165%)!important;
+  backdrop-filter:blur(64px) saturate(165%)!important;
+}
 html body .map-action,
 html body .layer-switch,
 html body .zoom-stack,
 html body .map-legend,
 html body .map-credit,
 html body .live-state,
-html body .icon-btn,
-html body .mobile-nav{
-  -webkit-backdrop-filter:blur(64px) saturate(165%)!important;
-  backdrop-filter:blur(64px) saturate(165%)!important;
+html body .icon-btn{
+  -webkit-backdrop-filter:blur(24px) saturate(165%)!important;
+  backdrop-filter:blur(24px) saturate(165%)!important;
 }
-/* The refraction-enabled controls previously had a more specific SVG-filter
-   declaration. Use the same real backdrop blur there, without stacking filters. */
-@supports (backdrop-filter:blur(1px)){
-  html.lg-refract body .map-action,
-  html.lg-refract body .layer-switch,
-  html.lg-refract body .zoom-stack,
-  html.lg-refract body .live-state,
-  html.lg-refract body .icon-btn{
-    -webkit-backdrop-filter:blur(64px) saturate(165%)!important;
-    backdrop-filter:blur(64px) saturate(165%)!important;
-  }
+html body .mobile-nav{
+  -webkit-backdrop-filter:blur(32px) saturate(165%)!important;
+  backdrop-filter:blur(32px) saturate(165%)!important;
+}
+/* Keep the browser's native modal backdrop consistent across all dialogs. */
+html body .about-dialog::backdrop{
+  background:rgba(4,36,35,.28);
+  -webkit-backdrop-filter:blur(5px) saturate(120%);
+  backdrop-filter:blur(5px) saturate(120%);
 }
