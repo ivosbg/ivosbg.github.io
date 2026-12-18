@@ -1633,8 +1633,11 @@
     }
     syncMobileNavState();
     if (els.mobilePanelToggle) els.mobilePanelToggle.addEventListener('click', () => setMobilePanelCollapsed(!els.sidePanel.classList.contains('is-collapsed')));
-    // Start in the Map tab on every page load; stops are enabled only when the user selects Stops.
+    // Desktop starts with stops visible; phones keep the lighter Map-first view.
     toggleCyclingLayer({ silent: true }).then(() => { cyclingSwitch.sync(); });
+    if (window.matchMedia('(min-width: 769px)').matches) {
+      toggleStopsLayer({ silent: true });
+    }
     map.on('moveend', renderStops);
     els.aboutBtn.addEventListener('click', () => els.aboutDialog.showModal());
     document.addEventListener('keydown', (event) => {
