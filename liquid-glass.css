@@ -499,3 +499,34 @@ html body .mobile-nav{
     -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
   }
 }
+
+
+/* TRUE FROSTED GLASS — blur the pixels BEHIND each translucent surface.
+   Keep the SVG lens/refraction out of backdrop-filter; it is a separate effect. */
+html body .topbar,
+html body .side-panel,
+html body .vehicle-card,
+html body .about-dialog,
+html body .map-action,
+html body .layer-switch,
+html body .zoom-stack,
+html body .map-legend,
+html body .map-credit,
+html body .live-state,
+html body .icon-btn,
+html body .mobile-nav{
+  -webkit-backdrop-filter:blur(64px) saturate(165%)!important;
+  backdrop-filter:blur(64px) saturate(165%)!important;
+}
+/* The refraction-enabled controls previously had a more specific SVG-filter
+   declaration. Use the same real backdrop blur there, without stacking filters. */
+@supports (backdrop-filter:blur(1px)){
+  html.lg-refract body .map-action,
+  html.lg-refract body .layer-switch,
+  html.lg-refract body .zoom-stack,
+  html.lg-refract body .live-state,
+  html.lg-refract body .icon-btn{
+    -webkit-backdrop-filter:blur(64px) saturate(165%)!important;
+    backdrop-filter:blur(64px) saturate(165%)!important;
+  }
+}
