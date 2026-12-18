@@ -415,3 +415,26 @@ html body .zoom-stack button svg{width:17px;height:17px}
     backdrop-filter:url(#lg-refract) saturate(155%) brightness(1.02)!important;
   }
 }
+
+/* Keep the map zoom +/- symbols explicitly visible above the glass highlight. */
+html body .zoom-stack button{
+  color:#164b48!important;
+  -webkit-text-fill-color:#164b48!important;
+}
+html body .zoom-stack button svg{
+  display:block!important;
+  width:18px!important;height:18px!important;
+  min-width:18px!important;min-height:18px!important;
+  opacity:1!important;visibility:visible!important;
+  overflow:visible!important;
+  stroke:#164b48!important;
+  stroke-width:2.2!important;
+  fill:none!important;
+  pointer-events:none;
+}
+html body .zoom-stack button svg path{
+  stroke:#164b48!important;
+  stroke-width:2.2!important;
+  stroke-linecap:round!important;
+  stroke-linejoin:round!important;
+}
