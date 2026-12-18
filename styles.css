@@ -659,3 +659,11 @@ button:focus-visible,a:focus-visible,input:focus-visible{
 @media(prefers-reduced-motion:reduce){
   .vehicle-marker-selected .vehicle-pin,.vehicle-marker-selected .vehicle-pin::after{animation:none!important}
 }
+
+
+/* Hide live vehicle markers during active map zoom; restore when zoom settles. */
+#map.vehicle-markers-zooming .vehicle-icon-wrap{
+  opacity:0!important;
+  visibility:hidden!important;
+  pointer-events:none!important;
+}
