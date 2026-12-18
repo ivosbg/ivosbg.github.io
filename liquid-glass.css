@@ -438,3 +438,29 @@ html body .zoom-stack button svg path{
   stroke-linecap:round!important;
   stroke-linejoin:round!important;
 }
+
+
+/* Gentle teal tint — keep the glass transparent, but give it a visible aqua body. */
+html body .topbar{
+  background:linear-gradient(155deg,rgba(239,255,252,.36),rgba(17,177,158,.13) 48%,rgba(4,83,78,.15))!important;
+}
+html body .side-panel,
+html body .vehicle-card,
+html body .about-dialog{
+  background:linear-gradient(145deg,rgba(239,255,252,.39),rgba(26,190,170,.14) 48%,rgba(3,87,81,.18))!important;
+}
+html body .map-action,
+html body .layer-switch,
+html body .zoom-stack,
+html body .map-legend,
+html body .map-credit,
+html body .live-state,
+html body .icon-btn{
+  background:linear-gradient(150deg,rgba(239,255,252,.46),rgba(26,190,170,.16) 55%,rgba(3,87,81,.17))!important;
+}
+html body .mobile-nav{
+  background:linear-gradient(155deg,rgba(239,255,252,.45),rgba(24,184,165,.18) 58%,rgba(3,87,81,.19))!important;
+}
+html body .mobile-nav .liquid-indicator{
+  background:linear-gradient(145deg,rgba(255,255,255,.82),rgba(106,235,216,.40) 54%,rgba(4,130,119,.24))!important;
+}
