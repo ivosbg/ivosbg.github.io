@@ -991,8 +991,8 @@
     const eta = arrivals.length ? '<div class="stop-arrivals"><strong>' + etaTitle + '</strong>' + arrivals.map(item => '<div><b>' + escapeHtml(item.routeNumber || '—') + '</b> · ' + escapeHtml(language === 'bg' ? ({Metro:'Метро',Bus:'Автобус',Tram:'Трамвай',Trolleybus:'Тролейбус'}[item.modeLabel] || item.modeLabel) : item.modeLabel) + (item.fromStopName && item.toStopName ? '<small class="scheduled-direction">' + escapeHtml(item.fromStopName) + ' → ' + escapeHtml(item.toStopName) + '</small>' : '') + (item.scheduled ? '<small class="scheduled-tag">' + (language === 'bg' ? 'по разписание' : 'scheduled') + '</small>' : '') + '<span>' + escapeHtml(item.minutes) + (language === 'bg' ? ' мин.' : ' min') + '</span></div>').join('') + '</div>' : '<div class="stop-arrivals-empty">' + etaEmpty + '</div>';
     const isFavorite = Boolean(window.SofiaMotionFeatures?.isFavoriteStop(stop[0]));
     const favoriteLabel = language === 'bg'
-      ? (isFavorite ? '★ Премахни от любими' : '☆ Добави в любими')
-      : (isFavorite ? '★ Remove favorite' : '☆ Add favorite');
+      ? (isFavorite ? '<svg class="favorite-symbol is-filled" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9Z"/></svg> Премахни от любими' : '<svg class="favorite-symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9Z"/></svg> Добави в любими')
+      : (isFavorite ? '<svg class="favorite-symbol is-filled" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9Z"/></svg> Remove favorite' : '<svg class="favorite-symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9Z"/></svg> Add favorite');
     const favoriteButton = `<button type="button" class="stop-favorite-toggle" data-favorite-stop="${escapeHtml(stop[0])}" aria-pressed="${isFavorite}">${favoriteLabel}</button>`;
     return `<strong>${escapeHtml(stop[2] || 'Stop')}</strong><br/>${code}${groups}${eta}${favoriteButton}`;
   }
@@ -1765,7 +1765,7 @@
     set('#plannerToLabel','To','До');
     if (plannerEls.from) plannerEls.from.placeholder = t('Starting stop','Начална спирка');
     if (plannerEls.to) plannerEls.to.placeholder = t('Destination stop','Крайна спирка');
-    if (plannerEls.search) plannerEls.search.innerHTML = t('Find routes <span>↗</span>','Намери маршрути <span>↗</span>');
+    if (plannerEls.search) plannerEls.search.innerHTML = t('Find routes <span class="icon-trailing"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></span>','Намери маршрути <span class="icon-trailing"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></span>');
     set('#plannerFootnote','Travel times are estimates based on scheduled GTFS trips, not live departure predictions. The map line connects stops schematically.','Времената са ориентировъчни според разписанието на GTFS, а не прогноза за следващо пристигане. Линията на картата свързва спирките схематично.');
     if (plannerOptions.length && plannerData) calculatePlannerOptions();
     if (selectedVehicle) selectVehicle(selectedVehicle.id, false);
