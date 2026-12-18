@@ -693,3 +693,33 @@ button:focus-visible,a:focus-visible,input:focus-visible{
   .vehicle-card:not(.hidden) *, .vehicle-card.is-closing{animation:none!important}
   .live-state i{animation:none!important}
 }
+
+/* ===== SOFIA MOTION · gesture-led micro-interactions ===== */
+@media (prefers-reduced-motion:no-preference){
+  /* The selected tab gets a short lift, while the glass pill glides underneath. */
+  .mobile-nav button.active span{animation:sm-tab-pop 360ms cubic-bezier(.2,1.35,.35,1) both}
+  .mobile-nav button span{transition:translate 220ms var(--motion-out),opacity 180ms ease}
+  .mobile-nav button:active span{translate:0 1px}
+  /* Small icon responses make controls feel connected to the action. */
+  .map-action:not(.refresh-btn) svg,.zoom-stack button svg,.icon-btn svg{
+    transition:transform 260ms var(--motion-spring);
+  }
+  .map-action:not(.refresh-btn):active svg,.zoom-stack button:active svg{transform:scale(.88)}
+  .map-action:not(.refresh-btn):hover svg{transform:scale(1.07)}
+  .search-box svg{transition:transform 260ms var(--motion-spring),opacity 180ms ease}
+  .search-box:focus-within svg{transform:scale(1.12);opacity:1}
+  .planner-swap svg{transition:transform 420ms var(--motion-spring)}
+  .planner-swap:active svg{transform:rotate(180deg)}
+  #cityFocus.is-locating svg{animation:sm-location-pulse 900ms ease-in-out infinite}
+  .map-action.refresh-btn.spinning svg{transform-origin:center}
+  .vehicle-row.selected .row-mode{animation:sm-mode-pop 300ms var(--motion-spring) both}
+  .vehicle-row.selected .row-main strong{animation:sm-row-focus 300ms var(--motion-out) both}
+}
+@keyframes sm-tab-pop{0%{scale:.82;translate:0 2px}65%{scale:1.13;translate:0 -1px}100%{scale:1;translate:0 0}}
+@keyframes sm-location-pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(.82);opacity:.68}}
+@keyframes sm-mode-pop{0%{scale:.86}70%{scale:1.08}100%{scale:1}}
+@keyframes sm-row-focus{from{opacity:.68;translate:4px 0}to{opacity:1;translate:0 0}}
+@media(prefers-reduced-motion:reduce){
+  .mobile-nav button span,.map-action svg,.zoom-stack button svg,.icon-btn svg,.search-box svg,.planner-swap svg{transition:none!important;animation:none!important}
+  #cityFocus.is-locating svg{animation:none!important}
+}
