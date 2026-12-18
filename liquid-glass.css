@@ -464,3 +464,6 @@ html body .zoom-stack button svg{width:17px;height:17px}
   :where(button,.mobile-nav a,.source-symbol,.search-box) svg{transition:none!important;animation:none!important}
   #refreshBtn.spinning svg,#cityFocus.is-locating svg{animation:none!important}
 }
+
+.layer-glyph{display:grid;place-items:center}
+.layer-glyph svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
