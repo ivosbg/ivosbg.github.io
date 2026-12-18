@@ -555,3 +555,29 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
 }
 
 .liquid-filter-defs{position:absolute;width:0;height:0;overflow:hidden;pointer-events:none}
+
+
+
+/* ===== SOFIA MOTION · TEAL LIQUID GLASS THEME ===== */
+:root{
+  color-scheme:light;
+  --page:#e8f4f2;--card:#f7fcfb;--soft:#e1f0ed;--line:#c8dfda;--line-2:#b2d1ca;
+  --ink:#102f30;--ink-2:#365b59;--ink-3:#64827e;
+  --brand:#087f78;--brand-soft:#d9f1ec;
+  --live:#079b79;
+  --shadow:0 2px 8px rgba(7,65,62,.08),0 18px 48px -12px rgba(7,65,62,.18);
+  --shadow-sm:0 2px 6px rgba(7,65,62,.09),0 8px 22px -8px rgba(7,65,62,.16);
+}
+.app-shell,.map,.leaflet-container{background:#e5efec}
+.leaflet-tile{filter:saturate(.88) contrast(.97) brightness(1.015)}
+.leaflet-control-attribution{background:rgba(239,250,247,.88)!important}
+.leaflet-control-scale-line{background:rgba(239,250,247,.86)!important}
+.brand-word span{color:#079b91}
+.live-state i{background:#079b79;box-shadow:0 0 0 3px rgba(7,155,121,.16)}
+.filter.active,.filter[aria-pressed="true"],.nav-tab.active,.tab.active{
+  color:#056b65;border-color:rgba(8,127,120,.28);background:rgba(8,127,120,.11)
+}
+button:focus-visible,a:focus-visible,input:focus-visible{
+  outline:2px solid #0b948a;outline-offset:3px
+}
+
