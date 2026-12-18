@@ -469,12 +469,9 @@ def build_vehicle_shapes(trip_ids: set[str]) -> dict[str, Any]:
         "shapes": by_shape,
     }
 def build_vehicles() -> dict[str, Any]:
-    route_lookup = None
-    route_error = None
-    try:
-        route_lookup = fetch_route_lookup()
-    except Exception as error:
-        route_error = str(error)
+    # Route labels are essential: do not publish a fresh-looking map with
+    # every bus number silently replaced by an em dash.
+    route_lookup = fetch_route_lookup()
 
     feed = gtfs_realtime_pb2.FeedMessage()
     feed.ParseFromString(fetch_bytes(URLS["vehicles"]))
@@ -551,8 +548,7 @@ def build_vehicles() -> dict[str, Any]:
         "receivedAt": int(datetime.now(timezone.utc).timestamp() * 1000),
         "snapshotGeneratedAt": utc_now(),
         "snapshotMode": "github-pages-static-snapshot",
-        "routeLookupAvailable": route_lookup is not None,
-        "routeLookupError": route_error,
+        "routeLookupAvailable": True,
         "routeRecords": len(unique_routes),
         "count": len(vehicles),
         "vehicles": vehicles,
@@ -747,7 +743,14 @@ def build_arrivals() -> dict[str, Any]:
             })
     arrivals.extend(build_scheduled_metro_arrivals())
     arrivals.sort(key=lambda item: (item["stopId"], item["arrivalTime"]))
-    return {"source": "Център за градска мобилност / Столична община", "generatedAt": utc_now(), "count": len(arrivals), "arrivals": arrivals}
+    return {
+        "source": "Център за градска мобилност / Столична община",
+        "generatedAt": utc_now(),
+        "routeLookupAvailable": True,
+        "routeRecords": len({key.upper() for key in route_lookup}),
+        "count": len(arrivals),
+        "arrivals": arrivals,
+    }
 
 def build_alerts() -> dict[str, Any]:
     feed = gtfs_realtime_pb2.FeedMessage()
@@ -803,14 +806,44 @@ def write_json(path: Path, value: dict[str, Any]) -> None:
     path.write_text(json.dumps(value, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
 
 
+def validate_core_endpoint(name: str, data: dict[str, Any]) -> None:
+    """Reject incomplete core snapshots before GitHub Pages can replace good data."""
+    if name == "vehicles":
+        vehicles = data.get("vehicles")
+        if not isinstance(vehicles, list) or not vehicles:
+            raise RuntimeError("Vehicle feed returned no usable vehicle positions")
+        if not data.get("routeLookupAvailable") or not data.get("routeRecords"):
+            raise RuntimeError("Official GTFS route lookup is unavailable; refusing to publish vehicles without line numbers")
+        with_route = [item for item in vehicles if item.get("routeId")]
+        numbered = sum(bool(item.get("routeNumber")) for item in with_route)
+        if with_route and numbered / len(with_route) < 0.8:
+            raise RuntimeError(f"Only {numbered}/{len(with_route)} vehicles have matched public line numbers")
+    elif name == "arrivals":
+        arrivals = data.get("arrivals")
+        if not isinstance(arrivals, list) or not arrivals:
+            raise RuntimeError("Arrival feed returned no upcoming arrivals")
+        if not data.get("routeLookupAvailable") or not data.get("routeRecords"):
+            raise RuntimeError("Official GTFS route lookup is unavailable; refusing to publish arrivals without line numbers")
+        numbered = sum(bool(item.get("routeNumber")) for item in arrivals)
+        if numbered / len(arrivals) < 0.8:
+            raise RuntimeError(f"Only {numbered}/{len(arrivals)} upcoming arrivals have matched public line numbers")
+
+
 def write_endpoint(name: str, build: Any) -> None:
     target = OUTPUT / "data" / f"{name}.json"
     try:
         data = build()
+        if name in {"vehicles", "arrivals"}:
+            validate_core_endpoint(name, data)
         write_json(target, data)
         count = data.get("count", len(data.get("vehicles", [])))
         print(f"{name}: saved {count} records")
     except Exception as error:
+        # Never deploy an error-shaped core endpoint: abort this build so the
+        # last known-good Pages snapshot stays online until feeds recover.
+        if name in {"vehicles", "arrivals"}:
+            print(f"{name}: CORE DATA VALIDATION FAILED: {error}", file=sys.stderr)
+            raise RuntimeError(f"Refusing to publish an incomplete {name} snapshot") from error
         failure = {
             "error": str(error),
             "source": {"cycling": "SofiaPlan ArcGIS", "stops": "Sofia Traffic static GTFS"}.get(name, "Sofia Traffic GTFS-Realtime"),
