@@ -230,3 +230,173 @@ html body .feature-action,html body .favorite-open,html body .favorite-remove{
   html body .side-panel{background:linear-gradient(145deg,rgba(236,255,251,.26),rgba(20,184,166,.075) 58%,rgba(5,105,99,.045))!important}
   html body .vehicle-card{background:linear-gradient(145deg,rgba(239,255,252,.28),rgba(20,184,166,.075))!important}
 }
+
+
+/* ===== iOS 27-inspired Liquid Glass: clear optics, zero backdrop blur =====
+   Refined material: transparent teal body, dark optical edge, crisp specular rim.
+   No backdrop-filter blur; depth comes from layered highlights, edge shading and motion. */
+:root{
+  --lg27-edge:rgba(3,76,72,.25);
+  --lg27-specular:rgba(255,255,255,.92);
+  --lg27-tint:rgba(22,184,166,.075);
+  --lg27-shadow:0 12px 34px -15px rgba(2,65,61,.28),0 2px 7px rgba(2,65,61,.10);
+}
+html body .topbar,
+html body .side-panel,
+html body .vehicle-card,
+html body .about-dialog,
+html body .map-action,
+html body .layer-switch,
+html body .zoom-stack,
+html body .map-legend,
+html body .map-credit,
+html body .live-state,
+html body .icon-btn,
+html body .mobile-nav,
+html body .mobile-nav .liquid-indicator{
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+  -webkit-filter:none;
+}
+html body .topbar{
+  position:absolute;
+  background:linear-gradient(155deg,rgba(248,255,253,.28),rgba(17,177,158,.075) 48%,rgba(4,83,78,.10))!important;
+  border-bottom:1px solid rgba(255,255,255,.58);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.92),inset 0 -1px 0 var(--lg27-edge),0 8px 26px -15px rgba(2,65,61,.24);
+}
+html body .side-panel,
+html body .vehicle-card,
+html body .about-dialog{
+  background:linear-gradient(145deg,rgba(249,255,253,.31),rgba(26,190,170,.085) 48%,rgba(3,87,81,.13))!important;
+  border:1px solid rgba(255,255,255,.72)!important;
+  box-shadow:inset 0 1.5px 0 rgba(255,255,255,.96),inset 0 -1px 0 rgba(2,75,70,.24),inset 0 0 0 1px rgba(255,255,255,.18),var(--lg27-shadow)!important;
+}
+html body .map-action,
+html body .layer-switch,
+html body .zoom-stack,
+html body .map-legend,
+html body .map-credit,
+html body .live-state,
+html body .icon-btn{
+  background:linear-gradient(150deg,rgba(250,255,254,.38),rgba(26,190,170,.10) 55%,rgba(3,87,81,.12))!important;
+  border:1px solid rgba(255,255,255,.78)!important;
+  box-shadow:inset 0 1.5px 0 rgba(255,255,255,.98),inset 0 -1px 0 rgba(2,75,70,.24),inset 0 0 0 1px rgba(255,255,255,.2),0 7px 20px -10px rgba(2,65,61,.30)!important;
+}
+html body .mobile-nav{
+  background:linear-gradient(155deg,rgba(250,255,254,.38),rgba(24,184,165,.13) 58%,rgba(3,87,81,.15))!important;
+  border:1px solid rgba(255,255,255,.82)!important;
+  box-shadow:inset 0 1.5px 0 rgba(255,255,255,.98),inset 0 -1px 0 rgba(2,75,70,.28),0 15px 34px -12px rgba(2,65,61,.34)!important;
+}
+html body .mobile-nav .liquid-indicator{
+  background:linear-gradient(145deg,rgba(255,255,255,.78),rgba(106,235,216,.34) 54%,rgba(4,130,119,.20))!important;
+  border:1px solid rgba(255,255,255,.98)!important;
+  box-shadow:inset 0 1.5px 1px rgba(255,255,255,.98),inset 0 -1px 2px rgba(2,75,70,.22),0 4px 13px rgba(2,65,61,.20)!important;
+}
+
+/* Layered specular light: a fine white top edge and a darker refractive lower edge. */
+html body .topbar::after,
+html body .side-panel::after,
+html body .vehicle-card::after,
+html body .about-dialog::after,
+html body .map-action::after,
+html body .layer-switch::after,
+html body .zoom-stack::after,
+html body .map-legend::after,
+html body .map-credit::after,
+html body .live-state::after,
+html body .icon-btn::after,
+html body .mobile-nav::after{
+  content:"";
+  position:absolute;
+  inset:0;
+  border-radius:inherit;
+  pointer-events:none;
+  z-index:0;
+  background:
+    radial-gradient(120% 90% at 8% -18%,rgba(255,255,255,.48),transparent 54%),
+    linear-gradient(180deg,rgba(255,255,255,.22),transparent 24%,transparent 72%,rgba(0,67,62,.10));
+  opacity:.88;
+  transition:opacity 260ms ease,background-position 500ms cubic-bezier(.2,.8,.2,1);
+}
+html body .topbar>*,
+html body .map-action>*,
+html body .layer-switch>*,
+html body .zoom-stack>*,
+html body .live-state>*,
+html body .icon-btn>*,
+html body .mobile-nav>*{position:relative;z-index:1}
+html body .side-panel>*,
+html body .vehicle-card>*,
+html body .about-dialog>*{position:relative;z-index:1}
+html body .side-panel::after,
+html body .vehicle-card::after{
+  background:
+    radial-gradient(ellipse 92% 34% at 12% -8%,rgba(255,255,255,.54),transparent 70%),
+    linear-gradient(180deg,rgba(255,255,255,.18),transparent 25%,transparent 72%,rgba(0,67,62,.10)),
+    linear-gradient(115deg,transparent 35%,rgba(255,255,255,.20) 49%,transparent 62%);
+}
+html body .map-action::before,
+html body .layer-switch::before,
+html body .zoom-stack::before,
+html body .map-legend::before,
+html body .live-state::before,
+html body .icon-btn::before,
+html body .side-panel::before,
+html body .vehicle-card::before,
+html body .about-dialog::before{
+  background:conic-gradient(from var(--a),rgba(255,255,255,.98),rgba(255,255,255,.20) 18%,rgba(0,93,86,.34) 43%,rgba(255,255,255,.12) 68%,rgba(255,255,255,.98))!important;
+}
+@media(hover:hover){
+  html body .map-action:hover::after,
+  html body .icon-btn:hover::after,
+  html body .zoom-stack:hover::after{opacity:1;background-position:100% 0}
+  html body .map-action:hover::before,
+  html body .icon-btn:hover::before{--a:315deg}
+}
+html body .map-action:active,
+html body .icon-btn:active,
+html body .zoom-stack button:active{
+  transform:scale(.92);
+  box-shadow:inset 0 2px 4px rgba(0,63,59,.18),inset 0 1px 0 rgba(255,255,255,.9),0 2px 7px rgba(0,63,59,.12)!important;
+}
+html body .map-action:active::after,
+html body .icon-btn:active::after,
+html body .mobile-nav.is-pressed::after,
+html body .mobile-nav.is-holding::after{opacity:1;background:radial-gradient(circle at 50% 42%,rgba(255,255,255,.52),transparent 68%)}
+
+/* Crisp, layered system-style symbols; active icons gain a little optical depth. */
+html body .map-action svg,
+html body .icon-btn svg,
+html body .mobile-nav svg,
+html body .zoom-stack button svg{
+  width:19px;height:19px;
+  stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;
+  transition:transform 320ms cubic-bezier(.2,1.35,.35,1),stroke-width 180ms ease,opacity 180ms ease;
+}
+html body .mobile-nav svg{width:21px;height:21px}
+html body .mobile-nav button.active svg{stroke-width:2.05;filter:drop-shadow(0 1px 1px rgba(255,255,255,.72))}
+html body .mobile-nav button:active svg{transform:scale(.86)}
+html body .map-action:active svg,
+html body .icon-btn:active svg{transform:scale(.88)}
+html body .icon-btn{display:grid;place-items:center}
+html body .icon-btn svg{fill:none}
+html body .icon-btn.feature-menu-btn svg{fill:currentColor;fill-opacity:.12}
+html body .zoom-stack button{font-size:0!important}
+html body .zoom-stack button svg{width:17px;height:17px}
+@media(max-width:600px){
+  html body .topbar{box-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 0 -1px 0 rgba(2,75,70,.22),0 7px 24px -14px rgba(2,65,61,.26)}
+  html body .mobile-nav{border-radius:24px}
+}
+@media(prefers-reduced-motion:reduce){
+  html body .topbar::after,html body .side-panel::after,html body .vehicle-card::after,
+  html body .map-action::after,html body .icon-btn::after,html body .mobile-nav::after,
+  html body .map-action svg,html body .icon-btn svg,html body .mobile-nav svg{transition:none!important;animation:none!important}
+}
+@media(prefers-reduced-transparency:reduce){
+  html body .topbar,html body .side-panel,html body .vehicle-card,html body .about-dialog,
+  html body .map-action,html body .layer-switch,html body .zoom-stack,html body .map-legend,
+  html body .map-credit,html body .live-state,html body .icon-btn,html body .mobile-nav{
+    background:rgba(226,249,244,.94)!important;
+    box-shadow:inset 0 1px 0 #fff,0 6px 20px rgba(2,65,61,.14)!important;
+  }
+}
