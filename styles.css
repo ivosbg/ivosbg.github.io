@@ -594,8 +594,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{
 /* Keep motion on compositor-friendly properties; avoid animating layout. */
 @media (prefers-reduced-motion:no-preference){
   .topbar{animation:sm-enter-down 620ms var(--motion-out) both}
-  .side-panel{animation:sm-enter-left 680ms var(--motion-out) both}
-  .mobile-nav{animation:sm-enter-up 680ms var(--motion-out) both}
+  .mobile-nav{animation:sm-nav-in 680ms var(--motion-out) both}
   .map-action,.zoom-stack,.layer-switch,.map-legend{animation:sm-control-in 520ms var(--motion-out) both}
   .vehicle-card,.about-dialog[open]{animation:sm-card-in 360ms var(--motion-out) both}
   .toast.show,.toast.visible{animation:sm-toast-in 280ms var(--motion-out) both}
@@ -627,10 +626,11 @@ button:focus-visible,a:focus-visible,input:focus-visible{
 @keyframes sm-enter-down{from{opacity:0;transform:translate3d(0,-12px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
 @keyframes sm-enter-left{from{opacity:0;transform:translate3d(-14px,0,0)}to{opacity:1;transform:translate3d(0,0,0)}}
 @keyframes sm-enter-up{from{opacity:0;transform:translate3d(0,14px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+@keyframes sm-nav-in{from{opacity:0;translate:0 12px}to{opacity:1;translate:0 0}}
 @keyframes sm-control-in{from{opacity:0;transform:translate3d(0,7px,0) scale(.97)}to{opacity:1;transform:translate3d(0,0,0) scale(1)}}
 @keyframes sm-card-in{from{opacity:0;transform:translate3d(0,12px,0) scale(.975)}to{opacity:1;transform:translate3d(0,0,0) scale(1)}}
 @keyframes sm-toast-in{from{opacity:0;transform:translate3d(-50%,10px,0) scale(.97)}to{opacity:1;transform:translate3d(-50%,0,0) scale(1)}}
 @media(prefers-reduced-motion:reduce){
-  .topbar,.side-panel,.mobile-nav,.map-action,.zoom-stack,.layer-switch,.map-legend,.vehicle-card,.about-dialog[open],.toast.show,.toast.visible{animation:none!important}
+  .topbar,.mobile-nav,.map-action,.zoom-stack,.layer-switch,.map-legend,.vehicle-card,.about-dialog[open],.toast.show,.toast.visible{animation:none!important}
   .map-action,.zoom-stack button,.icon-btn,.filter,.focus-vehicle,.feature-action,.planner-swap,.favorite-open,.favorite-remove,.vehicle-row,.planner-option,.search-box,.dialog-x,.vehicle-pin{transition:none!important}
 }
