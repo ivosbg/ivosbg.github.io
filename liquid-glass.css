@@ -400,3 +400,18 @@ html body .zoom-stack button svg{width:17px;height:17px}
     box-shadow:inset 0 1px 0 #fff,0 6px 20px rgba(2,65,61,.14)!important;
   }
 }
+
+
+/* Use the existing SVG displacement lens on browsers that support filtered backdrops.
+   Deliberately no blur() in this stack. Large panes stay lightweight; lensing is limited
+   to compact floating controls so the live map remains responsive while panning. */
+@supports (backdrop-filter:url(#lg-refract)){
+  html.lg-refract body .map-action,
+  html.lg-refract body .layer-switch,
+  html.lg-refract body .zoom-stack,
+  html.lg-refract body .live-state,
+  html.lg-refract body .icon-btn{
+    -webkit-backdrop-filter:url(#lg-refract) saturate(155%) brightness(1.02)!important;
+    backdrop-filter:url(#lg-refract) saturate(155%) brightness(1.02)!important;
+  }
+}
