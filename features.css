@@ -133,3 +133,20 @@ dialog::backdrop{background:rgba(15,23,42,.22);backdrop-filter:blur(5px);animati
 .follow-vehicle{margin-top:5px;border:1px solid var(--line-2)!important;background:var(--card)!important;color:var(--ink-2)!important}
 .follow-vehicle.is-active{border-color:var(--brand)!important;background:var(--brand-soft)!important;color:var(--brand)!important}
 @media(prefers-reduced-motion:reduce){.skeleton-row *::after{animation:none!important}}
+
+
+/* Modal overlay safety: keep dialogs inside short viewports and contain their scroll. */
+html body .about-dialog{
+  box-sizing:border-box;
+  max-height:min(86dvh,760px);
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  scrollbar-gutter:stable;
+}
+@media(max-width:600px){
+  html body .about-dialog{
+    width:calc(100vw - 24px);
+    max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px);
+    padding:22px 20px;
+  }
+}
