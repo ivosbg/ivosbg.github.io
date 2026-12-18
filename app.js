@@ -199,8 +199,16 @@
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>',
     }).addTo(map);
     L.control.scale({ imperial: false, position: 'bottomright', maxWidth: 100 }).addTo(map);
-    setTimeout(() => map.invalidateSize(), 100);
-    window.addEventListener('resize', () => map.invalidateSize());
+    setTimeout(() => map.invalidateSize({ pan: false }), 100);
+    // Coalesce resize/orientation bursts into one Leaflet layout pass per frame.
+    let resizeFrame = 0;
+    window.addEventListener('resize', () => {
+      if (resizeFrame) return;
+      resizeFrame = requestAnimationFrame(() => {
+        resizeFrame = 0;
+        map.invalidateSize({ pan: false, debounceMoveend: true });
+      });
+    }, { passive: true });
   }
 
   function isVisible(vehicle) {
