@@ -564,3 +564,15 @@ html body .about-dialog::backdrop{
 @media(prefers-reduced-motion:reduce){
   html body .mobile-nav .liquid-indicator{will-change:auto!important;filter:none!important}
 }
+
+
+/* Hold bloom: let the glass lens gently inflate, then spring back on release. */
+@media(max-width:600px) and (prefers-reduced-motion:no-preference){
+  html body .mobile-nav .liquid-indicator{
+    transition:transform .52s cubic-bezier(.20,1.35,.32,1),border-radius .32s ease,background .24s ease;
+  }
+  html body .mobile-nav.is-holding.is-pressed .liquid-indicator{
+    transform:translate3d(var(--liquid-x,calc(var(--liquid-index) * 73px)),0,0) scale(1.16,1.20);
+    transition:transform .42s cubic-bezier(.20,1.35,.32,1),border-radius .28s ease,box-shadow .28s ease;
+  }
+}
