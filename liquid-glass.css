@@ -1,92 +1,124 @@
-/* Subtle teal tint across the glass itself — keep it translucent, not green. */
+/* Sofia Motion — teal-tinted Liquid Glass.
+   The existing SVG refraction filter in index.html remains intact.
+   Tint the material, not the refracted image: translucent teal wash + clear specular rim. */
 :root{
-  --lg-surface:rgba(207,241,236,.50);
-  --lg-surface-strong:rgba(225,248,244,.78);
-  --lg-surface-soft:rgba(175,225,217,.25);
-  --lg-edge:rgba(239,255,251,.86);
-  --lg-shadow:0 18px 52px rgba(3,62,60,.16),inset 0 1px 0 rgba(245,255,252,.94),inset 0 -1px 0 rgba(82,177,165,.20);
-}
-.topbar{
-  background:linear-gradient(180deg,rgba(233,252,248,.74),rgba(174,222,215,.42));
-}
-.side-panel{
-  background:linear-gradient(145deg,rgba(236,253,249,.80),rgba(187,231,223,.57) 58%,rgba(151,213,203,.43));
-}
-.vehicle-card,.about-dialog{
-  background:linear-gradient(145deg,rgba(239,254,250,.88),rgba(190,232,224,.70));
-}
-.live-state,.icon-btn,.map-action,.zoom-stack,.map-legend,.map-credit,.toast{
-  background:linear-gradient(145deg,rgba(235,253,249,.78),rgba(157,215,205,.40));
-}
-.search-box,.filter,.metric,.feature-setting,.favorite-stop-row,.source-card,
-.planner-option,.planner-field input,.feature-action,.favorite-open,.favorite-remove{
-  background:linear-gradient(145deg,rgba(238,254,250,.84),rgba(184,229,220,.57));
-}
-.metric-main{
-  background:linear-gradient(145deg,rgba(234,253,248,.90),rgba(153,215,204,.59));
-}
-.mobile-nav{
-  background:linear-gradient(145deg,rgba(229,252,246,.62),rgba(116,196,183,.31) 58%,rgba(211,244,237,.48));
-}
-.mobile-nav .liquid-indicator{
-  background:linear-gradient(145deg,rgba(245,255,252,.89),rgba(139,209,196,.52) 58%,rgba(218,247,239,.73));
-}
-@media(max-width:600px){
-  .topbar{background:linear-gradient(180deg,rgba(231,252,247,.72),rgba(177,225,216,.45))}
-  .side-panel{background:linear-gradient(155deg,rgba(238,254,250,.86),rgba(185,230,221,.69) 60%,rgba(157,216,206,.62))}
-  .vehicle-card{background:linear-gradient(145deg,rgba(240,255,251,.91),rgba(187,231,222,.74))}
+  --lg-teal:20 184 166;
+  --lg-deep:5 105 99;
+  --lg-surface:rgb(var(--lg-teal) / .22);
+  --lg-surface-strong:rgb(var(--lg-teal) / .32);
+  --lg-surface-soft:rgb(var(--lg-teal) / .13);
+  --lg-edge:rgba(235,255,251,.9);
+  --glass-bg:linear-gradient(145deg,rgba(225,252,247,.82),rgb(var(--lg-teal) / .24));
+  --glass-bg-lite:linear-gradient(145deg,rgba(232,253,249,.78),rgb(var(--lg-teal) / .20));
+  --glass-blur:blur(20px) saturate(175%);
+  --glass-hi:inset 0 1px 0 rgba(255,255,255,.96),inset 0 -1px 0 rgb(var(--lg-deep) / .12),inset 0 0 0 1px rgba(235,255,251,.42),inset 0 -10px 22px -14px rgb(var(--lg-deep) / .24);
+  --glass-drop:0 1px 2px rgb(var(--lg-deep) / .06),0 18px 44px -10px rgb(var(--lg-deep) / .20);
+  --rim:conic-gradient(from var(--a),rgba(255,255,255,.98),rgb(var(--lg-teal) / .32) 22%,rgb(var(--lg-deep) / .22) 48%,rgba(255,255,255,.18) 72%,rgba(255,255,255,.98));
 }
 
-
-/* Stronger, unmistakably teal glass tint (while keeping the surface see-through). */
-:root{
-  --lg-surface:rgba(20,184,166,.24);
-  --lg-surface-strong:rgba(20,184,166,.34);
-  --lg-surface-soft:rgba(20,184,166,.16);
-  --lg-edge:rgba(218,255,248,.92);
-  --lg-shadow:0 18px 52px rgba(0,91,82,.22),inset 0 1px 0 rgba(244,255,252,.96),inset 0 -1px 0 rgba(20,130,119,.24);
-}
+/* Main glass panes */
 .topbar{
-  background:linear-gradient(180deg,rgba(218,250,244,.84),rgba(20,184,166,.25) 100%)!important;
-  border-bottom-color:rgba(205,250,242,.9);
-  box-shadow:0 7px 28px rgba(0,105,94,.14),inset 0 1px 0 rgba(255,255,255,.96);
+  background:linear-gradient(180deg,rgba(235,255,251,.84),rgb(var(--lg-teal) / .22))!important;
+  border-bottom:1px solid rgba(220,255,249,.86);
+  -webkit-backdrop-filter:blur(20px) saturate(175%);
+  backdrop-filter:blur(20px) saturate(175%);
+  box-shadow:inset 0 -1px 0 rgb(var(--lg-deep) / .08),0 8px 30px -12px rgb(var(--lg-deep) / .18);
 }
 .side-panel{
-  background:linear-gradient(145deg,rgba(225,252,246,.88),rgba(20,184,166,.30) 62%,rgba(13,148,136,.24))!important;
-  border-color:rgba(215,255,248,.94);
-  box-shadow:0 24px 70px rgba(0,91,82,.24),inset 0 1px 0 rgba(255,255,255,.98),inset 0 -1px 0 rgba(20,130,119,.24);
+  background:linear-gradient(145deg,rgba(237,255,251,.86),rgb(var(--lg-teal) / .27) 58%,rgb(var(--lg-deep) / .15))!important;
+  border-color:rgba(230,255,250,.9)!important;
+  -webkit-backdrop-filter:blur(23px) saturate(175%);
+  backdrop-filter:blur(23px) saturate(175%);
+  box-shadow:var(--glass-hi),var(--glass-drop);
 }
 .vehicle-card,.about-dialog{
-  background:linear-gradient(145deg,rgba(230,253,248,.91),rgba(20,184,166,.32))!important;
-  border-color:rgba(218,255,249,.96);
-  box-shadow:0 24px 70px rgba(0,91,82,.25),inset 0 1px 0 rgba(255,255,255,.98),inset 0 -1px 0 rgba(20,130,119,.22);
+  background:linear-gradient(145deg,rgba(239,255,252,.9),rgb(var(--lg-teal) / .27))!important;
+  border-color:rgba(232,255,250,.94)!important;
+  -webkit-backdrop-filter:blur(22px) saturate(175%);
+  backdrop-filter:blur(22px) saturate(175%);
+  box-shadow:var(--glass-hi),var(--glass-drop);
 }
-.live-state,.icon-btn,.map-action,.zoom-stack,.map-legend,.map-credit,.toast{
-  background:linear-gradient(145deg,rgba(231,253,248,.88),rgba(20,184,166,.28))!important;
-  border-color:rgba(214,255,248,.94);
-  box-shadow:0 9px 26px rgba(0,91,82,.19),inset 0 1px 0 rgba(255,255,255,.98),inset 0 -1px 0 rgba(20,130,119,.20);
+
+/* Floating glass controls */
+.map-action,.layer-switch,.zoom-stack,.map-legend,.map-credit,.live-state,.icon-btn,.toast{
+  background:linear-gradient(145deg,rgba(237,255,251,.84),rgb(var(--lg-teal) / .23))!important;
+  border-color:rgba(225,255,249,.9)!important;
+  -webkit-backdrop-filter:blur(15px) saturate(180%);
+  backdrop-filter:blur(15px) saturate(180%);
+  box-shadow:var(--glass-hi),0 8px 24px -8px rgb(var(--lg-deep) / .20);
 }
-.search-box,.filter,.metric,.feature-setting,.favorite-stop-row,.source-card,
+.zoom-stack{overflow:hidden}
+.zoom-stack button,.zoom-stack button:hover{background:transparent!important}
+.zoom-stack button+button{border-top-color:rgb(var(--lg-deep) / .14)!important}
+
+/* Smaller frosted surfaces inside the panel */
+.metric,.search-box,.filter,.feature-setting,.favorite-stop-row,.source-card,
 .planner-option,.planner-field input,.feature-action,.favorite-open,.favorite-remove{
-  background:linear-gradient(145deg,rgba(233,254,249,.92),rgba(20,184,166,.24))!important;
-  border-color:rgba(205,250,242,.92);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.98),0 5px 16px rgba(0,91,82,.10);
+  background:linear-gradient(145deg,rgba(240,255,252,.84),rgb(var(--lg-teal) / .16))!important;
+  border-color:rgba(224,255,249,.86);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.92),0 4px 14px rgb(var(--lg-deep) / .07);
 }
 .metric-main{
-  background:linear-gradient(145deg,rgba(224,252,245,.94),rgba(20,184,166,.34))!important;
+  background:linear-gradient(120deg,rgb(var(--lg-teal) / .27),rgb(var(--lg-teal) / .11))!important;
+  border-color:rgb(var(--lg-deep) / .20)!important;
 }
+.filter.active,.filter[aria-pressed="true"],.nav-tab.active,.tab.active{
+  color:#056b65!important;
+  background:linear-gradient(145deg,rgba(220,252,245,.94),rgb(var(--lg-teal) / .30))!important;
+  border-color:rgb(var(--lg-deep) / .30)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 5px 15px rgb(var(--lg-deep) / .12);
+}
+.search-box:focus-within,.planner-field input:focus{
+  border-color:rgb(var(--lg-teal) / .58)!important;
+  box-shadow:0 0 0 3px rgb(var(--lg-teal) / .13),inset 0 1px 0 rgba(255,255,255,.95);
+}
+
+/* Keep the conic rim and the diagonal sheen in the same teal color family. */
+.side-panel::before,.vehicle-card::before,.about-dialog::before,.map-action::before,
+.layer-switch::before,.zoom-stack::before,.map-legend::before,.live-state::before,.icon-btn::before{
+  background:var(--rim)!important;
+}
+.side-panel::after,.vehicle-card::after{
+  background:radial-gradient(ellipse 85% 30% at 15% -6%,rgba(255,255,255,.78),transparent 70%),
+    linear-gradient(115deg,transparent 36%,rgb(var(--lg-teal) / .12) 48%,rgba(255,255,255,.32) 52%,transparent 64%);
+}
+
+/* Mobile Liquid Glass tab bar and its moving lens */
 .mobile-nav{
-  background:linear-gradient(145deg,rgba(225,252,246,.78),rgba(20,184,166,.34) 58%,rgba(13,148,136,.26))!important;
-  border-color:rgba(218,255,249,.96);
-  box-shadow:0 16px 42px rgba(0,91,82,.26),inset 0 1px 0 rgba(255,255,255,.99),inset 0 -1px 0 rgba(20,130,119,.24);
+  background:linear-gradient(145deg,rgba(231,255,249,.78),rgb(var(--lg-teal) / .30) 58%,rgb(var(--lg-deep) / .16))!important;
+  border-color:rgba(232,255,250,.94)!important;
+  -webkit-backdrop-filter:blur(19px) saturate(185%);
+  backdrop-filter:blur(19px) saturate(185%);
+  box-shadow:0 16px 42px rgb(var(--lg-deep) / .22),inset 0 1px 0 rgba(255,255,255,.98),inset 0 -1px 0 rgb(var(--lg-deep) / .18);
 }
 .mobile-nav .liquid-indicator{
-  background:linear-gradient(145deg,rgba(245,255,252,.96),rgba(20,184,166,.42) 58%,rgba(153,246,228,.76))!important;
-  border-color:rgba(255,255,255,.98);
-  box-shadow:inset 0 1.5px 1px rgba(255,255,255,.99),inset 0 -1px 3px rgba(0,91,82,.20),0 5px 16px rgba(0,91,82,.22);
+  background:linear-gradient(145deg,rgba(248,255,253,.96),rgb(var(--lg-teal) / .44) 58%,rgba(153,246,228,.76))!important;
+  border:1px solid rgba(255,255,255,.98);
+  box-shadow:inset 0 1.5px 1px rgba(255,255,255,.99),inset 0 -1px 3px rgb(var(--lg-deep) / .20),0 5px 16px rgb(var(--lg-deep) / .22);
 }
+.mobile-nav button.active{color:#056b65!important}
+.mobile-nav.is-holding .liquid-indicator,.mobile-nav.is-pressed .liquid-indicator{
+  box-shadow:inset 0 2px 3px rgba(255,255,255,.99),inset 0 -2px 4px rgb(var(--lg-deep) / .20),0 8px 22px rgb(var(--lg-deep) / .24);
+}
+
+/* The existing gooey bike-lane switch also follows the teal palette. */
+.lt{--hue:174}
+.lt-cover{background:linear-gradient(145deg,rgba(238,255,251,.95),rgb(var(--lg-teal) / .20))}
+.lt-shadow{box-shadow:1px -1px 2px rgba(255,255,255,.65) inset,0 -1px 2px rgba(255,255,255,.55) inset,-1px -1px 2px rgba(255,255,255,.45) inset,1px 1px 2px rgb(var(--lg-deep) / .25) inset,-8px 4px 10px -6px rgb(var(--lg-deep) / .16) inset,-1px 1px 6px rgb(var(--lg-deep) / .16) inset,-1px -1px 8px rgb(var(--lg-teal) / .12),1px 1px 2px rgb(var(--lg-deep) / .12),2px 2px 6px rgb(var(--lg-deep) / .14)}
+
+/* Refraction is still supplied by the existing SVG filter; Safari keeps frosted glass. */
 @media(max-width:600px){
-  .topbar{background:linear-gradient(180deg,rgba(218,250,244,.86),rgba(20,184,166,.27))!important}
-  .side-panel{background:linear-gradient(155deg,rgba(225,252,246,.91),rgba(20,184,166,.34) 60%,rgba(13,148,136,.27))!important}
-  .vehicle-card{background:linear-gradient(145deg,rgba(230,253,248,.94),rgba(20,184,166,.36))!important}
+  .topbar{background:linear-gradient(180deg,rgba(235,255,251,.86),rgb(var(--lg-teal) / .24))!important}
+  .side-panel{background:linear-gradient(155deg,rgba(237,255,251,.90),rgb(var(--lg-teal) / .30) 60%,rgb(var(--lg-deep) / .18))!important}
+  .vehicle-card{background:linear-gradient(145deg,rgba(240,255,252,.93),rgb(var(--lg-teal) / .32))!important}
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .topbar,.side-panel,.vehicle-card,.about-dialog,.map-action,.layer-switch,.zoom-stack,.map-legend,.map-credit,.live-state,.icon-btn,.mobile-nav{
+    background:rgba(222,248,242,.96)!important;
+  }
+}
+@media(prefers-reduced-transparency:reduce){
+  .topbar,.side-panel,.vehicle-card,.about-dialog,.map-action,.layer-switch,.zoom-stack,.map-legend,.map-credit,.live-state,.icon-btn,.mobile-nav{
+    -webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:rgba(225,248,243,.97)!important;
+  }
 }
