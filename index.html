@@ -20,13 +20,13 @@
   <link rel="preconnect" href="https://tile.openstreetmap.org" />
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
-  <link rel="stylesheet" href="./styles.css?v=iphone-symbol-system-20261218" />
+  <link rel="stylesheet" href="./styles.css?v=gesture-motion-details-20261218" />
   <link rel="stylesheet" href="./features.css?v=vehicle-close-hitarea-up-20261218" />
-  <link rel="stylesheet" href="./liquid-glass.css?v=iphone-symbol-motion-final-20261218" />
+  <link rel="stylesheet" href="./liquid-glass.css?v=ios27-clear-lensing-refraction-20261218" />
   <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   <script src="./config.js?v=20261217-static-fix2"></script>
-  <script defer src="./app.js?v=iphone-symbols-20261218"></script>
-  <script defer src="./features.js?v=iphone-symbols-20261218"></script>
+  <script defer src="./app.js?v=pinch-gesture-visibility-fix-20261218"></script>
+  <script defer src="./features.js?v=20261217-features1"></script>
 </head>
 <body>
   <div class="loading-screen" id="loadingScreen" role="status" aria-live="polite">
@@ -121,7 +121,7 @@
       <button class="map-action" id="routePlannerBtn" title="Plan a journey" aria-label="Plan a journey"><svg viewBox="0 0 24 24"><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.5 18H11a4 4 0 0 0 4-4V10a4 4 0 0 1 4-4"/></svg></button>
       <div class="zoom-stack"><button id="zoomIn" aria-label="Zoom in"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button id="zoomOut" aria-label="Zoom out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button></div>
       <div class="layer-switch">
-        <span class="layer-glyph" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 8c2.5-2.5 5.5-2.5 8 0s5.5 2.5 8 0M4 16c2.5-2.5 5.5-2.5 8 0s5.5 2.5 8 0"/></svg></span>
+        <span class="layer-glyph" aria-hidden="true">⌁</span>
         <span class="layer-label" id="cyclingLabel">BIKE LANES</span>
         <button type="button" class="lt" id="cyclingToggle" aria-labelledby="cyclingLabel" aria-pressed="false">
           <span class="lt-knockout" aria-hidden="true"><span class="lt-indicator"><span class="lt-mask"></span></span></span>
@@ -146,7 +146,7 @@
       <div class="card-meta"><span><span id="detailVehicleLabel">Vehicle</span><strong id="detailId">—</strong></span><span><span id="detailUpdatedLabel">Updated</span><strong id="detailTime">—</strong></span></div>
       <div class="card-foot" id="detailExtra">Position supplied by Sofia Traffic GTFS-Realtime.</div>
       <div class="history-summary" id="vehicleHistorySummary" hidden></div>
-      <button class="focus-vehicle" id="focusVehicle"><span id="focusVehicleLabel">FOCUS ON MAP</span> <span class="icon-trailing"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></span></button>
+      <button class="focus-vehicle" id="focusVehicle"><span id="focusVehicleLabel">FOCUS ON MAP</span> <span>↗</span></button>
       <button class="focus-vehicle follow-vehicle" id="followVehicle" type="button" aria-pressed="false">Follow vehicle</button>
       <button class="focus-vehicle history-vehicle" id="historyVehicle" type="button" disabled>Show observed movement</button>
     </section>
@@ -154,22 +154,22 @@
     <div class="toast" id="toast" role="status"></div>
 
     <dialog id="routePlannerDialog" class="about-dialog route-planner-dialog">
-      <form method="dialog"><button class="dialog-x" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></form>
+      <form method="dialog"><button class="dialog-x" aria-label="Close">×</button></form>
       <div class="dialog-kicker">SOFIA MOTION · JOURNEY PLANNER</div>
       <h2 id="plannerTitle">Plan your journey</h2>
       <p id="plannerIntro">Choose two stops to find public transport connections across Sofia.</p>
       <div class="planner-fields">
         <label class="planner-field"><span id="plannerFromLabel">From</span><input id="plannerFrom" type="search" autocomplete="off" placeholder="Starting stop" aria-autocomplete="list" aria-controls="plannerFromSuggestions"/><div class="planner-suggestions" id="plannerFromSuggestions"></div></label>
-        <button class="planner-swap" id="plannerSwap" type="button" aria-label="Swap start and destination"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 3-3 3 3M10 4v16m7-3-3 3-3-3"/></svg></button>
+        <button class="planner-swap" id="plannerSwap" type="button" aria-label="Swap start and destination">↕</button>
         <label class="planner-field"><span id="plannerToLabel">To</span><input id="plannerTo" type="search" autocomplete="off" placeholder="Destination stop" aria-autocomplete="list" aria-controls="plannerToSuggestions"/><div class="planner-suggestions" id="plannerToSuggestions"></div></label>
       </div>
-      <button class="focus-vehicle planner-submit" id="plannerSearch" type="button">Find routes <span class="icon-trailing"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></span></button>
+      <button class="focus-vehicle planner-submit" id="plannerSearch" type="button">Find routes <span>↗</span></button>
       <div class="planner-results" id="plannerResults" aria-live="polite"></div>
       <p class="planner-footnote" id="plannerFootnote">Travel times are estimates based on scheduled GTFS trips, not live departure predictions. The map line connects stops schematically.</p>
     </dialog>
 
     <dialog id="featuresDialog" class="about-dialog features-dialog">
-      <form method="dialog"><button class="dialog-x" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></form>
+      <form method="dialog"><button class="dialog-x" aria-label="Close">×</button></form>
       <div class="dialog-kicker">SOFIA MOTION</div>
       <h2 id="featuresTitle">Favorites & settings</h2>
       <p id="featuresIntro">Save stops, receive arrival alerts and reduce refresh activity when needed.</p>
@@ -187,12 +187,12 @@
     </dialog>
 
     <dialog id="aboutDialog" class="about-dialog">
-      <form method="dialog"><button class="dialog-x" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></form>
+      <form method="dialog"><button class="dialog-x" aria-label="Close">×</button></form>
       <div class="dialog-kicker">OPEN CITY DATA</div>
       <h2>Sofia, in real time.</h2>
       <p>Vehicle positions are decoded from the official Sofia Traffic GTFS-Realtime feed. The map refreshes automatically and only draws vehicles included in the live feed.</p>
-      <div class="source-card"><span class="source-symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></span><div><strong>Vehicle positions</strong><span>gtfs.sofiatraffic.bg · GTFS-Realtime</span><a href="https://gtfs.sofiatraffic.bg/api/v1/vehicle-positions" target="_blank" rel="noreferrer">Open official feed</a></div></div>
-      <div class="source-card"><span class="source-symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8c2.5-2.5 5.5-2.5 8 0s5.5 2.5 8 0M4 16c2.5-2.5 5.5-2.5 8 0s5.5 2.5 8 0"/></svg></span><div><strong>Built cycling network</strong><span>SofiaPlan GIS · data last current to 01 Feb 2021</span><a href="https://gis.sofiaplan.bg/server/rest/services/programa_za_sofia/programa_sofia_atlas_na_analizite/FeatureServer/109" target="_blank" rel="noreferrer">Open dataset</a></div></div>
+      <div class="source-card"><span class="source-symbol">↗</span><div><strong>Vehicle positions</strong><span>gtfs.sofiatraffic.bg · GTFS-Realtime</span><a href="https://gtfs.sofiatraffic.bg/api/v1/vehicle-positions" target="_blank" rel="noreferrer">Open official feed</a></div></div>
+      <div class="source-card"><span class="source-symbol">⌁</span><div><strong>Built cycling network</strong><span>SofiaPlan GIS · data last current to 01 Feb 2021</span><a href="https://gis.sofiaplan.bg/server/rest/services/programa_za_sofia/programa_sofia_atlas_na_analizite/FeatureServer/109" target="_blank" rel="noreferrer">Open dataset</a></div></div>
       <p class="licence-note">Public-transport attribution: ЦГМ / Столична община · CC BY 4.0. Map tiles © OpenStreetMap contributors.</p>
     </dialog>
 
