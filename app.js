@@ -1669,20 +1669,44 @@
     // Hide vehicle DOM markers only while the map is actively zooming.
     // Keep marker instances alive; restore and reconcile them as soon as zoom settles.
     const mapContainer = map.getContainer();
-    map.on('zoomstart', () => {
+    const hideVehiclesForZoom = () => {
       mapContainer.classList.add('vehicle-markers-zooming');
       markerAnimations.clear();
       if (markerAnimationFrame !== null) {
         cancelAnimationFrame(markerAnimationFrame);
         markerAnimationFrame = null;
       }
-    });
-    map.on('zoomend', () => {
+    };
+    const restoreVehiclesAfterZoom = () => {
       requestAnimationFrame(() => {
         mapContainer.classList.remove('vehicle-markers-zooming');
         renderMarkers();
       });
-    });
+    };
+    map.on('zoomstart', hideVehiclesForZoom);
+    map.on('zoomend', restoreVehiclesAfterZoom);
+
+    // Explicit multi-touch handling makes pinch-to-zoom behave the same
+    // as wheel/button zoom, including devices where Leaflet's zoomstart
+    // is delayed until the gesture is released.
+    let pinchRestoreTimer = null;
+    mapContainer.addEventListener('touchmove', (event) => {
+      if (event.touches && event.touches.length >= 2) {
+        clearTimeout(pinchRestoreTimer);
+        hideVehiclesForZoom();
+      }
+    }, { passive: true });
+    mapContainer.addEventListener('touchend', (event) => {
+      if (event.touches && event.touches.length >= 2) return;
+      clearTimeout(pinchRestoreTimer);
+      pinchRestoreTimer = setTimeout(() => {
+        if (!map._animatingZoom) restoreVehiclesAfterZoom();
+      }, 260);
+    }, { passive: true });
+    mapContainer.addEventListener('touchcancel', () => {
+      clearTimeout(pinchRestoreTimer);
+      pinchRestoreTimer = setTimeout(restoreVehiclesAfterZoom, 260);
+    }, { passive: true });
     map.on('moveend', () => {
       renderStops();
       renderMarkers();
