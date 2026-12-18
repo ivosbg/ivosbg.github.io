@@ -76,6 +76,8 @@
     });
   }
 
+  const DIRECT_TRIP_UPDATES_URL = 'https://gtfs.sofiatraffic.bg/api/v1/trip-updates';
+
   const MODE = {
     bus: { label: 'Bus', color: '#67d5bd', glyph: 'B' },
     tram: { label: 'Tram', color: '#f0b66f', glyph: 'T' },
@@ -1017,24 +1019,100 @@
     }
   }
 
+  function decodeTripUpdateFeed(buffer) {
+    const feed = readProtoFields(buffer);
+    const headerBytes = protoBytes(feed, 1);
+    const header = headerBytes ? readProtoFields(headerBytes) : new Map();
+    const feedTimestamp = Number(protoNumber(header, 3) || 0);
+    const now = Math.floor(Date.now() / 1000);
+    const arrivals = [];
+
+    for (const entityBytes of protoRepeatedBytes(feed, 2)) {
+      const entity = readProtoFields(entityBytes);
+      const updateBytes = protoBytes(entity, 3);
+      if (!updateBytes) continue;
+      const update = readProtoFields(updateBytes);
+      const tripBytes = protoBytes(update, 1);
+      if (!tripBytes) continue;
+      const trip = readProtoFields(tripBytes);
+      const routeId = protoString(trip, 5).replace(/^SOFIA:/i, '');
+      const routeInfo = routeInfoById.get(normalizedRouteId(routeId)) || {};
+      const mode = modeFromRoute(routeId, routeInfo.routeType);
+      if (mode === 'other') continue;
+      const modeLabel = ({ metro: 'Metro', bus: 'Bus', tram: 'Tram', trolley: 'Trolleybus' })[mode];
+
+      for (const stopBytes of protoRepeatedBytes(update, 2)) {
+        const stop = readProtoFields(stopBytes);
+        const stopId = protoString(stop, 4);
+        if (!stopId) continue;
+        const eventBytes = protoBytes(stop, 2) || protoBytes(stop, 3);
+        if (!eventBytes) continue;
+        const event = readProtoFields(eventBytes);
+        const arrivalTime = Number(protoNumber(event, 2) || 0);
+        if (!arrivalTime || arrivalTime < now - 60 || arrivalTime > now + 7200) continue;
+        arrivals.push({
+          stopId, routeId,
+          routeNumber: routeInfo.routeNumber ? String(routeInfo.routeNumber) : '',
+          mode, modeLabel, tripId: protoString(trip, 1),
+          arrivalTime, delaySeconds: protoNumber(event, 1), scheduled: false,
+        });
+      }
+    }
+    arrivals.sort((a, b) => a.arrivalTime - b.arrivalTime);
+    return { feedTimestamp, arrivals };
+  }
+
+  function publishArrivals(records) {
+    const next = new Map();
+    const now = Math.floor(Date.now() / 1000);
+    for (const item of records || []) {
+      const stopId = String(item.stopId || '');
+      const arrivalTime = Number(item.arrivalTime);
+      if (!stopId || !Number.isFinite(arrivalTime) || arrivalTime < now - 60 || arrivalTime > now + 86400) continue;
+      const minutes = Math.max(0, Math.round((arrivalTime - now) / 60));
+      const list = next.get(stopId) || [];
+      list.push({ ...item, minutes });
+      next.set(stopId, list);
+    }
+    for (const list of next.values()) list.sort((a, b) => a.arrivalTime - b.arrivalTime);
+    arrivalsByStop = next;
+    document.dispatchEvent(new CustomEvent('sofia-motion:arrivals', { detail: { arrivalsByStop } }));
+    if (stopsOn) renderStops();
+  }
+
   async function loadArrivals() {
     try {
-      const response = await fetch(apiUrl('arrivals'), { cache: 'no-store' });
-      const data = await response.json();
-      if (!response.ok || data.error || !Array.isArray(data.arrivals)) throw new Error(data.error || 'Arrival feed unavailable');
-      arrivalsByStop = new Map();
-      const now = Math.floor(Date.now() / 1000);
-      for (const item of data.arrivals) {
-        if (!item.stopId || !Number.isFinite(Number(item.arrivalTime))) continue;
-        const minutes = Math.max(0, Math.round((Number(item.arrivalTime) - now) / 60));
-        if (minutes > 1440) continue;
-        const list = arrivalsByStop.get(String(item.stopId)) || [];
-        list.push({ ...item, minutes }); arrivalsByStop.set(String(item.stopId), list);
+      const response = await fetch(DIRECT_TRIP_UPDATES_URL, {
+        cache: 'no-store', mode: 'cors', credentials: 'omit',
+      });
+      if (!response.ok) throw new Error('Trip updates HTTP ' + response.status);
+      const buffer = await response.arrayBuffer();
+      if (buffer.byteLength < 8) throw new Error('Trip updates feed is empty');
+      const live = decodeTripUpdateFeed(buffer);
+      if (!live.feedTimestamp || Math.abs(Date.now() / 1000 - live.feedTimestamp) > 600) {
+        throw new Error('Trip updates feed is stale');
       }
-      for (const list of arrivalsByStop.values()) list.sort((a,b) => a.minutes-b.minutes);
-      document.dispatchEvent(new CustomEvent('sofia-motion:arrivals', { detail: { arrivalsByStop } }));
-      if (stopsOn) renderStops();
-    } catch (error) { console.info('Arrival predictions unavailable:', error.message); }
+      // Preserve scheduled metro estimates only when the live feed has no metro data.
+      if (!live.arrivals.some(item => item.mode === 'metro')) {
+        const snapshotResponse = await fetch(apiUrl('arrivals'), { cache: 'no-store' });
+        if (snapshotResponse.ok) {
+          const snapshot = await snapshotResponse.json();
+          if (Array.isArray(snapshot.arrivals)) {
+            live.arrivals.push(...snapshot.arrivals.filter(item => item.mode === 'metro' && item.scheduled));
+          }
+        }
+      }
+      publishArrivals(live.arrivals);
+    } catch (error) {
+      try {
+        const response = await fetch(apiUrl('arrivals'), { cache: 'no-store' });
+        const data = await response.json();
+        if (!response.ok || data.error || !Array.isArray(data.arrivals)) throw new Error(data.error || 'Arrival snapshot unavailable');
+        publishArrivals(data.arrivals);
+      } catch (fallbackError) {
+        console.info('Live arrival predictions unavailable:', error.message, fallbackError.message);
+      }
+    }
   }
 
   function syncMobileNavState(tab = stopsOn ? 'stops' : 'map') {
