@@ -634,3 +634,28 @@ button:focus-visible,a:focus-visible,input:focus-visible{
   .topbar,.mobile-nav,.map-action,.zoom-stack,.layer-switch,.map-legend,.vehicle-card,.about-dialog[open],.toast.show,.toast.visible{animation:none!important}
   .map-action,.zoom-stack button,.icon-btn,.filter,.focus-vehicle,.feature-action,.planner-swap,.favorite-open,.favorite-remove,.vehicle-row,.planner-option,.search-box,.dialog-x,.vehicle-pin{transition:none!important}
 }
+
+
+/* ===== INSPIRED BY MAP UI + APPLE LIQUID GLASS: tactile feedback ===== */
+@media (prefers-reduced-motion:no-preference){
+  /* A selected live vehicle gets one quick, soft lens-like arrival pulse. */
+  .vehicle-marker-selected .vehicle-pin{
+    animation:sm-vehicle-focus 460ms cubic-bezier(.16,1,.3,1) both;
+    transform-origin:center;
+  }
+  .vehicle-marker-selected .vehicle-pin:not(.metro)::after{
+    content:"";position:absolute;inset:-5px;border:1.5px solid rgba(255,255,255,.82);
+    border-radius:inherit;pointer-events:none;animation:sm-vehicle-ring 620ms ease-out both;
+  }
+  /* Glass controls flex on press, then settle without heavy blur/filter work. */
+  .map-action:active,.zoom-stack button:active,.icon-btn:active,.filter:active,
+  .focus-vehicle:active,.feature-action:active,.planner-swap:active{
+    box-shadow:inset 0 1px 2px rgba(255,255,255,.5),0 2px 7px rgba(7,65,62,.12);
+  }
+  .mobile-nav button:active{border-radius:18px}
+}
+@keyframes sm-vehicle-focus{0%{scale:.82}62%{scale:1.16}100%{scale:1.08}}
+@keyframes sm-vehicle-ring{0%{transform:scale(.78);opacity:.85}100%{transform:scale(1.5);opacity:0}}
+@media(prefers-reduced-motion:reduce){
+  .vehicle-marker-selected .vehicle-pin,.vehicle-marker-selected .vehicle-pin::after{animation:none!important}
+}
