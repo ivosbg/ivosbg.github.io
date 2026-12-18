@@ -464,3 +464,38 @@ html body .mobile-nav{
 html body .mobile-nav .liquid-indicator{
   background:linear-gradient(145deg,rgba(255,255,255,.82),rgba(106,235,216,.40) 54%,rgba(4,130,119,.24))!important;
 }
+
+
+/* Very subtle background softness — keep the Liquid Glass crisp, not frosted. */
+html body .topbar,
+html body .side-panel,
+html body .vehicle-card,
+html body .about-dialog,
+html body .map-action,
+html body .layer-switch,
+html body .zoom-stack,
+html body .map-legend,
+html body .map-credit,
+html body .live-state,
+html body .icon-btn,
+html body .mobile-nav{
+  -webkit-backdrop-filter:blur(2px) saturate(155%);
+  backdrop-filter:blur(2px) saturate(155%);
+}
+@supports (backdrop-filter:url(#lg-refract)){
+  html.lg-refract body .map-action,
+  html.lg-refract body .layer-switch,
+  html.lg-refract body .zoom-stack,
+  html.lg-refract body .live-state,
+  html.lg-refract body .icon-btn{
+    -webkit-backdrop-filter:url(#lg-refract) blur(2px) saturate(155%) brightness(1.02)!important;
+    backdrop-filter:url(#lg-refract) blur(2px) saturate(155%) brightness(1.02)!important;
+  }
+}
+@media(prefers-reduced-transparency:reduce){
+  html body .topbar,html body .side-panel,html body .vehicle-card,html body .about-dialog,
+  html body .map-action,html body .layer-switch,html body .zoom-stack,html body .map-legend,
+  html body .map-credit,html body .live-state,html body .icon-btn,html body .mobile-nav{
+    -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  }
+}
