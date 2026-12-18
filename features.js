@@ -86,7 +86,7 @@
         '<div class="favorite-stop-main"><strong>' + escapeHtml(stop[2]) + '</strong><small>' +
         t('Lines: ', 'Линии: ') + escapeHtml(lines.join(', ') || '—') + '</small></div>' +
         '<button type="button" class="favorite-open" data-focus-stop="' + escapeHtml(stop[0]) + '">' + t('Show', 'Покажи') + '</button>' +
-        '<button type="button" class="favorite-remove" data-remove-favorite="' + escapeHtml(stop[0]) + '" aria-label="' + t('Remove favorite', 'Премахни от любими') + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>' +
+        '<button type="button" class="favorite-remove" data-remove-favorite="' + escapeHtml(stop[0]) + '" aria-label="' + t('Remove favorite', 'Премахни от любими') + '">×</button>' +
         '</div>';
     }).join('');
   }
