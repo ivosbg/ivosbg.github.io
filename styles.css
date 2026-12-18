@@ -87,6 +87,7 @@ button{cursor:pointer}
 .fresh-badge{padding:4px 9px;border-radius:99px;background:rgba(20,163,95,.12);color:#0c7a45;font-size:11px;font-weight:800}
 .vehicle-list{flex:1;min-height:80px;overflow-y:auto;overflow-x:hidden;padding:0 10px 10px;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--line-2) transparent}
 .vehicle-row{position:relative;width:100%;display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 12px;border:0;border-radius:12px;background:transparent;text-align:left;transition:background .15s}
+.vehicle-row{content-visibility:auto;contain-intrinsic-size:56px;}
 .vehicle-row:hover{background:var(--soft)}
 .vehicle-row.selected{background:var(--brand-soft)}
 .vehicle-row.selected::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:3px;border-radius:0 3px 3px 0;background:var(--brand)}
