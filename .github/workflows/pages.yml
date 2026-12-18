@@ -40,20 +40,21 @@ jobs:
         run: |
           python - <<'PY'
           import urllib.request
-          url = 'https://gtfs.sofiatraffic.bg/api/v1/vehicle-positions'
-          request = urllib.request.Request(url, headers={
-              'Origin': 'https://ivosbg.github.io',
-              'User-Agent': 'SofiaMotion-CORS-check/1.0',
-          })
-          with urllib.request.urlopen(request, timeout=20) as response:
-              allowed = response.headers.get('Access-Control-Allow-Origin')
-              print('Upstream status:', response.status)
-              print('Content-Type:', response.headers.get('Content-Type'))
-              print('Access-Control-Allow-Origin:', allowed or '(missing)')
-              if allowed == '*' or allowed == 'https://ivosbg.github.io':
-                  print('RESULT: browser direct access appears to be allowed for this origin')
-              else:
-                  print('RESULT: browser direct access is not enabled for this origin; keep snapshot fallback')
+          for feed_name in ('vehicle-positions', 'trip-updates'):
+              url = f'https://gtfs.sofiatraffic.bg/api/v1/{feed_name}'
+              request = urllib.request.Request(url, headers={
+                  'Origin': 'https://ivosbg.github.io',
+                  'User-Agent': 'SofiaMotion-CORS-check/1.0',
+              })
+              with urllib.request.urlopen(request, timeout=20) as response:
+                  allowed = response.headers.get('Access-Control-Allow-Origin')
+                  print(f'{feed_name} upstream status:', response.status)
+                  print(f'{feed_name} content type:', response.headers.get('Content-Type'))
+                  print(f'{feed_name} Access-Control-Allow-Origin:', allowed or '(missing)')
+                  if allowed == '*' or allowed == 'https://ivosbg.github.io':
+                      print(f'RESULT: browser direct access is allowed for {feed_name}')
+                  else:
+                      print(f'RESULT: browser direct access is not enabled for {feed_name}; snapshot fallback remains active')
           PY
 
       - name: Check browser JavaScript syntax
