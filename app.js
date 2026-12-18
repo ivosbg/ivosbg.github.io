@@ -1666,8 +1666,9 @@
     if (window.matchMedia('(min-width: 769px)').matches) {
       toggleStopsLayer({ silent: true });
     }
-    // Hide vehicle DOM markers only while the map is actively zooming.
-    // Keep marker instances alive; restore and reconcile them as soon as zoom settles.
+    // Hide vehicle markers for the complete Leaflet zoom animation.
+    // Do not reconcile markers in zoomend: Leaflet may not have finalized
+    // its bounds yet. The following moveend handler performs that update.
     const mapContainer = map.getContainer();
     const hideVehiclesForZoom = () => {
       mapContainer.classList.add('vehicle-markers-zooming');
@@ -1678,35 +1679,11 @@
       }
     };
     const restoreVehiclesAfterZoom = () => {
-      requestAnimationFrame(() => {
-        mapContainer.classList.remove('vehicle-markers-zooming');
-        renderMarkers();
-      });
+      mapContainer.classList.remove('vehicle-markers-zooming');
     };
     map.on('zoomstart', hideVehiclesForZoom);
     map.on('zoomend', restoreVehiclesAfterZoom);
 
-    // Explicit multi-touch handling makes pinch-to-zoom behave the same
-    // as wheel/button zoom, including devices where Leaflet's zoomstart
-    // is delayed until the gesture is released.
-    let pinchRestoreTimer = null;
-    mapContainer.addEventListener('touchmove', (event) => {
-      if (event.touches && event.touches.length >= 2) {
-        clearTimeout(pinchRestoreTimer);
-        hideVehiclesForZoom();
-      }
-    }, { passive: true });
-    mapContainer.addEventListener('touchend', (event) => {
-      if (event.touches && event.touches.length >= 2) return;
-      clearTimeout(pinchRestoreTimer);
-      pinchRestoreTimer = setTimeout(() => {
-        if (!map._animatingZoom) restoreVehiclesAfterZoom();
-      }, 260);
-    }, { passive: true });
-    mapContainer.addEventListener('touchcancel', () => {
-      clearTimeout(pinchRestoreTimer);
-      pinchRestoreTimer = setTimeout(restoreVehiclesAfterZoom, 260);
-    }, { passive: true });
     map.on('moveend', () => {
       renderStops();
       renderMarkers();
