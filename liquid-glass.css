@@ -36,3 +36,57 @@
   .side-panel{background:linear-gradient(155deg,rgba(238,254,250,.86),rgba(185,230,221,.69) 60%,rgba(157,216,206,.62))}
   .vehicle-card{background:linear-gradient(145deg,rgba(240,255,251,.91),rgba(187,231,222,.74))}
 }
+
+
+/* Stronger, unmistakably teal glass tint (while keeping the surface see-through). */
+:root{
+  --lg-surface:rgba(20,184,166,.24);
+  --lg-surface-strong:rgba(20,184,166,.34);
+  --lg-surface-soft:rgba(20,184,166,.16);
+  --lg-edge:rgba(218,255,248,.92);
+  --lg-shadow:0 18px 52px rgba(0,91,82,.22),inset 0 1px 0 rgba(244,255,252,.96),inset 0 -1px 0 rgba(20,130,119,.24);
+}
+.topbar{
+  background:linear-gradient(180deg,rgba(218,250,244,.84),rgba(20,184,166,.25) 100%)!important;
+  border-bottom-color:rgba(205,250,242,.9);
+  box-shadow:0 7px 28px rgba(0,105,94,.14),inset 0 1px 0 rgba(255,255,255,.96);
+}
+.side-panel{
+  background:linear-gradient(145deg,rgba(225,252,246,.88),rgba(20,184,166,.30) 62%,rgba(13,148,136,.24))!important;
+  border-color:rgba(215,255,248,.94);
+  box-shadow:0 24px 70px rgba(0,91,82,.24),inset 0 1px 0 rgba(255,255,255,.98),inset 0 -1px 0 rgba(20,130,119,.24);
+}
+.vehicle-card,.about-dialog{
+  background:linear-gradient(145deg,rgba(230,253,248,.91),rgba(20,184,166,.32))!important;
+  border-color:rgba(218,255,249,.96);
+  box-shadow:0 24px 70px rgba(0,91,82,.25),inset 0 1px 0 rgba(255,255,255,.98),inset 0 -1px 0 rgba(20,130,119,.22);
+}
+.live-state,.icon-btn,.map-action,.zoom-stack,.map-legend,.map-credit,.toast{
+  background:linear-gradient(145deg,rgba(231,253,248,.88),rgba(20,184,166,.28))!important;
+  border-color:rgba(214,255,248,.94);
+  box-shadow:0 9px 26px rgba(0,91,82,.19),inset 0 1px 0 rgba(255,255,255,.98),inset 0 -1px 0 rgba(20,130,119,.20);
+}
+.search-box,.filter,.metric,.feature-setting,.favorite-stop-row,.source-card,
+.planner-option,.planner-field input,.feature-action,.favorite-open,.favorite-remove{
+  background:linear-gradient(145deg,rgba(233,254,249,.92),rgba(20,184,166,.24))!important;
+  border-color:rgba(205,250,242,.92);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.98),0 5px 16px rgba(0,91,82,.10);
+}
+.metric-main{
+  background:linear-gradient(145deg,rgba(224,252,245,.94),rgba(20,184,166,.34))!important;
+}
+.mobile-nav{
+  background:linear-gradient(145deg,rgba(225,252,246,.78),rgba(20,184,166,.34) 58%,rgba(13,148,136,.26))!important;
+  border-color:rgba(218,255,249,.96);
+  box-shadow:0 16px 42px rgba(0,91,82,.26),inset 0 1px 0 rgba(255,255,255,.99),inset 0 -1px 0 rgba(20,130,119,.24);
+}
+.mobile-nav .liquid-indicator{
+  background:linear-gradient(145deg,rgba(245,255,252,.96),rgba(20,184,166,.42) 58%,rgba(153,246,228,.76))!important;
+  border-color:rgba(255,255,255,.98);
+  box-shadow:inset 0 1.5px 1px rgba(255,255,255,.99),inset 0 -1px 3px rgba(0,91,82,.20),0 5px 16px rgba(0,91,82,.22);
+}
+@media(max-width:600px){
+  .topbar{background:linear-gradient(180deg,rgba(218,250,244,.86),rgba(20,184,166,.27))!important}
+  .side-panel{background:linear-gradient(155deg,rgba(225,252,246,.91),rgba(20,184,166,.34) 60%,rgba(13,148,136,.27))!important}
+  .vehicle-card{background:linear-gradient(145deg,rgba(230,253,248,.94),rgba(20,184,166,.36))!important}
+}
