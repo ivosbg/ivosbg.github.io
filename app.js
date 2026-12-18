@@ -1666,10 +1666,15 @@
     if (window.matchMedia('(min-width: 769px)').matches) {
       toggleStopsLayer({ silent: true });
     }
-    // Hide vehicle markers for the complete Leaflet zoom animation.
-    // Do not reconcile markers in zoomend: Leaflet may not have finalized
-    // its bounds yet. The following moveend handler performs that update.
+    // Hide vehicle markers during the whole zoom interaction, including
+    // the two-finger pinch phase before Leaflet starts its final zoom animation.
+    // Leaflet fires zoomstart only after a pinch has actually changed scale;
+    // its touch handler finishes the zoom animation after touchend.
     const mapContainer = map.getContainer();
+    let pinchGestureActive = false;
+    let pinchGestureEnded = false;
+    let pinchZoomStarted = false;
+    let pendingPinchRestore = 0;
     const hideVehiclesForZoom = () => {
       mapContainer.classList.add('vehicle-markers-zooming');
       markerAnimations.clear();
@@ -1680,9 +1685,51 @@
     };
     const restoreVehiclesAfterZoom = () => {
       mapContainer.classList.remove('vehicle-markers-zooming');
+      pinchGestureActive = false;
+      pinchGestureEnded = false;
+      pinchZoomStarted = false;
     };
-    map.on('zoomstart', hideVehiclesForZoom);
-    map.on('zoomend', restoreVehiclesAfterZoom);
+    const beginPinchGesture = (event) => {
+      if (!event.touches || event.touches.length < 2) return;
+      pinchGestureActive = true;
+      pinchGestureEnded = false;
+      pinchZoomStarted = false;
+      if (pendingPinchRestore) {
+        cancelAnimationFrame(pendingPinchRestore);
+        pendingPinchRestore = 0;
+      }
+      hideVehiclesForZoom();
+    };
+    const finishPinchGesture = () => {
+      if (!pinchGestureActive) return;
+      pinchGestureEnded = true;
+      // If the fingers were released without a real zoom, restore on the
+      // next paint. Otherwise zoomend restores after Leaflet's animation.
+      if (!pinchZoomStarted) {
+        pendingPinchRestore = requestAnimationFrame(() => {
+          pendingPinchRestore = requestAnimationFrame(() => {
+            pendingPinchRestore = 0;
+            if (pinchGestureActive && pinchGestureEnded && !pinchZoomStarted) {
+              restoreVehiclesAfterZoom();
+            }
+          });
+        });
+      }
+    };
+    mapContainer.addEventListener('touchstart', beginPinchGesture, { passive: true });
+    document.addEventListener('touchend', (event) => {
+      if (event.touches && event.touches.length < 2) finishPinchGesture();
+    }, { passive: true, capture: true });
+    document.addEventListener('touchcancel', finishPinchGesture, { passive: true, capture: true });
+    map.on('zoomstart', () => {
+      if (pinchGestureActive) pinchZoomStarted = true;
+      hideVehiclesForZoom();
+    });
+    map.on('zoomend', () => {
+      // A pinch zoom ends only after the user releases the fingers and the
+      // Leaflet zoom animation completes. Do not reveal markers mid-gesture.
+      if (!pinchGestureActive || pinchGestureEnded) restoreVehiclesAfterZoom();
+    });
 
     map.on('moveend', () => {
       renderStops();
