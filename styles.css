@@ -667,3 +667,29 @@ button:focus-visible,a:focus-visible,input:focus-visible{
   visibility:hidden!important;
   pointer-events:none!important;
 }
+
+/* ===== SOFIA MOTION · refined interaction polish ===== */
+@media (prefers-reduced-motion:no-preference){
+  /* Vehicle detail card: layered, quick content reveal with a matching exit. */
+  .vehicle-card:not(.hidden):not(.is-closing) .card-kicker{animation:sm-detail-in 360ms var(--motion-out) both}
+  .vehicle-card:not(.hidden):not(.is-closing) .card-title{animation:sm-detail-in 420ms 35ms var(--motion-out) both}
+  .vehicle-card:not(.hidden):not(.is-closing) .card-meta{animation:sm-detail-in 420ms 70ms var(--motion-out) both}
+  .vehicle-card:not(.hidden):not(.is-closing) .card-foot{animation:sm-detail-in 420ms 105ms var(--motion-out) both}
+  .vehicle-card:not(.hidden):not(.is-closing) .focus-vehicle{animation:sm-detail-in 420ms 135ms var(--motion-out) both}
+  .vehicle-card.is-closing{animation:sm-card-out 190ms cubic-bezier(.4,0,1,1) both}
+  .card-close{transition:transform 240ms var(--motion-spring),background-color 180ms ease,color 180ms ease}
+  .card-close:active{transform:scale(.88) rotate(-8deg)}
+  .filter{transition:transform 220ms var(--motion-spring),background-color 180ms ease,border-color 180ms ease,color 180ms ease}
+  .filter:active{transform:scale(.94)}
+  .vehicle-row.selected::before{transform-origin:center;animation:sm-selection-bar 240ms var(--motion-out) both}
+  .live-state i{animation:sm-live-breathe 2.4s ease-in-out infinite}
+  .live-state.error i,.live-state.stale i{animation:none}
+}
+@keyframes sm-detail-in{from{opacity:0;translate:0 7px}to{opacity:1;translate:0 0}}
+@keyframes sm-card-out{to{opacity:0;transform:translate3d(0,7px,0) scale(.985)}}
+@keyframes sm-selection-bar{from{scale:1 .35;opacity:.35}to{scale:1 1;opacity:1}}
+@keyframes sm-live-breathe{0%,100%{box-shadow:0 0 0 3px rgba(7,155,121,.13)}50%{box-shadow:0 0 0 6px rgba(7,155,121,.025)}}
+@media(prefers-reduced-motion:reduce){
+  .vehicle-card:not(.hidden) *, .vehicle-card.is-closing{animation:none!important}
+  .live-state i{animation:none!important}
+}
