@@ -121,3 +121,7 @@
 @media(prefers-reduced-motion:reduce){
   .map-action,.icon-btn,.feature-action,.favorite-open,.favorite-remove{transition:none!important}
 }
+
+/* Use the supplied Sofia tram artwork as the site identity. */
+.brand-mark{overflow:hidden;background:transparent!important;border:1px solid rgba(255,255,255,.82);box-shadow:0 3px 12px rgba(13,42,73,.18),inset 0 1px 0 rgba(255,255,255,.7)}
+.brand-mark img{display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit}
