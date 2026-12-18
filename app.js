@@ -1666,6 +1666,23 @@
     if (window.matchMedia('(min-width: 769px)').matches) {
       toggleStopsLayer({ silent: true });
     }
+    // Hide vehicle DOM markers only while the map is actively zooming.
+    // Keep marker instances alive; restore and reconcile them as soon as zoom settles.
+    const mapContainer = map.getContainer();
+    map.on('zoomstart', () => {
+      mapContainer.classList.add('vehicle-markers-zooming');
+      markerAnimations.clear();
+      if (markerAnimationFrame !== null) {
+        cancelAnimationFrame(markerAnimationFrame);
+        markerAnimationFrame = null;
+      }
+    });
+    map.on('zoomend', () => {
+      requestAnimationFrame(() => {
+        mapContainer.classList.remove('vehicle-markers-zooming');
+        renderMarkers();
+      });
+    });
     map.on('moveend', () => {
       renderStops();
       renderMarkers();
