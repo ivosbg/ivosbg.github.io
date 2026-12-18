@@ -308,7 +308,10 @@
     const distance = current.distanceTo(target);
     const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const onScreen = map.getBounds().pad(0.2).contains(target);
-    if (batterySaverMode || reduceMotion || document.hidden || !onScreen || distance < 3) {
+    // DOM marker animation is costly on touch devices and when the whole fleet is visible.
+    const heavyFleet = vehicleData.length > 90 || markerById.size > 90;
+    const phone = window.innerWidth <= 600;
+    if (batterySaverMode || heavyFleet || phone || reduceMotion || document.hidden || !onScreen || distance < 3) {
       markerAnimations.delete(marker);
       marker.setLatLng(target);
       return;
@@ -323,7 +326,11 @@
 
   function renderMarkers() {
     const visibleIds = new Set();
+    // Keep a generous buffer around the viewport so markers do not pop in at the screen edge.
+    const markerBounds = map.getBounds().pad(window.innerWidth <= 600 ? 0.45 : 0.65);
     for (const vehicle of visibleVehicles()) {
+      const isSelectedVehicle = selectedVehicle?.id === vehicle.id;
+      if (!isSelectedVehicle && !markerBounds.contains([vehicle.latitude, vehicle.longitude])) continue;
       visibleIds.add(vehicle.id);
       let marker = markerById.get(vehicle.id);
       const iconKey = `${vehicle.mode}:${routeLabel(vehicle)}`;
@@ -1077,7 +1084,8 @@
     for (const list of next.values()) list.sort((a, b) => a.arrivalTime - b.arrivalTime);
     arrivalsByStop = next;
     document.dispatchEvent(new CustomEvent('sofia-motion:arrivals', { detail: { arrivalsByStop } }));
-    if (stopsOn) renderStops();
+    // Stop popups read arrivals lazily when opened; rebuilding every stop marker
+    // on each arrivals refresh only creates needless DOM work.
   }
 
   async function loadArrivals() {
@@ -1638,7 +1646,10 @@
     if (window.matchMedia('(min-width: 769px)').matches) {
       toggleStopsLayer({ silent: true });
     }
-    map.on('moveend', renderStops);
+    map.on('moveend', () => {
+      renderStops();
+      renderMarkers();
+    });
     els.aboutBtn.addEventListener('click', () => els.aboutDialog.showModal());
     document.addEventListener('keydown', (event) => {
       if (event.key === '/' && !['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) {
