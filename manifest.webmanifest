@@ -9,8 +9,8 @@
   "theme_color": "#f7f7f7",
   "icons": [
     {
-      "src": "./icons/sofia-motion-192.jpg?v=20261218b",
-      "sizes": "192x192",
+      "src": "./icons/sofia-motion-logo.jpg?v=realimage-20261218",
+      "sizes": "any",
       "type": "image/jpeg",
       "purpose": "any"
     }
