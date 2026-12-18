@@ -190,7 +190,8 @@
       zoomControl: false, preferCanvas: true,
       zoomSnap: 0.25, zoomDelta: 0.5,
       wheelDebounceTime: 35, wheelPxPerZoomLevel: 90,
-      zoomAnimation: true, fadeAnimation: true, markerZoomAnimation: true,
+      // Avoid animating hundreds of DOM vehicle markers during wheel/pinch zoom.
+      zoomAnimation: true, fadeAnimation: false, markerZoomAnimation: false,
       easeLinearity: 0.22,
     }).setView(SOFIA, 13);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -997,32 +998,51 @@
   }
 
   function renderStops() {
-    if (!stopsGroup) return;
-    stopsGroup.clearLayers();
-    stopMarkersById.clear();
-    if (!stopsOn || !stopsData || map.getZoom() < STOPS_MIN_ZOOM) return;
+    if (!stopsGroup || !stopsData) return;
+    const zoom = map.getZoom();
     const bounds = map.getBounds().pad(0.25);
-    for (const stop of stopsData) {
-      if (!bounds.contains([stop[3], stop[4]])) continue;
-      const isMetroStop = (stop[8] || []).length > 0;
-      const radius = isMetroStop ? (map.getZoom() >= 16 ? 15 : 11) : (map.getZoom() >= 16 ? 7 : 5);
-      const marker = L.circleMarker([stop[3], stop[4]], { radius, weight: isMetroStop ? 3 : 2, color: '#fff', fillColor: stopColor(stop), fillOpacity: 1 })
-        .bindPopup(() => stopPopup(stop), { autoPan: false, maxWidth: 300 })
-        .addTo(stopsGroup);
-      marker.on('click', () => {
+    const shouldShow = stopsOn && zoom >= STOPS_MIN_ZOOM;
+    const visibleStopIds = new Set();
+
+    // Diff the visible stops instead of clearing and rebuilding the entire layer
+    // on every zoom/pan. This avoids hundreds of unnecessary SVG/DOM operations.
+    if (shouldShow) {
+      for (const stop of stopsData) {
         const stopId = String(stop[0]);
-        const target = L.latLng(stop[3], stop[4]);
-        const targetZoom = Math.max(map.getZoom(), 16);
-        const needsRecenter = map.getZoom() < 16 || map.getCenter().distanceTo(target) > 8;
-        if (needsRecenter) {
-          map.once('moveend', () => {
-            renderStops();
-            stopMarkersById.get(stopId)?.openPopup();
+        const latLng = [stop[3], stop[4]];
+        if (!bounds.contains(latLng)) continue;
+        visibleStopIds.add(stopId);
+        const isMetroStop = (stop[8] || []).length > 0;
+        const radius = isMetroStop ? (zoom >= 16 ? 15 : 11) : (zoom >= 16 ? 7 : 5);
+        let marker = stopMarkersById.get(stopId);
+
+        if (!marker) {
+          marker = L.circleMarker(latLng, {
+            radius, weight: isMetroStop ? 3 : 2, color: '#fff',
+            fillColor: stopColor(stop), fillOpacity: 1,
+          }).bindPopup(() => stopPopup(stop), { autoPan: false, maxWidth: 300 });
+          marker.on('click', () => {
+            const target = L.latLng(stop[3], stop[4]);
+            const targetZoom = Math.max(map.getZoom(), 16);
+            const needsRecenter = map.getZoom() < 16 || map.getCenter().distanceTo(target) > 8;
+            if (needsRecenter) {
+              map.once('moveend', () => stopMarkersById.get(stopId)?.openPopup());
+              map.flyTo(target, targetZoom, { animate: true, duration: 0.55 });
+            }
           });
-          map.flyTo(target, targetZoom, { animate: true, duration: 0.55 });
+          marker.addTo(stopsGroup);
+          stopMarkersById.set(stopId, marker);
+        } else if (marker.options.radius !== radius) {
+          marker.setStyle({ radius });
         }
-      });
-      stopMarkersById.set(String(stop[0]), marker);
+      }
+    }
+
+    for (const [stopId, marker] of stopMarkersById) {
+      if (!visibleStopIds.has(stopId)) {
+        stopsGroup.removeLayer(marker);
+        stopMarkersById.delete(stopId);
+      }
     }
   }
 
