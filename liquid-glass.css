@@ -183,3 +183,50 @@
   .side-panel{background:linear-gradient(155deg,rgba(241,255,252,.70),rgb(var(--lg-teal) / .18) 60%,rgb(var(--lg-deep) / .10))!important}
   .vehicle-card{background:linear-gradient(145deg,rgba(244,255,253,.74),rgb(var(--lg-teal) / .18))!important}
 }
+
+
+/* FINAL TRANSPARENCY OVERRIDE — deliberately low-opacity teal glass.
+   Higher selector specificity wins over the older .lg-refract rules in styles.css. */
+html body .topbar{
+  background:linear-gradient(145deg,rgba(236,255,251,.24),rgba(20,184,166,.055))!important;
+  -webkit-backdrop-filter:blur(13px) saturate(155%)!important;
+  backdrop-filter:blur(13px) saturate(155%)!important;
+}
+html body .side-panel{
+  background:linear-gradient(145deg,rgba(236,255,251,.27),rgba(20,184,166,.075) 58%,rgba(5,105,99,.045))!important;
+  -webkit-backdrop-filter:blur(15px) saturate(155%)!important;
+  backdrop-filter:blur(15px) saturate(155%)!important;
+}
+html body .vehicle-card,html body .about-dialog{
+  background:linear-gradient(145deg,rgba(239,255,252,.29),rgba(20,184,166,.075))!important;
+  -webkit-backdrop-filter:blur(15px) saturate(158%)!important;
+  backdrop-filter:blur(15px) saturate(158%)!important;
+}
+html body .map-action,html body .layer-switch,html body .zoom-stack,
+html body .map-legend,html body .map-credit,html body .live-state,
+html body .icon-btn,html body .toast{
+  background:linear-gradient(145deg,rgba(238,255,252,.25),rgba(20,184,166,.065))!important;
+  -webkit-backdrop-filter:blur(11px) saturate(160%)!important;
+  backdrop-filter:blur(11px) saturate(160%)!important;
+}
+html body .mobile-nav{
+  background:linear-gradient(145deg,rgba(236,255,251,.25),rgba(20,184,166,.09) 60%,rgba(5,105,99,.055))!important;
+  -webkit-backdrop-filter:blur(14px) saturate(165%)!important;
+  backdrop-filter:blur(14px) saturate(165%)!important;
+}
+html body .mobile-nav .liquid-indicator{
+  background:linear-gradient(145deg,rgba(248,255,253,.52),rgba(20,184,166,.22) 60%,rgba(153,246,228,.30))!important;
+  -webkit-backdrop-filter:blur(12px) saturate(165%)!important;
+  backdrop-filter:blur(12px) saturate(165%)!important;
+}
+html body .metric,html body .search-box,html body .filter,
+html body .feature-setting,html body .favorite-stop-row,html body .source-card,
+html body .planner-option,html body .planner-field input,
+html body .feature-action,html body .favorite-open,html body .favorite-remove{
+  background:linear-gradient(145deg,rgba(241,255,253,.34),rgba(20,184,166,.055))!important;
+}
+@media(max-width:600px){
+  html body .topbar{background:linear-gradient(145deg,rgba(236,255,251,.23),rgba(20,184,166,.055))!important}
+  html body .side-panel{background:linear-gradient(145deg,rgba(236,255,251,.26),rgba(20,184,166,.075) 58%,rgba(5,105,99,.045))!important}
+  html body .vehicle-card{background:linear-gradient(145deg,rgba(239,255,252,.28),rgba(20,184,166,.075))!important}
+}
