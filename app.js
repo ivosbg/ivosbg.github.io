@@ -1011,6 +1011,7 @@
     const bounds = map.getBounds().pad(0.25);
     const shouldShow = stopsOn && zoom >= STOPS_MIN_ZOOM;
     const visibleStopIds = new Set();
+    const newMarkers = [];
 
     // Diff the visible stops instead of clearing and rebuilding the entire layer
     // on every zoom/pan. This avoids hundreds of unnecessary SVG/DOM operations.
@@ -1027,7 +1028,7 @@
         if (!marker) {
           marker = L.circleMarker(latLng, {
             radius, weight: isMetroStop ? 3 : 2, color: '#fff',
-            fillColor: stopColor(stop), fillOpacity: 1,
+            fillColor: stopColor(stop), fillOpacity: 0, opacity: 0, className: 'stop-marker',
           }).bindPopup(() => stopPopup(stop), { autoPan: false, maxWidth: 300 });
           marker.on('click', () => {
             const target = L.latLng(stop[3], stop[4]);
@@ -1040,10 +1041,21 @@
           });
           marker.addTo(stopsGroup);
           stopMarkersById.set(stopId, marker);
-        } else if (marker.options.radius !== radius) {
-          marker.setStyle({ radius });
+          newMarkers.push([stopId, marker]);
+        } else if (marker.options.radius !== radius || marker.options.opacity !== 1 || marker.options.fillOpacity !== 1) {
+          marker.setStyle({ radius, opacity: 1, fillOpacity: 1 });
         }
       }
+    }
+
+    if (newMarkers.length) {
+      const reveal = () => {
+        for (const [stopId, marker] of newMarkers) {
+          if (stopsOn && stopMarkersById.get(stopId) === marker) marker.setStyle({ opacity: 1, fillOpacity: 1 });
+        }
+      };
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) reveal();
+      else requestAnimationFrame(reveal);
     }
 
     for (const [stopId, marker] of stopMarkersById) {
@@ -1165,9 +1177,14 @@
   async function toggleStopsLayer({ silent = false } = {}) {
     if (stopsOn) {
       stopsOn = false;
-      renderStops();
+      stopMarkersById.forEach((marker) => marker.setStyle({ opacity: 0, fillOpacity: 0 }));
       syncMobileNavState('map');
-      showToast('Stops hidden');
+      const fadeMs = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 180;
+      if (fadeMs) await new Promise((resolve) => setTimeout(resolve, fadeMs));
+      // A quick reselect during the fade keeps the markers and lets them fade back in.
+      if (stopsOn) return;
+      renderStops();
+      if (!silent) showToast('Stops hidden');
       return;
     }
     try {
@@ -1183,10 +1200,11 @@
       stopsOn = true;
       renderStops();
       syncMobileNavState('stops');
-      if (!silent && map.getZoom() < 15) map.flyTo(map.getCenter(), 15, { duration: 0.45 });
+      if (!silent && map.getZoom() < 15) map.flyTo(map.getCenter(), 15, { duration: 0.62 });
       if (!silent) showToast(`${stopsData.length} stops on the map`);
     } catch (error) {
       showToast(`Could not load stops: ${error.message}`);
+      if (!stopsOn) syncMobileNavState('map');
     } finally {
     }
   }
@@ -1593,7 +1611,7 @@
         if (tab === 'stops') {
           setMobilePanelCollapsed(true);
           if (!stopsOn) toggleStopsLayer();
-          else if (map.getZoom() < 15) map.flyTo(map.getCenter(), 15, { duration: 0.45 });
+          else if (map.getZoom() < 15) map.flyTo(map.getCenter(), 15, { duration: 0.62 });
         }
       };
       const navButtons = Array.from(els.mobileNav.querySelectorAll('button[data-nav]'));
@@ -1612,7 +1630,7 @@
         if (!navDragged) {
           clearTimeout(navHoldTimer);
           navHoldTimer = null;
-          els.mobileNav.classList.remove('is-holding');
+          if (!navPointer.held) els.mobileNav.classList.remove('is-holding');
         }
         navDragged = true;
         const tab = tabAtX(point.x);
@@ -1642,6 +1660,7 @@
           lastX: event.clientX,
           lastTab: button.dataset.nav,
           tab: button.dataset.nav,
+          held: false,
           rect,
         };
         els.mobileNav.style.setProperty('--liquid-x', button.dataset.nav === 'stops' ? '73px' : '0px');
@@ -1650,7 +1669,10 @@
         els.mobileNav.classList.remove('is-holding');
         clearTimeout(navHoldTimer);
         navHoldTimer = setTimeout(() => {
-          if (navPointer && !navDragged) els.mobileNav.classList.add('is-holding');
+          if (navPointer && !navDragged) {
+            navPointer.held = true;
+            els.mobileNav.classList.add('is-holding');
+          }
         }, 380);
         els.mobileNav.classList.add('is-pressed');
         els.mobileNav.setPointerCapture?.(event.pointerId);
