@@ -1630,6 +1630,16 @@
       let pendingNavPoint = null;
       let suppressNavClick = false;
       const tabAtX = (x) => x < navPointer.rect.left + navPointer.rect.width / 2 ? 'map' : 'stops';
+      const setNavLight = (point) => {
+        const lens = els.mobileNav.querySelector('.liquid-indicator');
+        if (!lens) return;
+        const rect = lens.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const x = Math.max(0, Math.min(100, ((point.x - rect.left) / rect.width) * 100));
+        const y = Math.max(0, Math.min(100, ((point.y - rect.top) / rect.height) * 100));
+        lens.style.setProperty('--liquid-light-x', x.toFixed(1) + '%');
+        lens.style.setProperty('--liquid-light-y', y.toFixed(1) + '%');
+      };
       const updateNavDrag = (point) => {
         if (!navPointer) return;
         const dx = point.x - navPointer.startX;
@@ -1650,6 +1660,7 @@
         const fingerX = Math.max(0, Math.min(maxX, point.x - navPointer.rect.left - 39));
         els.mobileNav.style.setProperty('--liquid-x', fingerX.toFixed(1) + 'px');
         els.mobileNav.style.setProperty('--liquid-stretch', String(Math.min(1.2, 1 + deltaX / 120)));
+        setNavLight(point);
         els.mobileNav.style.setProperty('--liquid-index', tab === 'stops' ? '1' : '0');
         setMobileNavAccent(tab);
         if (navPointer.lastTab !== tab) {
@@ -1673,6 +1684,7 @@
           rect,
         };
         els.mobileNav.style.setProperty('--liquid-x', button.dataset.nav === 'stops' ? '73px' : '0px');
+        setNavLight({ x: event.clientX, y: event.clientY });
         navDragged = false;
         pendingNavPoint = null;
         els.mobileNav.classList.remove('is-holding');
@@ -1714,6 +1726,11 @@
         navDragged = false;
         els.mobileNav.classList.remove('is-pressed', 'is-dragging', 'is-holding');
         els.mobileNav.style.setProperty('--liquid-stretch', '1');
+        const navLens = els.mobileNav.querySelector('.liquid-indicator');
+        if (navLens) {
+          navLens.style.setProperty('--liquid-light-x', '28%');
+          navLens.style.setProperty('--liquid-light-y', '8%');
+        }
         if (shouldActivate) {
           activateMobileTab(nextTab);
           suppressNavClick = true;
