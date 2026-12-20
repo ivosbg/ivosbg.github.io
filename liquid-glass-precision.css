@@ -1,0 +1,268 @@
+/* Sofia Motion — Liquid Glass precision pass.
+   A web approximation of Apple's layered material: readable diffusion, a dark optical edge,
+   bright specular light, and a small elastic lens reserved for navigation and controls. */
+
+@property --liquid-light-x {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 28%;
+}
+@property --liquid-light-y {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 8%;
+}
+
+html body {
+  --rim: conic-gradient(from var(--a, 0deg),
+    rgba(255,255,255,.95) 0deg,
+    rgb(56 189 248 / .62) 48deg,
+    rgba(7,14,24,.82) 112deg,
+    rgb(45 212 191 / .58) 190deg,
+    rgb(167 139 250 / .48) 258deg,
+    rgba(255,255,255,.92) 330deg,
+    rgba(255,255,255,.95) 360deg);
+}
+
+/* Dark optical edge and a clearer upper specular line. */
+html[data-theme="dark"] body .topbar,
+html[data-theme="dark"] body .side-panel,
+html[data-theme="dark"] body .vehicle-card,
+html[data-theme="dark"] body .about-dialog {
+  border-color: rgba(235,246,255,.18) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.24),
+    inset 0 -1.5px 0 rgba(0,0,0,.62),
+    inset 1px 0 0 rgb(56 189 248 / .10),
+    inset -1px 0 0 rgb(167 139 250 / .10),
+    0 26px 60px -22px rgba(0,0,0,.72) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(165%) contrast(1.04) !important;
+  backdrop-filter: blur(20px) saturate(165%) contrast(1.04) !important;
+}
+html[data-theme="dark"] body .topbar {
+  background:
+    radial-gradient(110% 160% at 18% 0%, rgba(255,255,255,.13), transparent 62%),
+    linear-gradient(160deg, rgba(47,62,77,.55), rgba(7,14,22,.68) 74%) !important;
+}
+html[data-theme="dark"] body .side-panel,
+html[data-theme="dark"] body .vehicle-card,
+html[data-theme="dark"] body .about-dialog {
+  background:
+    radial-gradient(95% 48% at 12% 0%, rgba(255,255,255,.10), transparent 72%),
+    linear-gradient(145deg, rgba(35,49,65,.70), rgba(9,17,27,.78) 58%, rgba(5,11,19,.84)) !important;
+}
+
+/* Small floating controls get the clearest rim and stronger color spill. */
+html[data-theme="dark"] body .map-action,
+html[data-theme="dark"] body .layer-switch,
+html[data-theme="dark"] body .zoom-stack,
+html[data-theme="dark"] body .map-legend,
+html[data-theme="dark"] body .map-credit,
+html[data-theme="dark"] body .live-state,
+html[data-theme="dark"] body .icon-btn {
+  background:
+    radial-gradient(120% 105% at 15% 0%, rgba(255,255,255,.17), transparent 58%),
+    linear-gradient(150deg, rgba(58,75,92,.46), rgba(14,22,32,.61) 58%, rgba(5,10,18,.72)) !important;
+  border: 1px solid rgba(239,248,255,.26) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.38),
+    inset 0 -1.5px 0 rgba(0,0,0,.62),
+    inset 1px 0 1px rgb(56 189 248 / .28),
+    inset -1px 0 1px rgb(167 139 250 / .24),
+    0 9px 22px -12px rgba(0,0,0,.84),
+    0 12px 24px -18px rgb(56 189 248 / .34) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(185%) brightness(1.04) !important;
+  backdrop-filter: blur(12px) saturate(185%) brightness(1.04) !important;
+}
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  html[data-theme="dark"] body .map-action,
+  html[data-theme="dark"] body .icon-btn,
+  html[data-theme="dark"] body .zoom-stack {
+    transition: transform .24s cubic-bezier(.2,.8,.2,1), color .2s ease, box-shadow .22s ease !important;
+  }
+  html[data-theme="dark"] body .map-action:hover,
+  html[data-theme="dark"] body .icon-btn:hover,
+  html[data-theme="dark"] body .zoom-stack:hover {
+    transform: translateY(-1px);
+    box-shadow:
+      inset 0 1px 0 rgba(255,255,255,.48),
+      inset 0 -1px 0 rgba(0,0,0,.58),
+      inset 1px 0 1px rgb(56 189 248 / .36),
+      inset -1px 0 1px rgb(167 139 250 / .32),
+      0 12px 25px -12px rgba(0,0,0,.88),
+      0 0 16px -10px rgb(56 189 248 / .58) !important;
+  }
+}
+
+/* The tab shell stays dark enough for labels; its moving lens carries the clear glass. */
+html body .mobile-nav {
+  --liquid-accent-rgb: 56 189 248;
+  --liquid-edge-rgb: 45 212 191;
+  background:
+    radial-gradient(110% 95% at 16% 0%, rgba(255,255,255,.18), transparent 58%),
+    linear-gradient(155deg, rgba(48,62,78,.52), rgba(13,20,30,.66) 63%, rgba(5,10,18,.76)) !important;
+  border: 1px solid rgba(245,250,255,.34) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.46),
+    inset 0 -1.5px 0 rgba(0,0,0,.7),
+    inset 1px 0 0 rgb(56 189 248 / .18),
+    inset -1px 0 0 rgb(167 139 250 / .18),
+    0 18px 42px -18px rgba(0,0,0,.84),
+    0 0 28px -22px rgb(var(--liquid-accent-rgb) / .62) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(185%) brightness(1.05) !important;
+  backdrop-filter: blur(14px) saturate(185%) brightness(1.05) !important;
+  transition: box-shadow .32s ease, border-color .25s ease !important;
+}
+html body .mobile-nav::before {
+  background:
+    radial-gradient(105px 58px at var(--mx, 20px) var(--my, 5px), rgba(255,255,255,.18), transparent 100%),
+    linear-gradient(145deg, rgba(255,255,255,.11), transparent 44%, rgba(0,0,0,.08)) !important;
+}
+html body .mobile-nav .liquid-indicator {
+  background:
+    radial-gradient(ellipse 58% 90% at var(--liquid-light-x, 28%) var(--liquid-light-y, 8%), rgba(255,255,255,.54), transparent 100%),
+    linear-gradient(165deg, rgba(255,255,255,.22), rgb(var(--liquid-accent-rgb) / .24) 34%, rgba(24,36,51,.24) 68%, rgb(var(--liquid-edge-rgb) / .22)) !important;
+  border: 1px solid rgba(248,252,255,.68) !important;
+  box-shadow:
+    inset 0 1px .5px rgba(255,255,255,.88),
+    inset 0 -1.5px 1px rgba(0,0,0,.64),
+    inset 1px 0 1px rgb(var(--liquid-accent-rgb) / .60),
+    inset -1px 0 1px rgb(var(--liquid-edge-rgb) / .54),
+    0 0 0 1px rgba(0,0,0,.30),
+    0 7px 17px rgba(0,0,0,.34),
+    0 10px 24px -12px rgb(var(--liquid-edge-rgb) / .56) !important;
+  -webkit-backdrop-filter: blur(3px) saturate(195%) brightness(1.08) !important;
+  backdrop-filter: blur(3px) saturate(195%) brightness(1.08) !important;
+  filter: none !important;
+  transition:
+    transform .48s cubic-bezier(.2,.82,.22,1),
+    scale .32s cubic-bezier(.2,.82,.22,1),
+    translate .32s cubic-bezier(.2,.82,.22,1),
+    border-radius .28s ease,
+    border-color .22s ease,
+    box-shadow .28s ease,
+    --liquid-light-x .24s ease,
+    --liquid-light-y .24s ease !important;
+}
+html body .mobile-nav .liquid-indicator::before {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  border: 1px solid rgba(255,255,255,.22);
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    linear-gradient(150deg, rgba(255,255,255,.25), transparent 38%, transparent 68%, rgb(var(--liquid-edge-rgb) / .16)),
+    linear-gradient(90deg, rgb(var(--liquid-accent-rgb) / .13), transparent 15%, transparent 84%, rgb(var(--liquid-edge-rgb) / .16));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.38), inset 0 -1px 0 rgba(0,0,0,.48);
+}
+html body .mobile-nav .liquid-indicator::after {
+  inset: 0 !important;
+  height: auto !important;
+  border-radius: inherit;
+  filter: none !important;
+  opacity: .94 !important;
+  mix-blend-mode: screen;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 42% 46% at var(--liquid-light-x, 28%) var(--liquid-light-y, 8%), rgba(255,255,255,.68), transparent 100%),
+    linear-gradient(180deg, rgba(255,255,255,.26), transparent 44%, rgba(0,0,0,.12)) !important;
+}
+html body .mobile-nav button {
+  color: rgba(232,242,250,.72);
+  transition: color .22s ease, transform .24s cubic-bezier(.2,.85,.25,1) !important;
+}
+html body .mobile-nav button.active {
+  color: rgb(var(--liquid-accent-rgb)) !important;
+  text-shadow: 0 0 10px rgb(var(--liquid-accent-rgb) / .30);
+}
+html body .mobile-nav button.active svg {
+  filter: drop-shadow(0 1px 2px rgba(255,255,255,.38)) drop-shadow(0 2px 6px rgb(var(--liquid-accent-rgb) / .28)) !important;
+}
+
+/* A press lifts the lens; holding thickens it; dragging stretches it under the finger. */
+@media (prefers-reduced-motion:no-preference) {
+  html body .mobile-nav.is-pressed .liquid-indicator {
+    translate: 0 -1px;
+    scale: 1.07 1.08;
+    border-color: rgba(255,255,255,.84) !important;
+  }
+  html body .mobile-nav.is-holding .liquid-indicator {
+    translate: 0 -3px;
+    scale: 1.14 1.16;
+    filter: url(#nav-liquid-distortion);
+    box-shadow:
+      inset 0 1px 1px rgba(255,255,255,.94),
+      inset 0 -2px 2px rgba(0,0,0,.68),
+      inset 1px 0 1px rgb(var(--liquid-accent-rgb) / .74),
+      inset -1px 0 1px rgb(var(--liquid-edge-rgb) / .68),
+      0 12px 26px rgba(0,0,0,.44),
+      0 0 20px -8px rgb(var(--liquid-accent-rgb) / .48) !important;
+  }
+  html body .mobile-nav.is-dragging .liquid-indicator {
+    translate: 0 -2px;
+    scale: 1.03 1.04;
+    transition: none !important;
+  }
+  html body .mobile-nav.is-dragging.is-holding .liquid-indicator {
+    scale: 1.10 1.08;
+  }
+  html body .mobile-nav.is-dragging button.active { transform: scale(1.035); }
+}
+@supports (backdrop-filter: url(#lg-refract)) {
+  html.lg-refract body .mobile-nav .liquid-indicator {
+    -webkit-backdrop-filter: url(#lg-refract) blur(2px) saturate(185%) brightness(1.07) !important;
+    backdrop-filter: url(#lg-refract) blur(2px) saturate(185%) brightness(1.07) !important;
+  }
+}
+@media (prefers-reduced-transparency:reduce) {
+  html body .mobile-nav {
+    background: rgba(19,27,38,.96) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  html body .mobile-nav .liquid-indicator {
+    background: rgba(53,76,96,.96) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    filter: none !important;
+  }
+}
+@media (prefers-reduced-motion:reduce) {
+  html body .mobile-nav,
+  html body .mobile-nav .liquid-indicator,
+  html body .mobile-nav button,
+  html body .mobile-nav button svg {
+    transition: none !important;
+    animation: none !important;
+  }
+  html body .mobile-nav .liquid-indicator {
+    translate: none !important;
+    scale: 1 !important;
+    filter: none !important;
+  }
+}
+
+/* Clear/tinted light appearance keeps the same dark bevel with a softer pale surface. */
+html:not([data-theme="dark"]) body .mobile-nav {
+  background:
+    radial-gradient(110% 95% at 16% 0%, rgba(255,255,255,.56), transparent 58%),
+    linear-gradient(155deg, rgba(225,235,246,.70), rgba(185,202,221,.68) 63%, rgba(126,149,174,.60)) !important;
+  border-color: rgba(255,255,255,.62) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.88),
+    inset 0 -1.5px 0 rgba(23,38,53,.34),
+    0 18px 42px -18px rgba(22,39,58,.38) !important;
+}
+html:not([data-theme="dark"]) body .mobile-nav .liquid-indicator {
+  background:
+    radial-gradient(ellipse 58% 90% at var(--liquid-light-x, 28%) var(--liquid-light-y, 8%), rgba(255,255,255,.78), transparent 100%),
+    linear-gradient(165deg, rgba(255,255,255,.58), rgb(var(--liquid-accent-rgb) / .30) 38%, rgba(209,224,237,.25) 68%, rgb(var(--liquid-edge-rgb) / .26)) !important;
+  border-color: rgba(255,255,255,.92) !important;
+  box-shadow:
+    inset 0 1px .5px rgba(255,255,255,.98),
+    inset 0 -1.5px 1px rgba(30,48,66,.32),
+    inset 1px 0 1px rgb(var(--liquid-accent-rgb) / .55),
+    inset -1px 0 1px rgb(var(--liquid-edge-rgb) / .48),
+    0 7px 18px rgba(31,53,75,.22) !important;
+}
