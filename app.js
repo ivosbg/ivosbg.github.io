@@ -1163,8 +1163,16 @@
     }
   }
 
+  function setMobileNavAccent(tab) {
+    if (!els.mobileNav) return;
+    const isStops = tab === 'stops';
+    els.mobileNav.style.setProperty('--liquid-accent-rgb', isStops ? '45 212 191' : '56 189 248');
+    els.mobileNav.style.setProperty('--liquid-edge-rgb', isStops ? '167 139 250' : '45 212 191');
+  }
+
   function syncMobileNavState(tab = stopsOn ? 'stops' : 'map') {
     if (!els.mobileNav) return;
+    setMobileNavAccent(tab);
     els.mobileNav.querySelectorAll('button[data-nav]').forEach((button) => {
       const active = button.dataset.nav === tab;
       button.classList.toggle('active', active);
@@ -1643,6 +1651,7 @@
         els.mobileNav.style.setProperty('--liquid-x', fingerX.toFixed(1) + 'px');
         els.mobileNav.style.setProperty('--liquid-stretch', String(Math.min(1.2, 1 + deltaX / 120)));
         els.mobileNav.style.setProperty('--liquid-index', tab === 'stops' ? '1' : '0');
+        setMobileNavAccent(tab);
         if (navPointer.lastTab !== tab) {
           navPointer.lastTab = tab;
           navButtons.forEach((button) => button.classList.toggle('active', button.dataset.nav === tab));
