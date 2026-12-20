@@ -5,6 +5,7 @@
   const HISTORY_KEY = 'sofia-motion-observed-history-v1';
   const NOTIFICATIONS_KEY = 'sofia-motion-notifications-enabled-v1';
   const POWER_KEY = 'sofia-motion-battery-saver-v1';
+  const THEME_KEY = 'sofia-motion-theme-v1';
   const NOTIFIED_KEY = 'sofia-motion-notified-arrivals-v1';
   const HISTORY_WINDOW_MS = 2 * 60 * 60 * 1000;
   const HISTORY_SAMPLE_MS = 60 * 1000;
@@ -17,10 +18,39 @@
   const historyButton = $('historyVehicle');
   const notificationsButton = $('notificationsToggle');
   const batteryButton = $('batterySaverToggle');
+  const themeButton = $('themeToggle');
   const api = () => window.SofiaMotion;
   const isBg = () => document.documentElement.lang === 'bg';
   const t = (en, bg) => isBg() ? bg : en;
   const toast = (en, bg) => api()?.showToast(t(en, bg));
+  let theme = (() => {
+    try { return localStorage.getItem(THEME_KEY) === 'light' ? 'light' : 'dark'; }
+    catch (_) { return 'dark'; }
+  })();
+
+  function applyTheme(nextTheme, persist = true) {
+    theme = nextTheme === 'light' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = theme;
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeMeta) themeMeta.content = theme === 'dark' ? '#081214' : '#f7f7f7';
+    const schemeMeta = document.querySelector('meta[name="color-scheme"]');
+    if (schemeMeta) schemeMeta.content = theme;
+    const appleMeta = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
+    if (appleMeta) appleMeta.content = theme === 'dark' ? 'black' : 'default';
+    if (persist) {
+      try { localStorage.setItem(THEME_KEY, theme); }
+      catch (_) { toast('Could not save your appearance preference.', 'Настройката за външен вид не може да бъде запазена.'); }
+    }
+  }
+
+  function toggleTheme() {
+    applyTheme(theme === 'dark' ? 'light' : 'dark');
+    updateFeatureText();
+    toast(
+      theme === 'dark' ? 'Dark appearance enabled.' : 'Light appearance enabled.',
+      theme === 'dark' ? 'Тъмният изглед е включен.' : 'Светлият изглед е включен.'
+    );
+  }
 
   function readJSON(key, fallback) {
     try {
@@ -99,6 +129,11 @@
     $('notificationsDescription').textContent = t('Alerts for arrivals within 3 minutes at your favorite stops.', 'Известия за превозни средства до 3 минути от любимите спирки.');
     $('batteryTitle').textContent = t('Battery saver', 'Пестене на батерия');
     $('batteryDescription').textContent = t('Refresh less often and stop vehicle animations.', 'По-рядко обновяване и без анимации на превозните средства.');
+    $('appearanceTitle').textContent = t('Appearance', 'Външен вид');
+    $('appearanceDescription').textContent = t('Choose dark or light colors for the map and controls.', 'Избери тъмни или светли цветове за картата и контролите.');
+    themeButton.textContent = theme === 'dark' ? t('Dark', 'Тъмна') : t('Light', 'Светла');
+    themeButton.classList.toggle('is-active', theme === 'dark');
+    themeButton.setAttribute('aria-pressed', String(theme === 'dark'));
     $('favoritesHeading').textContent = t('Favorite stops', 'Любими спирки');
     $('featuresFootnote').textContent = t(
       'Favorites and movement history are stored only in this browser. Observed distance is an estimate from sampled GPS points, not lifetime mileage. Alerts are checked while the site is open in the foreground. iPhone requires Home Screen installation; full background alerts need a push server.',
@@ -360,6 +395,7 @@
   }
   if (notificationsButton) notificationsButton.addEventListener('click', toggleNotifications);
   if (batteryButton) batteryButton.addEventListener('click', toggleBatterySaver);
+  if (themeButton) themeButton.addEventListener('click', toggleTheme);
   if (historyButton) historyButton.addEventListener('click', toggleVehicleHistory);
 
   document.addEventListener('click', (event) => {
@@ -399,6 +435,7 @@
   document.addEventListener('sofia-motion:vehicle-cleared', () => updateHistoryUI(null));
   document.addEventListener('sofia-motion:language', updateFeatureText);
 
+  applyTheme(theme, false);
   document.body.classList.toggle('power-save', batterySaverEnabled);
   api()?.setBatterySaver(batterySaverEnabled);
   initializeServiceWorker();
