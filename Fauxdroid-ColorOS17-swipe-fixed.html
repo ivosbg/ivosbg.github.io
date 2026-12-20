@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Fauxdroid</title>
+<meta name="claude:search" content="Fauxdroid is a pretend ColorOS-style phone that runs in the browser. It has a purple home screen with a big glass clock, a weather widget, app icons and a dock, plus a frosted control center you pull down with sliders, a media tile and round toggles. Apps zoom out of their icons. It imitates ColorOS 17 and is not real Android.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--u:calc(min(min(100vw,480px)/688,100svh/1640));--apbg:#f3f3f7;--aptx:#15151a;--apsf:#fff;box-sizing:border-box}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--apbg:#17171c;--aptx:#eee;--apsf:#26262d}}
+:root[data-theme=dark]{--apbg:#17171c;--aptx:#eee;--apsf:#26262d}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#000;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button{font:inherit;color:inherit;border:0;background:none}
+#ph{position:fixed;inset:0;max-width:480px;margin:0 auto;overflow:hidden;
+background:radial-gradient(60% 38% at 85% 88%,#ff8a3d 0,transparent 62%),radial-gradient(75% 42% at 8% 62%,#d94bd0 0,transparent 66%),radial-gradient(60% 38% at 90% 22%,#3d5bff 0,transparent 62%),linear-gradient(165deg,#1b1450,#3a1b78 45%,#6a2c91)}
+#sb{position:absolute;top:0;left:0;right:0;z-index:50;display:flex;justify-content:space-between;align-items:center;padding:calc(env(safe-area-inset-top,0px) + 8px) 22px 8px;font-size:14px;font-weight:500;touch-action:none}
+#sbr{display:flex;gap:7px;align-items:center;font-size:11px}
+.bat{background:rgba(255,255,255,.3);border-radius:7px;padding:1px 6px;font-size:11px;font-weight:700}
+#home{position:absolute;inset:0;padding:calc(env(safe-area-inset-top,0px) + 56px) 18px 0;display:flex;flex-direction:column;transition:transform .45s cubic-bezier(.3,.8,.3,1),filter .45s,opacity .45s}
+#home.back{transform:scale(1.035);filter:blur(5px);opacity:.56}
+#dl{text-align:center;font-size:15px;opacity:.9;margin-top:6px}
+#clk{text-align:center;font-size:clamp(76px,24vw,108px);font-weight:700;line-height:1.05;letter-spacing:2px;background:linear-gradient(180deg,rgba(255,255,255,.6),rgba(255,255,255,.2));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:14px}
+#wd{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:8px}
+.w{aspect-ratio:1.04;border-radius:30px;padding:14px;position:relative}
+#wx{background:linear-gradient(180deg,#78b4f0,#3f78d8);color:#fff}
+#wx small{font-size:13px;display:block}#wx b{font-size:40px;font-weight:500;display:block;margin-top:4px}#wx i{position:absolute;right:14px;top:14px;font-style:normal;font-size:26px}#wx em{position:absolute;bottom:14px;left:14px;font-style:normal;font-size:13px}
+#fo{background:rgba(255,255,255,.22);display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:16px;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)}
+#fo span{border-radius:16px;display:grid;place-items:center;font-size:24px}
+#al{text-align:center;font-size:11px;margin:-2px 0 14px 50%;opacity:.9}
+.g{display:grid;grid-template-columns:repeat(4,1fr);gap:18px 6px}
+.ic{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:11px;text-shadow:0 1px 3px rgba(0,0,0,.35);cursor:pointer;transition:opacity .25s,transform .35s cubic-bezier(.3,1.4,.5,1)}
+.ic i{width:calc(min(100vw,480px)*.155);height:calc(min(100vw,480px)*.155);border-radius:27%;display:grid;place-items:center;font-style:normal;font-size:28px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.4),0 6px 14px rgba(0,0,0,.2);transition:transform .35s cubic-bezier(.3,1.5,.5,1)}
+.ic:active i{transform:scale(.9);box-shadow:inset 0 0 0 1px rgba(255,255,255,.6),0 0 22px rgba(255,255,255,.55)}
+#dots{display:flex;gap:6px;justify-content:center;margin:auto 0 12px}
+#dots b{width:5px;height:5px;border-radius:50%;background:rgba(255,255,255,.5)}#dots b:first-child{background:#fff}
+#dock{display:flex;justify-content:space-around;padding:0 0 calc(env(safe-area-inset-bottom,0px) + 16px)}
+#app{position:absolute;inset:0;z-index:20;background:var(--apbg);color:var(--aptx);padding:calc(env(safe-area-inset-top,0px) + 56px) 20px calc(48px + env(safe-area-inset-bottom,0px));overflow:auto;transform-origin:var(--ox,50%) var(--oy,50%);clip-path:inset(0 round 0);transition:transform .5s cubic-bezier(.22,1,.36,1),clip-path .5s cubic-bezier(.22,1,.36,1),opacity 0s}
+#app.hide{transform:scale(.22);clip-path:inset(var(--ct,40%) var(--cr,40%) var(--cb,40%) var(--cl,40%) round 91px);opacity:0;pointer-events:none;transition:transform .42s cubic-bezier(.3,.8,.3,1),clip-path .42s cubic-bezier(.3,.8,.3,1),opacity 0s .46s}
+#app.drag{transition:none}
+#app>:not(#gh){animation:ci .45s .1s cubic-bezier(.22,1,.36,1) both}
+@keyframes ci{from{opacity:0;transform:translateY(14px)}}
+#gh{position:absolute;inset:0;z-index:50;pointer-events:none;opacity:0;transition:opacity .3s .04s}
+#gh span{position:absolute;left:var(--ox,50%);top:var(--oy,50%);transform:translate(-50%,-50%);font-size:127px;line-height:1}
+#app.hide #gh{opacity:1;transition:opacity .12s}
+#app h2{font-weight:500;font-size:30px;margin-bottom:16px}
+.card{background:var(--apsf);border-radius:24px;padding:18px;margin-bottom:12px;box-shadow:0 1px 0 rgba(0,0,0,.04)}
+.card small{display:block;opacity:.6;margin-top:3px}
+.dg{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.dg button{padding:18px 0;border-radius:22px;background:var(--apsf);color:var(--aptx);font-size:22px}
+#hb{position:absolute;left:0;right:0;bottom:0;height:44px;z-index:25;touch-action:none;cursor:grab}
+/* control center */
+#cc{position:absolute;inset:0;z-index:30;padding:calc(env(safe-area-inset-top,0px) + 56px + 24*var(--u)) calc((100% - 560*var(--u))/2) 0;transform:translateY(-110%);transition:transform .65s cubic-bezier(.3,1.35,.5,1);overflow:hidden;
+background:radial-gradient(70% 28% at 8% 24%,#b85a2c 0,transparent 70%),radial-gradient(45% 26% at 100% 52%,#c8453a 0,transparent 70%),radial-gradient(60% 26% at 0 86%,#4e9a4c 0,transparent 65%),radial-gradient(60% 26% at 12% 64%,#4a4a9a 0,transparent 65%),radial-gradient(50% 26% at 100% 90%,#b04060 0,transparent 65%),linear-gradient(180deg,#7a4030,#8a6a6a 58%,#6a5a62)}
+#cc::after{content:'';position:absolute;inset:0;pointer-events:none;opacity:.28;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
+#cc.open{transform:none}
+.hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:calc(36*var(--u));font-size:calc(28*var(--u))}
+.hd div{display:flex;gap:calc(24*var(--u))}
+.bt{width:calc(60*var(--u));height:calc(60*var(--u));border-radius:50%;display:grid;place-items:center;font-size:calc(28*var(--u))}
+.gl{background:rgba(255,255,255,.2);-webkit-backdrop-filter:blur(26px);backdrop-filter:blur(26px);box-shadow:inset 0 0 0 calc(2*var(--u)) rgba(255,255,255,.4),inset 0 calc(8*var(--u)) calc(18*var(--u)) rgba(255,255,255,.18)}
+.gr{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(4,calc(118*var(--u)));gap:calc(28*var(--u)) calc(30*var(--u));grid-template-areas:"a s" "m s" "m w" "n i"}
+.tl{border-radius:calc(44*var(--u));padding:calc(18*var(--u));display:flex;align-items:center;gap:calc(18*var(--u));font-size:calc(28*var(--u));line-height:1.1;position:relative}
+.cc2{width:calc(80*var(--u));height:calc(80*var(--u));border-radius:50%;display:grid;place-items:center;flex:none;font-size:calc(40*var(--u));background:rgba(255,255,255,.22);transition:background .3s,transform .4s cubic-bezier(.3,1.6,.5,1)}
+.tl small,.cb small{display:block;opacity:.7;font-size:.85em}
+.on .cc2,.cc2.on{background:rgba(255,255,255,.92)}
+.gi{color:transparent;text-shadow:0 0 0 #fff}.on .gi,.gi.on{text-shadow:0 0 0 #1a5cff}
+#sl{grid-area:s;display:grid;grid-template-columns:1fr 1fr;gap:calc(26*var(--u))}
+.sv{position:relative;border-radius:calc(60*var(--u));overflow:hidden;touch-action:none}
+.sv i{position:absolute;left:0;right:0;bottom:0;background:#efe6e2}
+.sv b{position:absolute;left:0;right:0;bottom:calc(34*var(--u));text-align:center;font-size:calc(46*var(--u));font-weight:400;pointer-events:none}
+#md{grid-area:m;flex-direction:column;align-items:stretch;justify-content:space-between;padding:calc(26*var(--u))}
+#md .top{display:flex;justify-content:space-between}
+#md .art{width:calc(80*var(--u));height:calc(80*var(--u));border-radius:calc(14*var(--u));background:rgba(255,255,255,.2);display:grid;place-items:center}
+#md .ctl{display:flex;justify-content:space-around;font-size:calc(34*var(--u))}
+#snd{grid-area:n;justify-content:space-around;padding:calc(14*var(--u))}
+.sm{width:calc(80*var(--u));height:calc(80*var(--u));border-radius:50%;display:grid;place-items:center;font-size:calc(36*var(--u))}
+.sm.on{background:rgba(255,255,255,.92)}.sm.on .gi{text-shadow:0 0 0 #e8392b}
+.ck{display:grid;grid-template-columns:repeat(4,1fr);gap:calc(38*var(--u)) calc(30*var(--u));margin-top:calc(40*var(--u))}
+.cb{text-align:center;font-size:calc(23*var(--u));line-height:1.15}
+.cb .cc2{width:100%;height:auto;aspect-ratio:1;margin-bottom:calc(8*var(--u));font-size:calc(52*var(--u))}
+.cb .cc2:active{transform:scale(.88)}
+#cd{display:flex;gap:7px;justify-content:center;margin-top:calc(30*var(--u))}#cd b{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.45)}#cd b:first-child{background:#fff}
+#cc.open .tl,#cc.open .sv,#cc.open .cb{animation:up .6s cubic-bezier(.3,1.4,.5,1) both;animation-delay:calc(var(--i,0)*30ms)}
+@keyframes up{from{opacity:0;transform:translateY(24px) scale(.94)}}
+#qg{position:absolute;left:0;right:0;bottom:0;height:34px;touch-action:none;z-index:2}
+#qg::after{content:'';position:absolute;left:50%;top:12px;width:44px;height:5px;margin-left:-22px;border-radius:3px;background:rgba(255,255,255,.6)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}#app,#app.hide,#home,#cc{transition:opacity .15s}}
+
+/* ColorOS 17-inspired Living Flow refresh */
+:root{
+  --apbg:#f4f5fa;
+  --aptx:#171923;
+  --apsf:rgba(255,255,255,.88);
+  --app-line:rgba(25,34,65,.07);
+  --u:calc(min(min(100vw,480px)/688,100svh/1640));
+}
+:root[data-theme=dark]{
+  --apbg:#11131b;
+  --aptx:#f3f4fb;
+  --apsf:rgba(37,40,52,.9);
+  --app-line:rgba(255,255,255,.08);
+}
+#ph{
+  background:
+    radial-gradient(62% 42% at 86% 87%,rgba(255,139,92,.98) 0%,rgba(255,139,92,0) 68%),
+    radial-gradient(65% 48% at 8% 69%,rgba(218,87,192,.94) 0%,rgba(218,87,192,0) 70%),
+    radial-gradient(52% 42% at 89% 19%,rgba(73,119,255,.92) 0%,rgba(73,119,255,0) 69%),
+    radial-gradient(42% 34% at 43% 42%,rgba(112,91,224,.55) 0%,rgba(112,91,224,0) 74%),
+    linear-gradient(155deg,#171844 0%,#30216c 48%,#59276e 100%);
+  background-size:120% 120%;
+  animation:wallpaperFlow 24s ease-in-out infinite alternate;
+}
+@keyframes wallpaperFlow{0%{background-position:0% 0%}100%{background-position:100% 100%}}
+#sb{font-weight:650;letter-spacing:.01em;text-shadow:0 1px 9px rgba(0,0,0,.2)}
+.bat{background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.24);border-radius:6px;padding:2px 6px;backdrop-filter:blur(12px)}
+#island{
+  position:absolute;z-index:10;top:calc(env(safe-area-inset-top,0px) + 37px);left:50%;transform:translateX(-50%);
+  height:31px;min-width:132px;padding:0 12px;border-radius:20px;display:flex;align-items:center;justify-content:center;gap:8px;
+  color:rgba(255,255,255,.94);font-size:10px;font-weight:650;letter-spacing:.04em;
+  background:linear-gradient(120deg,rgba(8,10,26,.76),rgba(24,18,42,.58));
+  border:1px solid rgba(255,255,255,.2);box-shadow:0 6px 24px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.14);
+  -webkit-backdrop-filter:blur(24px) saturate(160%);backdrop-filter:blur(24px) saturate(160%);
+}
+.is-live{width:6px;height:6px;border-radius:50%;background:#a5f4c1;box-shadow:0 0 10px #8df2b9;}
+.is-bars{display:flex;align-items:center;gap:2px;height:13px;margin-left:2px}
+.is-bars i{display:block;width:2px;border-radius:2px;background:#d9caff;animation:wave 1s ease-in-out infinite alternate}
+.is-bars i:nth-child(1){height:5px;animation-delay:-.4s}.is-bars i:nth-child(2){height:11px;animation-delay:-.15s}.is-bars i:nth-child(3){height:7px;animation-delay:-.55s}.is-bars i:nth-child(4){height:10px;animation-delay:-.25s}
+@keyframes wave{to{transform:scaleY(.5);opacity:.65}}
+#home{padding-top:calc(env(safe-area-inset-top,0px) + 80px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+#home::-webkit-scrollbar,#app::-webkit-scrollbar{display:none}
+#dl{font-size:14px;font-weight:600;letter-spacing:.025em;opacity:.88;margin-top:3px;margin-bottom:3px;text-shadow:0 2px 12px rgba(0,0,0,.12)}
+#clk{font-size:clamp(80px,23vw,110px);font-weight:650;letter-spacing:-.065em;line-height:1.04;margin-bottom:16px;background:linear-gradient(180deg,#fff 5%,rgba(255,255,255,.68) 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 5px 16px rgba(22,16,75,.18));}
+#wd{gap:12px;margin-bottom:10px}
+.w{aspect-ratio:1.03;border-radius:29px;padding:15px;border:1px solid rgba(255,255,255,.36);box-shadow:0 14px 32px rgba(20,12,65,.13),inset 0 1px 0 rgba(255,255,255,.35);overflow:hidden}
+#wx{background:linear-gradient(145deg,rgba(127,193,255,.82),rgba(66,111,225,.78) 58%,rgba(88,86,203,.75));-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px)}
+#wx small{font-weight:600;letter-spacing:.015em;text-shadow:0 1px 10px rgba(20,50,110,.12)}
+#wx b{font-size:43px;font-weight:550;letter-spacing:-.055em;text-shadow:0 4px 16px rgba(20,50,110,.12)}
+#wx i{font-size:30px;filter:drop-shadow(0 4px 8px rgba(17,42,100,.18))}
+#wx em{font-size:12px;font-style:normal;opacity:.9;font-weight:600}
+#fo{background:linear-gradient(145deg,rgba(255,255,255,.33),rgba(255,255,255,.13));gap:9px;padding:13px;-webkit-backdrop-filter:blur(28px) saturate(160%);backdrop-filter:blur(28px) saturate(160%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.24),0 12px 28px rgba(20,12,65,.1)}
+#fo span{border-radius:17px;font-size:23px;border:1px solid rgba(255,255,255,.38);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 5px 12px rgba(18,20,50,.12);transition:transform .35s cubic-bezier(.2,1.4,.4,1)}
+#fo span:active{transform:scale(.9)}
+#al{display:flex;align-items:center;justify-content:center;width:max-content;margin:-1px 3px 14px auto;padding:7px 12px;border:1px solid rgba(255,255,255,.28);border-radius:20px;background:rgba(255,255,255,.16);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);font-size:10px;font-weight:650;letter-spacing:.04em;text-shadow:0 1px 8px rgba(0,0,0,.12)}
+.g{gap:19px 6px}
+.ic{font-size:11px;font-weight:600;letter-spacing:.01em;gap:7px;text-shadow:0 2px 7px rgba(0,0,0,.32)}
+.ic i{width:calc(min(100vw,480px)*.15);height:calc(min(100vw,480px)*.15);border-radius:28%;font-size:27px;border:1px solid rgba(255,255,255,.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.66),inset 0 -7px 14px rgba(0,0,0,.07),0 9px 20px rgba(15,13,48,.2);}
+.ic:active i{transform:scale(.86);filter:brightness(1.13);box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 0 28px rgba(255,255,255,.42)}
+#dots{margin-bottom:13px}
+#dots b{width:5px;height:5px;border-radius:5px;transition:width .25s ease}
+#dots b:first-child{width:17px}
+#dock{margin:0 1px 0;padding:11px 5px calc(env(safe-area-inset-bottom,0px) + 11px);border-radius:30px;background:linear-gradient(135deg,rgba(255,255,255,.26),rgba(255,255,255,.13));border:1px solid rgba(255,255,255,.28);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 12px 30px rgba(18,12,60,.17);-webkit-backdrop-filter:blur(30px) saturate(150%);backdrop-filter:blur(30px) saturate(150%)}
+#dock .ic{gap:0}
+#dock .ic i{width:calc(min(100vw,480px)*.135);height:calc(min(100vw,480px)*.135);font-size:25px}
+#app{background:linear-gradient(160deg,var(--apbg),color-mix(in srgb,var(--apbg) 82%,#dfe5ff));padding-top:calc(env(safe-area-inset-top,0px) + 58px);scrollbar-width:none;overscroll-behavior:contain}
+#app h2{font-size:31px;font-weight:650;letter-spacing:-.045em;margin-bottom:19px}
+.card{background:var(--apsf);border:1px solid var(--app-line);border-radius:25px;padding:19px;margin-bottom:13px;box-shadow:0 8px 26px rgba(30,38,78,.055),inset 0 1px 0 rgba(255,255,255,.55);backdrop-filter:blur(20px)}
+.card small{opacity:.62;font-size:13px;line-height:1.5}
+.dg{gap:11px}
+.dg button{padding:18px 0;border-radius:23px;background:var(--apsf);border:1px solid var(--app-line);font-size:23px;font-weight:550;box-shadow:0 5px 14px rgba(28,36,72,.06);transition:transform .25s cubic-bezier(.2,1.4,.4,1),background .25s}
+.dg button:active{transform:scale(.91);background:rgba(100,125,255,.16)}
+#cc{
+  color:#f8f7ff;
+  background:
+    radial-gradient(62% 30% at 8% 13%,rgba(113,111,255,.42),transparent 72%),
+    radial-gradient(52% 34% at 100% 48%,rgba(255,132,174,.3),transparent 70%),
+    radial-gradient(58% 34% at 0% 100%,rgba(82,195,224,.25),transparent 72%),
+    linear-gradient(155deg,rgba(19,22,44,.91),rgba(38,32,63,.88));
+  -webkit-backdrop-filter:blur(42px) saturate(165%);backdrop-filter:blur(42px) saturate(165%);
+  box-shadow:0 0 0 1px rgba(255,255,255,.08) inset;
+}
+#cc::after{opacity:.07;mix-blend-mode:soft-light}
+.hd{font-weight:650;letter-spacing:-.02em;margin-bottom:calc(30*var(--u))}
+.bt{border:1px solid rgba(255,255,255,.18);font-size:calc(25*var(--u));transition:transform .3s cubic-bezier(.2,1.5,.4,1),background .2s}
+.bt:active{transform:scale(.88)}
+.gl{background:linear-gradient(145deg,rgba(255,255,255,.22),rgba(255,255,255,.08));border:1px solid rgba(255,255,255,.2);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 8px 20px rgba(0,0,0,.08)}
+.tl{border:1px solid rgba(255,255,255,.16);background:linear-gradient(145deg,rgba(255,255,255,.16),rgba(255,255,255,.065));box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 9px 24px rgba(0,0,0,.08);border-radius:calc(36*var(--u));font-weight:600;letter-spacing:-.015em}
+.cc2{background:linear-gradient(145deg,rgba(255,255,255,.28),rgba(255,255,255,.12));border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.24);transition:background .28s,transform .4s cubic-bezier(.2,1.5,.4,1),box-shadow .3s}
+.on .cc2,.cc2.on{background:linear-gradient(145deg,#fff,#e7eaff);border-color:rgba(255,255,255,.78);box-shadow:0 0 22px rgba(203,210,255,.22),inset 0 1px 0 #fff}
+.gi{filter:drop-shadow(0 1px 2px rgba(0,0,0,.12))}
+.on .gi,.gi.on{text-shadow:0 0 0 #5369e9}
+.sv{border:1px solid rgba(255,255,255,.2);background:linear-gradient(145deg,rgba(255,255,255,.2),rgba(255,255,255,.06));box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 10px 24px rgba(0,0,0,.09)}
+.sv i{background:linear-gradient(180deg,#c9d2ff,#6e83ff 60%,#9f78ff);box-shadow:0 -4px 22px rgba(163,174,255,.32);border-radius:0 0 50px 50px;transition:height .12s}
+.sv b{bottom:calc(28*var(--u));filter:drop-shadow(0 2px 7px rgba(0,0,0,.18))}
+#md{border-radius:calc(36*var(--u));padding:calc(24*var(--u));background:linear-gradient(145deg,rgba(255,255,255,.2),rgba(255,255,255,.075))}
+#md .art{border-radius:calc(18*var(--u));background:radial-gradient(circle at 30% 20%,#ffc4df,transparent 58%),linear-gradient(145deg,#6669c8,#9a75cf 55%,#e28eaf);box-shadow:0 6px 18px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.4)}
+#md .ctl{font-size:calc(31*var(--u));font-weight:600}
+#md .ctl span{transition:transform .25s cubic-bezier(.2,1.5,.4,1)}
+#md .ctl span:active{transform:scale(.78)}
+.seek{height:calc(5*var(--u));border-radius:10px;background:rgba(255,255,255,.18);overflow:hidden;box-shadow:0 0 12px rgba(196,177,255,.14)}
+.seek i{display:block;width:37%;height:100%;border-radius:inherit;background:linear-gradient(90deg,#d9d4ff,#fff,#c8c0ff);box-shadow:0 0 12px rgba(221,214,255,.75);animation:seekGlow 2.8s ease-in-out infinite alternate}
+@keyframes seekGlow{to{filter:brightness(1.4);width:43%}}
+.sm{border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.09);transition:transform .28s cubic-bezier(.2,1.5,.4,1),background .25s}
+.sm:active{transform:scale(.86)}
+.sm.on{background:linear-gradient(145deg,#fff,#e7eaff);box-shadow:0 0 18px rgba(205,211,255,.2)}
+.sm.on .gi{text-shadow:0 0 0 #e26981}
+.cb{font-size:calc(19*var(--u));font-weight:550;letter-spacing:-.015em}
+.cb .cc2{border:1px solid rgba(255,255,255,.2);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 8px 18px rgba(0,0,0,.09)}
+.cb .cc2.on{box-shadow:0 0 20px rgba(204,214,255,.2),inset 0 1px 0 #fff}
+.cb .cc2:active{transform:scale(.88)}
+#cd{padding:8px 10px;width:max-content;margin-left:auto;margin-right:auto;border-radius:20px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.12)}
+#cd b{width:5px;height:5px}#cd b:first-child{width:15px;border-radius:6px}
+#qg::after{height:5px;width:48px;margin-left:-24px;background:rgba(255,255,255,.62);box-shadow:0 1px 5px rgba(0,0,0,.12)}
+@media (max-height:740px){#home{padding-top:calc(env(safe-area-inset-top,0px) + 67px)}#clk{font-size:clamp(74px,20vw,94px);margin-bottom:11px}#wd{gap:10px}#al{margin-bottom:10px}.g{gap:13px 6px}}
+@media (prefers-reduced-motion:reduce){#ph{animation:none}.is-bars i,.seek i{animation:none}}
+
+
+/* ColorOS 17 reference-screen layout */
+:root{--s:min(100vw,480px,46.5svh)}
+#ph{width:var(--s);max-width:480px;background:
+  radial-gradient(65% 36% at 50% 43%,rgba(190,153,242,.96) 0%,rgba(166,127,231,.72) 36%,transparent 75%),
+  radial-gradient(60% 26% at 12% 58%,rgba(255,111,113,.94) 0%,rgba(245,104,121,.7) 40%,transparent 76%),
+  radial-gradient(62% 28% at 86% 60%,rgba(255,147,59,.98) 0%,rgba(249,125,74,.75) 45%,transparent 78%),
+  radial-gradient(65% 30% at 56% 90%,rgba(89,73,170,.82) 0%,transparent 78%),
+  linear-gradient(165deg,#070c2b 0%,#17164a 26%,#332c85 44%,#7c65bc 55%,#161642 75%,#080d2c 100%);
+  background-size:100% 100%;animation:none}
+#ph::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:0;background:
+  radial-gradient(55% 9% at 52% 62%,rgba(255,255,255,.13),transparent 82%),
+  linear-gradient(153deg,transparent 0 48%,rgba(255,168,67,.96) 48.5%,rgba(255,109,91,.92) 55%,rgba(190,87,183,.76) 61%,transparent 67%);
+  opacity:.88;mix-blend-mode:screen}
+#sb{z-index:51;padding:calc(env(safe-area-inset-top,0px) + var(--s)*.085) calc(var(--s)*.085) 0;font-size:calc(var(--s)*.024);font-weight:550;letter-spacing:0;text-shadow:0 1px 5px rgba(0,0,0,.32)}
+#sbr{gap:calc(var(--s)*.018);font-size:calc(var(--s)*.021)}
+.bat{font-size:calc(var(--s)*.018);padding:1px calc(var(--s)*.012);border-radius:calc(var(--s)*.015)}
+#camera-dot{position:absolute;z-index:52;left:50%;top:calc(env(safe-area-inset-top,0px) + var(--s)*.073);width:calc(var(--s)*.027);height:calc(var(--s)*.027);border-radius:50%;transform:translateX(-50%);background:radial-gradient(circle at 38% 34%,#252b37 0 17%,#05070d 42% 100%);box-shadow:0 0 0 2px rgba(0,0,0,.48),0 0 0 3px rgba(255,255,255,.09)}
+#home{z-index:1;padding:calc(env(safe-area-inset-top,0px) + var(--s)*.277) calc(var(--s)*.083) 0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:none}
+#dl{font-size:calc(var(--s)*.039);font-weight:500;letter-spacing:0;line-height:1.15;opacity:.9;margin:0 0 calc(var(--s)*.025);text-shadow:0 1px 8px rgba(0,0,0,.14)}
+#clk{font-size:calc(var(--s)*.24);font-weight:500;letter-spacing:-.07em;line-height:.96;margin:0 0 calc(var(--s)*.135);background:linear-gradient(180deg,rgba(255,255,255,.82),rgba(255,255,255,.55));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 3px 12px rgba(15,9,54,.16))}
+#wd{grid-template-columns:1fr 1fr;gap:calc(var(--s)*.024);margin:0 0 calc(var(--s)*.02)}
+.w{aspect-ratio:1.04;border-radius:calc(var(--s)*.055);padding:calc(var(--s)*.03);border:1px solid rgba(255,255,255,.3);box-shadow:0 calc(var(--s)*.018) calc(var(--s)*.045) rgba(16,14,54,.13),inset 0 1px 0 rgba(255,255,255,.3)}
+#wx{background:linear-gradient(145deg,rgba(104,184,250,.88),rgba(62,121,221,.91) 60%,rgba(47,101,197,.86));}
+#wx small{display:flex;align-items:center;gap:calc(var(--s)*.008);font-size:calc(var(--s)*.031);font-weight:550;line-height:1.2;white-space:nowrap}
+#wx .pin{display:inline-grid;place-items:center;font-size:calc(var(--s)*.035);font-weight:800}
+#wx b{font-size:calc(var(--s)*.125);font-weight:500;letter-spacing:-.065em;line-height:1;margin-top:calc(var(--s)*.012)}
+#wx i{position:absolute;right:calc(var(--s)*.032);top:calc(var(--s)*.035);width:calc(var(--s)*.13);height:calc(var(--s)*.13);font-size:0}
+#wx i svg{width:100%;height:100%;filter:drop-shadow(0 2px 5px rgba(25,63,131,.2))}
+#wx em{position:absolute;left:calc(var(--s)*.03);bottom:calc(var(--s)*.03);font-size:calc(var(--s)*.027);line-height:1.1;font-style:normal;font-weight:500;opacity:.94}
+#fo{padding:calc(var(--s)*.026);gap:calc(var(--s)*.02);grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;background:linear-gradient(145deg,rgba(255,255,255,.36),rgba(255,255,255,.18));box-shadow:inset 0 0 0 1px rgba(255,255,255,.28),0 calc(var(--s)*.018) calc(var(--s)*.045) rgba(16,14,54,.1)}
+#fo .mini-icon{display:grid;place-items:center;border-radius:calc(var(--s)*.027);background:#fff;border:1px solid rgba(255,255,255,.56);box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 3px 9px rgba(31,35,78,.12);min-width:0;min-height:0}
+#fo .mini-icon svg{width:76%;height:76%}
+#al{display:block;width:max-content;margin:calc(var(--s)*.003) auto calc(var(--s)*.022);padding:0;border:0;border-radius:0;background:none;backdrop-filter:none;font-size:calc(var(--s)*.027);font-weight:500;letter-spacing:0;text-shadow:0 1px 5px rgba(12,10,40,.35);opacity:.92}
+.g{grid-template-columns:repeat(4,minmax(0,1fr));gap:calc(var(--s)*.052) calc(var(--s)*.012)}
+.ic{min-width:0;gap:calc(var(--s)*.014);font-size:calc(var(--s)*.024);font-weight:500;letter-spacing:-.015em;text-shadow:0 1px 5px rgba(8,10,38,.44);cursor:pointer;transition:opacity .2s,transform .28s cubic-bezier(.2,1.35,.35,1)}
+.ic:active{transform:scale(.94)}
+.ic .app-tile{width:calc(var(--s)*.15);height:calc(var(--s)*.15);border-radius:calc(var(--s)*.032);display:grid;place-items:center;font-style:normal;border:1px solid rgba(255,255,255,.36);box-shadow:inset 0 1px 0 rgba(255,255,255,.52),0 calc(var(--s)*.012) calc(var(--s)*.026) rgba(7,11,45,.2);overflow:hidden;transition:transform .28s cubic-bezier(.2,1.4,.4,1),filter .24s}
+.ic .app-tile svg{display:block;width:76%;height:76%;overflow:visible}
+.ic:active .app-tile{transform:scale(.9);filter:brightness(1.08)}
+.app-label{display:block;width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;line-height:1.15}
+#dots{display:flex;gap:calc(var(--s)*.018);justify-content:center;align-items:center;margin: auto 0 calc(var(--s)*.14)}
+#dots b{width:calc(var(--s)*.012);height:calc(var(--s)*.012);border-radius:50%;background:rgba(255,255,255,.38)}
+#dots b:first-child{width:calc(var(--s)*.012);background:rgba(255,255,255,.5)}
+#dock{margin:0;padding:0 0 calc(var(--s)*.055);border:0;border-radius:0;background:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;justify-content:space-around}
+#dock .ic{gap:0}
+#dock .app-tile{width:calc(var(--s)*.15);height:calc(var(--s)*.15);border-radius:calc(var(--s)*.033);border-color:rgba(255,255,255,.24);box-shadow:inset 0 1px 0 rgba(255,255,255,.42),0 calc(var(--s)*.01) calc(var(--s)*.025) rgba(7,11,45,.24)}
+#dock .app-tile svg{width:78%;height:78%}
+#app{z-index:20}
+#hb{z-index:25}
+/* ColorOS-style bottom gesture indicator. The invisible #hb region remains
+   responsible for swipe gestures; this visual pill never blocks touch input. */
+#gesture-line{
+  position:absolute;z-index:60;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);
+  width:calc(var(--s)*.245);max-width:112px;min-width:76px;height:4px;
+  transform:translateX(-50%);border-radius:999px;
+  background:rgba(255,255,255,.94);
+  box-shadow:0 1px 5px rgba(0,0,0,.22),0 0 10px rgba(255,255,255,.12);
+  mix-blend-mode:difference;pointer-events:none;
+}
+@media (max-height:740px){
+  #home{padding-top:calc(env(safe-area-inset-top,0px) + var(--s)*.25)}
+  #clk{margin-bottom:calc(var(--s)*.10)}
+  #dots{margin-bottom:calc(var(--s)*.1)}
+}
+@media (prefers-reduced-motion:reduce){#ph{animation:none}}
+
+
+/* ColorOS-inspired app morph. Modern browsers use a shared-element
+   View Transition: the real tapped tile snapshot morphs into the app window,
+   then reverses back to that exact tile. Older browsers use a geometry fallback. */
+#app{
+  transform-origin:0 0;
+  transform:none;
+  clip-path:none;
+  border-radius:0;
+  transition:none;
+  will-change:transform;
+  backface-visibility:hidden;
+}
+#app.hide{
+  visibility:hidden;
+  opacity:0;
+  pointer-events:none;
+  transform:none;
+  clip-path:none;
+}
+#app:not(.hide){visibility:visible;opacity:1;pointer-events:auto;}
+#app>*{animation:none !important;}
+#app.drag{transition:none !important;}
+
+/* The status bar and camera remain layered above the expanding app surface. */
+#sb{view-transition-name:phone-statusbar;}
+#camera-dot{view-transition-name:phone-camera;}
+::view-transition-group(app-launch){
+  z-index:2;
+  animation-duration:540ms;
+  animation-timing-function:cubic-bezier(.2,1.08,.32,1);
+}
+::view-transition-image-pair(app-launch){isolation:isolate;}
+::view-transition-old(app-launch){
+  animation:appMorphOut 540ms cubic-bezier(.2,1.08,.32,1) both;
+}
+::view-transition-new(app-launch){
+  animation:appMorphIn 540ms cubic-bezier(.2,1.08,.32,1) both;
+}
+::view-transition-group(phone-statusbar),
+::view-transition-group(phone-camera){z-index:5;animation-duration:1ms;}
+::view-transition-old(phone-statusbar),
+::view-transition-new(phone-statusbar),
+::view-transition-old(phone-camera),
+::view-transition-new(phone-camera){animation:none;}
+@keyframes appMorphOut{0%{opacity:1;filter:blur(0)}100%{opacity:0;filter:blur(.7px)}}
+@keyframes appMorphIn{0%{opacity:0;filter:blur(1.2px)}100%{opacity:1;filter:blur(0)}}
+@media (prefers-reduced-motion:reduce){
+  ::view-transition-group(app-launch){animation-duration:1ms;}
+  ::view-transition-old(app-launch),::view-transition-new(app-launch){animation-duration:1ms;}
+}
+
+</style></head><body>
+<div id="ph">
+<div id="sb"><span id="sbt">10:00</span><span id="sbr"><span>▂▄▆█</span><svg width="16" height="12" viewBox="0 0 16 12"><path d="M1 4a10 10 0 0114 0M3.5 6.8a6.5 6.5 0 019 0M6 9.4a3 3 0 014 0" stroke="#fff" fill="none" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="11" r="1" fill="#fff"/></svg><b class="bat">100</b></span></div>
+<div id="camera-dot" aria-hidden="true"></div>
+<div id="home">
+<div id="dl"></div><div id="clk">10:00</div>
+<div id="wd">
+  <div class="w" id="wx"><small><span class="pin">⌖</span> Barcelona</small><b>26°</b><i aria-hidden="true"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="11" fill="#ffd64d"/><g stroke="#ffd64d" stroke-width="4" stroke-linecap="round"><path d="M32 5v8M32 51v8M5 32h8M51 32h8M13 13l6 6M45 45l6 6M51 13l-6 6M19 45l-6 6"/></g></svg></i><em>Sunny<br>20° / 28°</em></div>
+  <div class="w" id="fo">
+    <span class="mini-icon mini-folder"><svg viewBox="0 0 64 64"><path d="M12 18a5 5 0 0 1 5-5h12l6 6h12a5 5 0 0 1 5 5v23a5 5 0 0 1-5 5H17a5 5 0 0 1-5-5z" fill="#ffb32f"/><path d="M12 25h40v22a5 5 0 0 1-5 5H17a5 5 0 0 1-5-5z" fill="#f58a17"/><path d="M15 27h36" stroke="#ffe2a0" stroke-width="3" stroke-linecap="round"/></svg></span>
+    <span class="mini-icon mini-browser"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="24" fill="#2e9bf6"/><path d="M10 28c10-9 24-12 42-7-5 14-14 23-25 31-9-5-15-13-17-24z" fill="#4bd2f2"/><path d="M15 13c13-8 29-5 38 6-10 2-17 7-24 16-8-4-13-11-14-22z" fill="#fff" opacity=".8"/><path d="M13 36c13 3 26-2 39-16" stroke="#fff" stroke-width="3" fill="none" opacity=".8"/></svg></span>
+    <span class="mini-icon mini-petal"><svg viewBox="0 0 64 64"><path d="M32 9c8 0 12 9 7 15l-7 8-7-8c-5-6-1-15 7-15z" fill="#31c9a0"/><path d="M55 32c0 8-9 12-15 7l-8-7 8-7c6-5 15-1 15 7z" fill="#39a9ef"/><path d="M32 55c-8 0-12-9-7-15l7-8 7 8c5 6 1 15-7 15z" fill="#f5a2d0"/><path d="M9 32c0-8 9-12 15-7l8 7-8 7c-6 5-15 1-15-7z" fill="#ffd14b"/><circle cx="32" cy="32" r="6" fill="#fff"/></svg></span>
+    <span class="mini-icon mini-photo"><svg viewBox="0 0 64 64"><path d="M12 18a5 5 0 0 1 5-5h30a5 5 0 0 1 5 5v28a5 5 0 0 1-5 5H17a5 5 0 0 1-5-5z" fill="#fff"/><circle cx="42" cy="23" r="6" fill="#ffc84d"/><path d="M12 43l15-16 9 9 6-6 10 13v3a5 5 0 0 1-5 5H17a5 5 0 0 1-5-5z" fill="#39c99e"/><path d="M12 44l16-10 11 8 6-5 7 7v2a5 5 0 0 1-5 5H17a5 5 0 0 1-5-5z" fill="#5e9fe9"/></svg></span>
+  </div>
+</div>
+<div id="al">AI Suggest</div>
+<div class="g" id="g"></div>
+<div id="dots"><b></b><b></b><b></b><b></b></div>
+<div id="dock"></div>
+</div>
+<div id="app" class="hide"></div>
+<div id="cc">
+<div class="hd"><span id="cdt"></span><div><span class="bt gl">✎</span><span class="bt gl">⚙︎</span><span class="bt gl">⋮</span></div></div>
+<div class="gr" id="gr">
+<div class="tl gl" id="air" style="grid-area:a;--i:0"><span class="cc2 gi">✈️</span><span>Aeroplane mode</span></div>
+<div id="sl" style="--i:1"><div class="sv gl" id="s1"><i style="height:48%"></i><b>☀︎</b></div><div class="sv gl" id="s2"><i style="height:88%"></i><b>🔊</b></div></div>
+<div class="tl gl" id="md" style="--i:2"><div class="top"><span class="art">♪</span><span>◉</span></div><div id="mt" style="opacity:.82;font-size:calc(26*var(--u))">Not playing</div><div class="seek"><i></i></div><div class="ctl"><span>⏮</span><span id="pl">▶</span><span>⏭</span></div></div>
+<div class="tl gl" id="wf" style="grid-area:w;--i:3"><span class="cc2 on gi">📶</span><span><small>Wi-Fi</small>Connected</span></div>
+<div class="tl gl" id="snd" style="--i:4"><span class="sm"><span class="gi">🔔</span></span><span class="sm on"><span class="gi">📳</span></span><span class="sm"><span class="gi">🔕</span></span></div>
+<div class="tl gl" id="sim" style="grid-area:i;--i:5"><span class="cc2 gi">⇅</span><span>SIM1</span></div>
+</div>
+<div class="ck" id="ck"></div>
+<div id="cd"><b></b><b></b></div>
+<div id="qg"></div>
+</div>
+<div id="hb"></div>
+<div id="gesture-line" aria-hidden="true"></div>
+</div>
+<script>
+const $=i=>document.getElementById(i),root=document.documentElement,P=$('ph');
+const ART={
+ shield:`<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 6 55 15v16c0 14-9 23-23 28C18 54 9 45 9 31V15z" fill="#58d958"/><path d="M32 11 50 18v13c0 11-7 19-18 24-11-5-18-13-18-24V18z" fill="#4bcf52"/><path d="m35 16-14 19h10l-2 14 15-22H33z" fill="#fff"/></svg>`,
+ documents:`<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M13 12h30a5 5 0 0 1 5 5v35H18a5 5 0 0 1-5-5z" fill="#1475d6"/><path d="M20 9h30a5 5 0 0 1 5 5v38H24a4 4 0 0 1-4-4z" fill="#25b7ee"/><path d="M24 13h25v34H24z" fill="#27b9ee"/><path d="M20 9v43" stroke="#0d62c7" stroke-width="5"/><path d="M27 15h18v29H27z" fill="#59d6f7" opacity=".6"/></svg>`,
+ market:`<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M12 27c0-14 9-22 20-22s20 8 20 22" fill="none" stroke="#eafff3" stroke-width="4" stroke-linecap="round"/><g fill="#f2fff8"><rect x="14" y="34" width="13" height="12" rx="3"/><rect x="36" y="34" width="13" height="12" rx="3"/><rect x="14" y="49" width="13" height="10" rx="3"/><rect x="36" y="49" width="13" height="10" rx="3"/></g></svg>`,
+ folder:`<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M8 17a6 6 0 0 1 6-6h13l6 7h17a6 6 0 0 1 6 6v26a6 6 0 0 1-6 6H14a6 6 0 0 1-6-6z" fill="#1684e8"/><path d="M8 26h48v24a6 6 0 0 1-6 6H14a6 6 0 0 1-6-6z" fill="#39a7f2"/><path d="M14 30h36" stroke="#8bd8ff" stroke-width="3" stroke-linecap="round"/></svg>`,
+ video:`<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M21 12c-5-3-10 0-10 6v28c0 6 5 9 10 6l30-17c5-3 5-9 0-12z" fill="#fff" opacity=".96"/><path d="m27 22 17 10-17 10z" fill="#ff887b" opacity=".65"/></svg>`,
+ game:`<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 5 56 19v27L32 60 8 46V19z" fill="#9de52d"/><path d="M32 11 50 21v23L32 54 14 44V21z" fill="#b5f25a"/><path d="M31 17h3v16l13 8-2 3-13-8-13 8-2-3 13-8z" fill="#1d2b1d"/><path d="M31 32h3v18h-3z" fill="#1d2b1d"/></svg>`,
+ photos:`<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="17" cy="17" r="7" fill="#ffd72f"/><path d="M5 51 24 28l10 12 8-9 17 20z" fill="#e9f8ff"/><path d="m24 28 10 12 8-9 6 6-7 14H12z" fill="#b4e2ff"/><path d="m5 51 19-23 10 12-10 11z" fill="#fff" opacity=".95"/></svg>`,
+ weather:`<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="43" cy="18" r="11" fill="#ffd739"/><path d="M16 48c-7 0-11-5-11-11 0-6 5-11 11-11 2 0 4 1 6 2 2-8 9-13 17-11 7 2 11 8 11 15 7 0 11 4 11 9s-4 9-10 9H16z" fill="#fff"/><path d="M17 49h32" stroke="#dcefff" stroke-width="3" stroke-linecap="round"/></svg>`,
+ phone:`<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M19 9 29 8l7 15-7 6c4 8 8 12 16 16l6-7 14 7-1 10c0 4-4 7-8 6C31 58 9 36 7 18c0-5 5-9 12-9z" fill="#fff" transform="translate(-4 -3) scale(1.05)"/></svg>`,
+ messages:`<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M11 12h42a5 5 0 0 1 5 5v27a5 5 0 0 1-5 5H27L14 58v-9h-3a5 5 0 0 1-5-5V17a5 5 0 0 1 5-5z" fill="#eafff0"/><path d="M17 24h30M17 33h23" stroke="#8ce4a5" stroke-width="4" stroke-linecap="round"/></svg>`,
+ browser:`<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="27" fill="#eafaff"/><circle cx="32" cy="32" r="23" fill="#62b9f1"/><path d="M10 34c10-2 19-8 27-19 9 6 14 15 15 25-8 13-24 19-38 10-3-4-4-10-4-16z" fill="#167bdc"/><path d="M12 25c13-5 27-4 39 5M21 52c4-8 11-18 25-27" stroke="#fff" stroke-width="2.5" fill="none" opacity=".8"/></svg>`,
+ camera:`<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="7" y="12" width="50" height="40" rx="12" fill="#e9edf0"/><circle cx="32" cy="32" r="17" fill="#22252b"/><circle cx="32" cy="32" r="12" fill="#090c14"/><circle cx="28" cy="27" r="6" fill="#58677d" opacity=".8"/><circle cx="37" cy="38" r="4" fill="#633e88" opacity=".75"/><circle cx="47" cy="18" r="2" fill="#f4bb72"/></svg>`
+};
+const IC=[
+ ['Phone Manager','🛡️','linear-gradient(145deg,#fff,#eafbea)',ART.shield],
+ ['Documents','📘','linear-gradient(145deg,#fff,#e9f5ff)',ART.documents],
+ ['App Market','🛍️','linear-gradient(145deg,#64e883,#18bb62)',ART.market],
+ ['My Files','📁','linear-gradient(145deg,#fff,#eaf6ff)',ART.folder],
+ ['Videos','▶️','linear-gradient(145deg,#ff927d,#ef4962)',ART.video],
+ ['Game Assistant','⬢','linear-gradient(145deg,#262d27,#090d0b)',ART.game],
+ ['Photos','🖼️','linear-gradient(145deg,#299ef4,#0877df)',ART.photos],
+ ['Weather','⛅','linear-gradient(145deg,#70c4fa,#2d8de4)',ART.weather]
+];
+const DK=[
+ ['Phone','📞','linear-gradient(145deg,#4be66d,#09b84d)',ART.phone],
+ ['Messages','💬','linear-gradient(145deg,#76ed8c,#27c95d)',ART.messages],
+ ['Browser','🧭','linear-gradient(145deg,#fff,#e8f7ff)',ART.browser],
+ ['Camera','📷','linear-gradient(145deg,#fff,#e8eaed)',ART.camera]
+];
+function mk(el,list){
+  list.forEach(a=>{
+    const b=document.createElement('div');b.className='ic';b.dataset.appName=a[0];b.dataset.appGlyph=a[1];b.setAttribute('role','button');b.setAttribute('tabindex','0');b.setAttribute('aria-label',a[0]);
+    b.innerHTML=`<i class="app-tile" style="background:${a[2]}">${a[3]}</i>${el.id==='dock'?'':`<span class="app-label">${a[0]}</span>`}`;
+    b.onclick=()=>open(a[0],a[1],b);b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open(a[0],a[1],b)}};
+    el.appendChild(b);
+  });
+}
+mk($('g'),IC);mk($('dock'),DK);
+function tick(){const d=new Date(),t=d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',hour12:false});$('sbt').textContent=t;$('clk').textContent=t;$('dl').textContent=d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})+'  ☀ 26°';$('cdt').textContent=d.toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'}).replace(',','')}
+tick();setInterval(tick,10000);
+/* apps */
+let cur=null,lastIc=null,ht,transitionBusy=false,closingInProgress=false,pendingLaunch=null,launchFlushScheduled=false;
+function queuePendingLaunch(item){
+  if(!item)return;
+  // Keep the most recent tap, as a launcher does when the user changes their mind
+  // during the closing morph. The app opens as soon as the outgoing morph settles.
+  pendingLaunch={name:item.dataset.appName,glyph:item.dataset.appGlyph,element:item};
+}
+function flushPendingLaunch(){
+  if(!pendingLaunch||launchFlushScheduled||transitionBusy||closingInProgress||cur)return;
+  launchFlushScheduled=true;
+  requestAnimationFrame(()=>{
+    launchFlushScheduled=false;
+    if(!pendingLaunch)return;
+    // A new transition may have started between scheduling and this frame.
+    // The corresponding transition completion will call flushPendingLaunch again.
+    if(transitionBusy||closingInProgress||cur){
+      // A newer transition owns the screen now; its completion will flush this.
+      return;
+    }
+    const next=pendingLaunch;
+    pendingLaunch=null;
+    open(next.name,next.glyph,next.element);
+  });
+}
+function launcherIconAtPoint(x,y){
+  // While the outgoing morph is on top, hit-testing may report the app layer
+  // instead of the launcher. Resolve the intended home icon by its real bounds.
+  const items=$('home').querySelectorAll('.ic[data-app-name]');
+  for(const item of items){
+    const r=item.getBoundingClientRect();
+    if(r.width>0&&r.height>0&&x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom)return item;
+  }
+  return null;
+}
+function captureLaunchDuringClose(e){
+  if(!closingInProgress && !(transitionBusy && !cur))return;
+  let item=e.target && e.target.closest ? e.target.closest('.ic[data-app-name]') : null;
+  if(!item||!$('home').contains(item))item=launcherIconAtPoint(e.clientX,e.clientY);
+  if(!item)return;
+  queuePendingLaunch(item);
+  // Consume the tap now; the queued app starts only after the close transition
+  // has completely returned the first app to its icon.
+  e.preventDefault();
+  e.stopPropagation();
+  if(e.stopImmediatePropagation)e.stopImmediatePropagation();
+}
+// Document-level capture still receives taps when the app or its View Transition
+// snapshot is above the home screen in the visual stacking order.
+document.addEventListener('pointerdown',captureLaunchDuringClose,true);
+document.addEventListener('click',e=>{
+  // Keyboard activation creates a click without a preceding pointerdown.
+  if(e.detail===0)captureLaunchDuringClose(e);
+},true);
+let homeParallelAnimations=[];
+let appParallelAnimations=[];
+const BODY={Phone:()=>`<div id="dn" style="font-size:40px;min-height:56px;margin:8px 0 20px"></div><div class="dg">${'123456789*0#'.split('').map(k=>`<button>${k}</button>`).join('')}</div>`,
+Messages:()=>[['Mia','Lunch at 1?'],['Dad','Call me when you’re free'],['Shop','Your order has shipped']].map(m=>`<div class="card"><b>${m[0]}</b><small>${m[1]}</small></div>`).join(''),
+Weather:()=>`<div class="card"><b style="font-size:54px;font-weight:400">26°</b><small>Barcelona, sunny. Sample data.</small></div>`};
+function reducedMotion(){return !!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)}
+
+/* ColorOS-style Parallel Animation:
+   The tapped icon morphs into the app while the clock, widgets, other icons,
+   dock and app content all move on their own coordinated timelines. */
+function cancelAnimations(list){
+  list.forEach(animation=>{try{animation.cancel()}catch(_){}});
+  list.length=0;
+}
+function animateHomeParallel(opening,tile){
+  if(reducedMotion())return;
+  if(!opening){
+    // On the way home, restore the launcher in place. Reversing every
+    // staggered icon/widget animation makes the home screen look like it
+    // refreshes; cancelling clears their fill effects without replaying them.
+    cancelAnimations(homeParallelAnimations);
+    return;
+  }
+  cancelAnimations(homeParallelAnimations);
+  const phoneRect=P.getBoundingClientRect();
+  const origin=tile?tile.getBoundingClientRect():null;
+  const ox=origin?origin.left+origin.width/2:phoneRect.width/2;
+  const oy=origin?origin.top+origin.height/2:phoneRect.height/2;
+  const delayFor=el=>{
+    const r=el.getBoundingClientRect();
+    const x=r.left+r.width/2, y=r.top+r.height/2;
+    const distance=Math.hypot(x-ox,y-oy);
+    return Math.min(105,Math.round(distance/Math.max(phoneRect.width,phoneRect.height)*145));
+  };
+  const add=(el,frames,duration,extraDelay=0,easing='cubic-bezier(.22,1,.36,1)')=>{
+    if(!el)return;
+    const animation=el.animate(frames,{duration,delay:extraDelay+delayFor(el),easing,fill:'both'});
+    homeParallelAnimations.push(animation);
+  };
+  add($('dl'),[
+    {opacity:1,transform:'translate3d(0,0,0)',filter:'blur(0px)'},
+    {opacity:.18,transform:'translate3d(0,-9px,0) scale(.96)',filter:'blur(4px)'}
+  ],390);
+  add($('clk'),[
+    {opacity:1,transform:'translate3d(0,0,0) scale(1)',filter:'blur(0px)'},
+    {opacity:.12,transform:'translate3d(0,-18px,0) scale(.91)',filter:'blur(7px)'}
+  ],440);
+  add($('wd'),[
+    {opacity:1,transform:'translate3d(0,0,0) scale(1)',filter:'blur(0px)'},
+    {opacity:.12,transform:'translate3d(0,13px,0) scale(.94)',filter:'blur(5px)'}
+  ],410,20);
+  add($('al'),[
+    {opacity:1,transform:'translate3d(0,0,0)'},
+    {opacity:0,transform:'translate3d(0,8px,0) scale(.95)'}
+  ],300,25);
+  const grid=[...$('g').querySelectorAll('.ic')];
+  grid.forEach((item,index)=>{
+    const icon=item.querySelector('.app-tile');
+    if(icon===tile)return; // The selected icon is handled by the shared-element morph.
+    add(item,[
+      {opacity:1,transform:'translate3d(0,0,0) scale(1)',filter:'blur(0px)'},
+      {opacity:.2,transform:'translate3d(0,-8px,0) scale(.88)',filter:'blur(2px)'}
+    ],340,index*2,'cubic-bezier(.2,.8,.25,1)');
+  });
+  add($('dots'),[
+    {opacity:1,transform:'translate3d(0,0,0) scale(1)'},
+    {opacity:.18,transform:'translate3d(0,10px,0) scale(.82)'}
+  ],350,35);
+  [...$('dock').querySelectorAll('.ic')].forEach((item,index)=>{
+    add(item,[
+      {opacity:1,transform:'translate3d(0,0,0) scale(1)'},
+      {opacity:.22,transform:'translate3d(0,13px,0) scale(.87)'}
+    ],390,index*18,'cubic-bezier(.2,.8,.25,1)');
+  });
+}
+function animateAppParallel(opening){
+  if(reducedMotion())return;
+  if(!opening){
+    const running=appParallelAnimations.slice();
+    appParallelAnimations=[];
+    running.forEach(animation=>{try{animation.reverse()}catch(_){}});
+    Promise.all(running.map(animation=>animation.finished.catch(()=>{}))).then(()=>running.forEach(animation=>{try{animation.cancel()}catch(_){}}));
+    return;
+  }
+  cancelAnimations(appParallelAnimations);
+  const a=$('app');
+  const content=[...a.children];
+  content.forEach((el,index)=>{
+    appParallelAnimations.push(el.animate([
+      {opacity:0,transform:'translate3d(0,17px,0) scale(.975)',filter:'blur(5px)'},
+      {opacity:1,transform:'translate3d(0,0,0) scale(1)',filter:'blur(0px)'}
+    ],{duration:380,delay:55+index*34,easing:'cubic-bezier(.22,1,.36,1)',fill:'both'}));
+  });
+}
+function runSharedMorph(source,target,update){
+  if(!source||!target||typeof document.startViewTransition!=='function'||reducedMotion())return false;
+  transitionBusy=true;
+  source.style.viewTransitionName='app-launch';
+  let vt;
+  try{
+    vt=document.startViewTransition(()=>{
+      source.style.viewTransitionName='none';
+      target.style.viewTransitionName='app-launch';
+      update();
+    });
+  }catch(err){
+    source.style.viewTransitionName='none';
+    target.style.viewTransitionName='none';
+    transitionBusy=false;
+    return false;
+  }
+  let released=false;
+  const release=()=>{
+    if(released)return;
+    released=true;
+    clearTimeout(watchdog);
+    source.style.viewTransitionName='none';
+    target.style.viewTransitionName='none';
+    transitionBusy=false;
+    if(closingInProgress)closingInProgress=false;
+    flushPendingLaunch();
+  };
+  // Some embedded browsers fail to settle ViewTransition.finished after an
+  // interrupted gesture. This watchdog prevents the launcher queue getting stuck.
+  const watchdog=setTimeout(release,700);
+  Promise.resolve(vt.finished).then(release,release);
+  return true;
+}
+function fallbackMorph(tile,opening){
+  const a=$('app'),phoneRect=P.getBoundingClientRect();
+  const r=tile?tile.getBoundingClientRect():null;
+  const sx=r?Math.max(.02,Math.min(1,r.width/phoneRect.width)):.16;
+  const sy=r?Math.max(.02,Math.min(1,r.height/phoneRect.height)):.09;
+  const dx=r?r.left-phoneRect.left:phoneRect.width*.42;
+  const dy=r?r.top-phoneRect.top:phoneRect.height*.44;
+  const cs=tile?getComputedStyle(tile):null;
+  const radius=cs?(parseFloat(cs.borderTopLeftRadius)||12):28;
+  const from=`translate(${dx}px,${dy}px) scale(${sx},${sy})`;
+  const to='translate(0px,0px) scale(1,1)';
+  const frames=opening?
+    [{transform:from,borderRadius:`${radius}px`},{transform:to,borderRadius:'0px'}]:
+    [{transform:to,borderRadius:'0px'},{transform:from,borderRadius:`${radius}px`}];
+  if(opening)a.classList.remove('hide');
+  if(tile)tile.style.opacity='0';
+  a.style.transformOrigin='0 0';
+  a.style.pointerEvents='none';
+  transitionBusy=true;
+  const animation=a.animate(frames,{duration:reducedMotion()?1:540,easing:'cubic-bezier(.2,1.08,.32,1)',fill:'both'});
+  animation.finished.catch(()=>{}).finally(()=>{
+    a.style.transform='';a.style.borderRadius='';a.style.pointerEvents='';
+    if(opening){
+      a.classList.remove('hide');$('home').classList.add('back');
+    }else{
+      a.classList.add('hide');$('home').classList.remove('back');
+      if(tile)tile.style.opacity='';lastIc=null;cur=null;
+    }
+    transitionBusy=false;
+    if(!opening)closingInProgress=false;
+    flushPendingLaunch();
+  });
+}
+function open(n,g,el){
+  if(closingInProgress || (transitionBusy && !cur)){
+    if(el)queuePendingLaunch(el);
+    else pendingLaunch={name:n,glyph:g,element:el};
+    return;
+  }
+  if(transitionBusy||cur)return;
+  // A direct tap just after the close completes takes priority over an older
+  // queued tap, so a stale queued launch can never open over this app later.
+  pendingLaunch=null;
+  cur=n;clearTimeout(ht);
+  const a=$('app'),homeEl=$('home');
+  const tile=el?el.querySelector('.app-tile'):null;
+  if(lastIc&&lastIc!==tile)lastIc.style.opacity='';
+  lastIc=tile||null;
+  a.innerHTML=`<h2>${n}</h2>`+(BODY[n]?BODY[n]():`<div class="card">${n}<small>This is a pretend app. Nothing here is real.</small></div>`);
+  if(n==='Phone'){
+    let v='';
+    a.querySelectorAll('.dg button').forEach(b=>b.onclick=()=>{v+=b.textContent;$('dn').textContent=v});
+  }
+  if(tile&&runSharedMorph(tile,a,()=>{
+    tile.style.opacity='0';
+    a.classList.remove('hide');
+    homeEl.classList.add('back');
+    animateHomeParallel(true,tile);
+    animateAppParallel(true);
+  }))return;
+  if(tile){
+    animateHomeParallel(true,tile);
+    animateAppParallel(true);
+    fallbackMorph(tile,true);
+  }else{
+    a.classList.remove('hide');homeEl.classList.add('back');
+    animateHomeParallel(true,null);
+    animateAppParallel(true);
+  }
+}
+function home(){
+  if(!cur||transitionBusy)return;
+  const a=$('app'),tile=lastIc;
+  closingInProgress=true;
+  cur=null;clearTimeout(ht);
+  if(tile&&runSharedMorph(a,tile,()=>{
+    animateHomeParallel(false,tile);
+    animateAppParallel(false);
+    a.classList.add('hide');
+    tile.style.opacity='';
+    $('home').classList.remove('back');
+  })){
+    return;
+  }
+  if(tile){
+    animateHomeParallel(false,tile);
+    animateAppParallel(false);
+    $('home').classList.remove('back');
+    fallbackMorph(tile,false);
+  }else{
+    animateHomeParallel(false,null);
+    animateAppParallel(false);
+    a.classList.add('hide');$('home').classList.remove('back');
+    closingInProgress=false;
+    flushPendingLaunch();
+  }
+}
+/* ColorOS-style swipe-to-home gesture.
+   The app follows the finger as a floating card. Its live screen-space bounds
+   are rebased before the final morph so changing transform-origin never jumps. */
+const hb=$('hb');let g=null;
+function rebaseAppAtCurrentBounds(a){
+  const rect=a.getBoundingClientRect();
+  const phone=P.getBoundingClientRect();
+  const width=Math.max(1,a.offsetWidth||P.clientWidth);
+  const height=Math.max(1,a.offsetHeight||P.clientHeight);
+  const sx=Math.max(.02,Math.min(1.2,rect.width/width));
+  const sy=Math.max(.02,Math.min(1.2,rect.height/height));
+  const tx=rect.left-phone.left;
+  const ty=rect.top-phone.top;
+  const transform=`translate3d(${tx}px,${ty}px,0) scale(${sx},${sy})`;
+  // Re-express the current visual rectangle using a top-left origin. Both
+  // transforms describe the same bounds, so this is visually seamless.
+  a.style.transformOrigin='0 0';
+  a.style.transform=transform;
+  return transform;
+}
+function springAppBack(){
+  const a=$('app');
+  a.classList.remove('drag');
+  const from=rebaseAppAtCurrentBounds(a);
+  const radius=getComputedStyle(a).borderRadius;
+  const opacity=getComputedStyle(a).opacity;
+  transitionBusy=true;
+  const back=a.animate([
+    {transform:from,borderRadius:radius,opacity},
+    {transform:'none',borderRadius:'0px',opacity:1}
+  ],{duration:260,easing:'cubic-bezier(.16,1,.3,1)',fill:'forwards'});
+  back.finished.catch(()=>{}).finally(()=>{
+    a.style.transform='';a.style.transformOrigin='0 0';
+    a.style.borderRadius='';a.style.opacity='';
+    try{back.cancel()}catch(_){}
+    transitionBusy=false;
+  });
+}
+function finishSwipeToHome(state){
+  const a=$('app'),tile=lastIc;
+  if(!cur||!tile){springAppBack();return;}
+  const dragDistance=Number.isFinite(state?.dy)?state.dy:0;
+  closingInProgress=true;
+  transitionBusy=true;
+  cur=null;clearTimeout(ht);
+  a.classList.remove('drag');
+  $('home').classList.remove('back');
+  animateHomeParallel(false,tile);
+  // Don't reverse child-content animations while the whole app is shrinking;
+  // their competing transforms were a source of visible wobble.
+  cancelAnimations(appParallelAnimations);
+
+  // Convert the live dragged rectangle to a top-left-origin transform before
+  // animating it into the icon. This avoids matrix/origin jumps mid-transition.
+  const liveTransform=rebaseAppAtCurrentBounds(a);
+  const liveRadius=getComputedStyle(a).borderRadius;
+  const liveOpacity=getComputedStyle(a).opacity;
+  const phoneRect=P.getBoundingClientRect();
+  const iconRect=tile.getBoundingClientRect();
+  const width=Math.max(1,P.clientWidth),height=Math.max(1,P.clientHeight);
+  const sx=Math.max(.035,Math.min(1,iconRect.width/width));
+  const sy=Math.max(.02,Math.min(1,iconRect.height/height));
+  const dx=iconRect.left-phoneRect.left;
+  const dy=iconRect.top-phoneRect.top;
+  const target=`translate3d(${dx}px,${dy}px,0) scale(${sx},${sy})`;
+  const iconRadius=parseFloat(getComputedStyle(tile).borderTopLeftRadius)||18;
+  const endRadius=iconRadius/Math.max(.035,Math.min(sx,sy));
+  a.style.pointerEvents='none';
+  a.style.opacity='1';
+
+  const duration=Math.max(220,Math.min(360,360-dragDistance*.12));
+  let close;
+  try{
+    close=a.animate([
+      {transform:liveTransform,borderRadius:liveRadius,opacity:liveOpacity},
+      {transform:target,borderRadius:`${endRadius}px`,opacity:.96}
+    ],{duration,easing:'cubic-bezier(.16,1,.3,1)',fill:'forwards'});
+  }catch(err){
+    // Fail safely to the normal home transition if WAAPI rejects a keyframe.
+    a.classList.add('hide');
+    a.style.transform='';a.style.borderRadius='';a.style.opacity='';
+    a.style.pointerEvents='';a.style.transformOrigin='0 0';
+    tile.style.opacity='';lastIc=null;
+    transitionBusy=false;closingInProgress=false;
+    flushPendingLaunch();
+    return;
+  }
+  close.finished.catch(()=>{}).finally(()=>{
+    a.classList.add('hide');
+    a.style.transform='';a.style.borderRadius='';a.style.opacity='';
+    a.style.pointerEvents='';a.style.transformOrigin='0 0';
+    tile.style.opacity='';
+    lastIc=null;
+    try{close.cancel()}catch(_){}
+    transitionBusy=false;
+    closingInProgress=false;
+    flushPendingLaunch();
+  });
+}
+hb.onpointerdown=e=>{
+  if(!cur||transitionBusy)return;
+  const a=$('app');
+  const phoneRect=P.getBoundingClientRect();
+  g={
+    y:e.clientY,x:e.clientX,dy:0,dx:0,
+    lastY:e.clientY,lastTime:e.timeStamp,velocity:0,
+    originX:e.clientX-phoneRect.left,
+    originY:e.clientY-phoneRect.top
+  };
+  hb.setPointerCapture(e.pointerId);
+  a.classList.add('drag');
+  a.style.transformOrigin=`${g.originX}px ${g.originY}px`;
+  e.preventDefault();
+};
+hb.onpointermove=e=>{
+  if(!g||!cur)return;
+  const a=$('app');
+  const dy=Math.max(0,g.y-e.clientY);
+  const dx=e.clientX-g.x;
+  const now=e.timeStamp;
+  g.dy=dy;g.dx=dx;
+  g.velocity=(e.clientY-g.lastY)/Math.max(1,now-g.lastTime);
+  g.lastY=e.clientY;g.lastTime=now;
+  const progress=Math.min(1,dy/Math.max(260,P.clientHeight*.42));
+  const scale=1-progress*.145;
+  const tx=dx*.12;
+  const ty=-dy*.28;
+  a.style.transform=`translate3d(${tx}px,${ty}px,0) scale(${scale})`;
+  a.style.borderRadius=`${Math.round(18+progress*34)}px`;
+  a.style.opacity=String(1-progress*.035);
+};
+function endSwipe(cancelled=false){
+  if(!g)return;
+  const state=g;g=null;
+  const closeThreshold=Math.max(92,P.clientHeight*.13);
+  const shouldClose=!cancelled&&(
+    state.dy>closeThreshold || (state.dy>28&&state.velocity<-.68)
+  );
+  if(shouldClose)finishSwipeToHome(state);
+  else springAppBack();
+}
+hb.onpointerup=()=>endSwipe(false);
+hb.onpointercancel=()=>endSwipe(true);
+hb.onlostpointercapture=()=>{if(g)endSwipe(true)};
+window.addEventListener('blur',()=>{if(g)endSwipe(true)});
+/* control center */
+const T=[['Bluetooth','ᛒ',0],['Location','📍',0],['Device controls','🏠',1],['E-wallet','👛',0],['Auto-rotate','🔄',0],['Do Not Disturb','🌙',0],['Personal hotspot','📡',0],['Quick Share','🔁',0],['Eye Comfort','👁️',0],['Power saving mode','🔋',0],['Dark mode','◐',0],['Screenshot','✂️',0]];
+T.forEach((t,i)=>{const d=document.createElement('div');d.className='cb';d.style.setProperty('--i',6+i);d.innerHTML=`<div class="cc2 gl gi${t[2]?' on':''}">${t[1]}</div>${t[0]}`;const c=d.firstChild;c.onclick=()=>{c.classList.toggle('on');c.animate([{transform:'scale(.82)'},{transform:'scale(1.12)'},{transform:'scale(1)'}],{duration:420,easing:'cubic-bezier(.3,1.4,.5,1)'});if(t[0]=='Dark mode')root.dataset.theme=c.classList.contains('on')?'dark':'light'};$('ck').appendChild(d)});
+root.dataset.theme='light';
+$('air').onclick=()=>$('air').classList.toggle('on');
+$('wf').onclick=()=>{const c=$('wf'),o=c.firstChild.classList.toggle('on');c.lastChild.innerHTML=`<small>Wi-Fi</small>${o?'Connected':'Off'}`};
+$('sim').onclick=()=>$('sim').classList.toggle('on');
+$('pl').onclick=()=>{const p=$('pl').textContent=='▶';$('pl').textContent=p?'⏸':'▶';$('mt').textContent=p?'Quiet Hours':'Not playing'};
+document.querySelectorAll('.sm').forEach(s=>s.onclick=()=>{document.querySelectorAll('.sm').forEach(x=>x.classList.remove('on'));s.classList.add('on')});
+['s1','s2'].forEach((id,k)=>{const s=$(id),f=s.firstChild;const set=e=>{const r=s.getBoundingClientRect(),v=Math.max(8,Math.min(100,(r.bottom-e.clientY)/r.height*100));f.style.height=v+'%';if(k==0)P.style.filter=`brightness(${.5+v/200})`};let on=0;s.onpointerdown=e=>{on=1;s.setPointerCapture(e.pointerId);set(e)};s.onpointermove=e=>{if(on)set(e)};s.onpointerup=s.onpointercancel=()=>on=0});
+function pull(el){let y0=null,t0=0,v=0,py=0;const Q=$('cc');
+el.onpointerdown=e=>{y0=e.clientY;py=y0;t0=e.timeStamp;v=0;Q.style.transition='none';el.setPointerCapture(e.pointerId)};
+el.onpointermove=e=>{if(y0==null)return;const o=Q.classList.contains('open'),H=Q.offsetHeight,dy=e.clientY-y0;let p=o?(dy<0?dy:dy*.15):-H*1.1+Math.max(dy,0);if(!o&&p>0)p*=.25;if(p<-H*1.1)p=-H*1.1;v=(e.clientY-py)/Math.max(1,e.timeStamp-t0);py=e.clientY;t0=e.timeStamp;Q.style.transform=`translateY(${p}px)`};
+el.onpointerup=e=>{if(y0==null)return;const o=Q.classList.contains('open'),H=Q.offsetHeight,dy=e.clientY-y0;y0=null;Q.style.transition='';Q.style.transform='';if(Math.abs(dy)>6)Q.classList.toggle('open',v>.4?true:v<-.4?false:(o?dy>-H*.35:dy>H*.35));else Q.classList.toggle('open')};
+el.onpointercancel=()=>{y0=null;Q.style.transition='';Q.style.transform=''}}
+pull($('sb'));pull($('qg'));
+</script></body></html>
