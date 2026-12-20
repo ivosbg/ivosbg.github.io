@@ -367,3 +367,17 @@ html[data-theme="dark"]:not(.lg-refract) body .mobile-nav.is-holding .liquid-ind
     animation: none !important;
   }
 }
+
+
+/* Let the held glass lens rise above the nav shell instead of clipping to its bounds. */
+html[data-theme="dark"] body .mobile-nav {
+  overflow: visible !important;
+  z-index: 1200 !important;
+}
+html[data-theme="dark"] body .mobile-nav .liquid-indicator {
+  z-index: 8 !important;
+}
+html[data-theme="dark"] body .mobile-nav button {
+  position: relative;
+  z-index: 9 !important;
+}
