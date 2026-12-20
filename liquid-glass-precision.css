@@ -52,6 +52,19 @@ html[data-theme="dark"] body .about-dialog {
     linear-gradient(145deg, rgba(35,49,65,.70), rgba(9,17,27,.78) 58%, rgba(5,11,19,.84)) !important;
 }
 
+/* Refracted color along the floating edge; the dark portions keep the rim dimensional. */
+html[data-theme="dark"] body .side-panel::before,
+html[data-theme="dark"] body .vehicle-card::before,
+html[data-theme="dark"] body .about-dialog::before,
+html[data-theme="dark"] body .map-action::before,
+html[data-theme="dark"] body .layer-switch::before,
+html[data-theme="dark"] body .zoom-stack::before,
+html[data-theme="dark"] body .map-legend::before,
+html[data-theme="dark"] body .live-state::before,
+html[data-theme="dark"] body .icon-btn::before {
+  background: var(--rim) !important;
+}
+
 /* Small floating controls get the clearest rim and stronger color spill. */
 html[data-theme="dark"] body .map-action,
 html[data-theme="dark"] body .layer-switch,
