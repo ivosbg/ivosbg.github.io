@@ -1718,8 +1718,8 @@
         }
         if (completedByUser) updateNavDrag({ x: event.clientX, y: event.clientY });
         pendingNavPoint = null;
-        const shouldActivate = completedByUser && navDragged;
-        const nextTab = shouldActivate ? navPointer.tab : (stopsOn ? 'stops' : 'map');
+        const shouldActivate = completedByUser;
+        const nextTab = completedByUser ? navPointer.tab : (stopsOn ? 'stops' : 'map');
         clearTimeout(navHoldTimer);
         navHoldTimer = null;
         navPointer = null;
