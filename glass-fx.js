@@ -140,7 +140,7 @@
     void list.offsetWidth;
     list.classList.add('lgp-stagger');
     clearTimeout(stagTimer);
-    stagTimer = setTimeout(function () { list.classList.remove('lgp-stagger'); }, 1400);
+    stagTimer = setTimeout(function () { list.classList.remove('lgp-stagger'); }, 920);
   }
 
   if (list) {
@@ -155,6 +155,16 @@
   if (filterRow) {
     filterRow.addEventListener('click', function (e) {
       if (e.target.closest && e.target.closest('.filter')) setTimeout(playRows, 0);
+    });
+  }
+
+  /* Search renders immediately; replay the short list entrance after typing settles. */
+  var searchInput = doc.getElementById('searchInput');
+  var searchTimer = 0;
+  if (searchInput) {
+    searchInput.addEventListener('input', function () {
+      clearTimeout(searchTimer);
+      if (canAnimate()) searchTimer = setTimeout(playRows, 170);
     });
   }
 
