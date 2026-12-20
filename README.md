@@ -15,6 +15,12 @@ There are no sample vehicles. If an official feed cannot be fetched, the site sh
 
 The workflow runs on commits to main, can be started manually, and is scheduled every five minutes. It fetches the latest available official data, builds the static site in dist/, and deploys that folder.
 
+## Interface layer
+
+- `liquid-glass-plus.css` is the last stylesheet loaded. It adds the thicker glass material, drifting aurora tint, pointer-lit highlights, the sliding filter lens and the entrance animations on top of `liquid-glass.css`.
+- `glass-fx.js` drives the pointer highlight, filter lens, number count-up and list cascade. It is progressive enhancement; the page works without it.
+- All motion respects `prefers-reduced-motion` and the in-app Battery saver switch.
+
 ## Data freshness and limitations
 
 - GitHub Actions scheduled workflows have a minimum interval of five minutes. Actual start times can be delayed, so the public Pages site is not a second-by-second live tracker.

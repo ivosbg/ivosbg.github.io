@@ -1,0 +1,440 @@
+/* Sofia Motion — Liquid Glass Plus
+   Loaded LAST. Builds on liquid-glass.css without replacing it:
+   thicker optical material, pointer-lit specular highlights, drifting aurora tint,
+   a sliding glass lens for the mode filters, staged entrances and number count-ups.
+   Everything animated here respects prefers-reduced-motion and the battery-saver switch. */
+
+/* ───────── Registered properties (non-inherited, so updating them never restyles children) ───────── */
+@property --mx{syntax:'<length>';inherits:false;initial-value:-400px}
+@property --my{syntax:'<length>';inherits:false;initial-value:-400px}
+@property --lit{syntax:'<number>';inherits:false;initial-value:0}
+
+:root{
+  --lgp-out:cubic-bezier(.16,1,.3,1);
+  --lgp-spring:cubic-bezier(.2,1.25,.35,1);
+  --lgp-liquid:cubic-bezier(.22,1.38,.36,1);
+  --lgp-teal:20 184 166;
+  --lgp-deep:3 87 81;
+  --lgp-sky:56 189 248;
+  --lgp-mint:110 231 183;
+}
+
+/* ───────── Ambient depth behind all glass ───────── */
+html body .map-shade{
+  display:block;position:absolute;inset:0;z-index:2;pointer-events:none;
+  background:
+    radial-gradient(55% 45% at 0% 100%,rgb(var(--lgp-teal) / .13),transparent 70%),
+    radial-gradient(45% 38% at 100% 0%,rgb(var(--lgp-sky) / .10),transparent 70%),
+    linear-gradient(180deg,rgba(255,255,255,.10),transparent 18%,transparent 82%,rgba(3,87,81,.06));
+}
+
+/* ───────── Thicker optical material: chromatic edge, inner glow, refractive lower lip ───────── */
+html body .side-panel,
+html body .vehicle-card,
+html body .about-dialog{
+  border:1px solid rgba(255,255,255,.74)!important;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255,255,255,.98),
+    inset 0 -1px 0 rgba(2,75,70,.26),
+    inset 1.5px 0 1px -1px rgba(120,255,240,.55),
+    inset -1.5px 0 1px -1px rgba(255,170,230,.40),
+    inset 0 0 30px rgba(255,255,255,.12),
+    inset 0 -22px 34px -26px rgba(3,87,81,.42),
+    0 1px 2px rgba(2,65,61,.10),
+    0 26px 56px -20px rgba(2,65,61,.40)!important;
+}
+html body .topbar{
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.95),
+    inset 0 -1px 0 rgba(2,75,70,.24),
+    inset 0 -14px 22px -18px rgba(3,87,81,.34),
+    0 10px 30px -16px rgba(2,65,61,.34)!important;
+}
+html body .map-action,
+html body .layer-switch,
+html body .zoom-stack,
+html body .map-legend,
+html body .map-credit,
+html body .live-state,
+html body .icon-btn{
+  box-shadow:
+    inset 0 1.5px 0 rgba(255,255,255,.98),
+    inset 0 -1px 0 rgba(2,75,70,.26),
+    inset 1px 0 1px -1px rgba(120,255,240,.55),
+    inset -1px 0 1px -1px rgba(255,170,230,.38),
+    inset 0 -8px 14px -10px rgba(3,87,81,.34),
+    0 10px 24px -12px rgba(2,65,61,.40)!important;
+}
+html body .mobile-nav{
+  box-shadow:
+    inset 0 1.5px 0 rgba(255,255,255,.98),
+    inset 0 -1px 0 rgba(2,75,70,.28),
+    inset 0 -12px 18px -14px rgba(3,87,81,.38),
+    0 18px 38px -14px rgba(2,65,61,.42)!important;
+}
+
+/* ───────── Pointer-lit specular highlight (JS sets --mx/--my and toggles .is-lit) ───────── */
+html body .is-lit{--lit:1}
+/* Fade the highlight in/out. Hosts that already animate other properties keep those transitions. */
+html body .vehicle-card,html body .about-dialog,html body .topbar,
+html body .layer-switch,html body .zoom-stack,html body .live-state,html body .map-legend,html body .metric{
+  transition:--lit .45s ease-out,transform .35s var(--lgp-spring),box-shadow .3s ease;
+}
+/* The mobile bottom sheet animates its height (styles.css) — keep that and add the highlight fade. */
+html body .side-panel{transition:--lit .45s ease-out,height .25s var(--ease),max-height .25s var(--ease)}
+html body .map-action,html body .icon-btn,html body .focus-vehicle{
+  transition:--lit .45s ease-out,transform var(--motion-medium,320ms) var(--lgp-spring),opacity .18s ease,background-color .2s ease,border-color .2s ease,color .2s ease;
+}
+html body .search-box{transition:--lit .45s ease-out,transform 220ms var(--lgp-out),border-color .18s ease,box-shadow .18s ease,background-color .2s ease}
+html body .mobile-nav{transition:--lit .45s ease-out,box-shadow .3s ease,background .3s ease}
+@media(prefers-reduced-motion:reduce){
+  html body .vehicle-card,html body .about-dialog,html body .topbar,
+  html body .layer-switch,html body .zoom-stack,html body .live-state,html body .map-legend,html body .metric,
+  html body .map-action,html body .icon-btn,html body .focus-vehicle,html body .search-box{transition:none}
+  html body .side-panel{transition:height .25s var(--ease),max-height .25s var(--ease)}
+}
+html body .side-panel::after,
+html body .vehicle-card::after,
+html body .about-dialog::after{
+  background:
+    radial-gradient(320px circle at var(--mx) var(--my),rgba(255,255,255,calc(.46*var(--lit))),rgba(160,255,244,calc(.13*var(--lit))) 42%,transparent 72%),
+    radial-gradient(ellipse 92% 34% at 12% -8%,rgba(255,255,255,.56),transparent 70%),
+    linear-gradient(180deg,rgba(255,255,255,.18),transparent 25%,transparent 70%,rgba(0,67,62,.12)),
+    linear-gradient(115deg,transparent 35%,rgba(255,255,255,.20) 49%,transparent 62%)!important;
+}
+html body .topbar::after,
+html body .map-action::after,html body .layer-switch::after,html body .zoom-stack::after,
+html body .icon-btn::after,html body .live-state::after,html body .map-legend::after,
+html body .mobile-nav::after{
+  background:
+    radial-gradient(150px circle at var(--mx) var(--my),rgba(255,255,255,calc(.62*var(--lit))),rgba(160,255,244,calc(.16*var(--lit))) 45%,transparent 75%),
+    radial-gradient(120% 90% at 8% -18%,rgba(255,255,255,.50),transparent 54%),
+    linear-gradient(180deg,rgba(255,255,255,.22),transparent 24%,transparent 70%,rgba(0,67,62,.12))!important;
+}
+/* Small inner surfaces get their own gentle highlight */
+html body .metric,html body .search-box,html body .focus-vehicle{position:relative}
+html body .metric::after,html body .search-box::after{
+  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:0;
+  background:radial-gradient(130px circle at var(--mx) var(--my),rgba(255,255,255,calc(.60*var(--lit))),transparent 70%);
+}
+html body .metric>*,html body .search-box>*{position:relative;z-index:1}
+/* Press = bright flash at the touch point (works on touch too) */
+html body .map-action:active::after,html body .icon-btn:active::after{
+  background:radial-gradient(90px circle at var(--mx) var(--my),rgba(255,255,255,.85),transparent 72%)!important;opacity:1;
+}
+
+/* ───────── Aurora: slow drifting tint inside the big panes (elements injected by glass-fx.js) ───────── */
+html body .lgp-aurora{
+  position:absolute!important;inset:0;z-index:-1!important;overflow:hidden;
+  border-radius:inherit;pointer-events:none;contain:strict;
+}
+html body .lgp-aurora i{
+  position:absolute;display:block;width:78%;aspect-ratio:1;border-radius:50%;
+  background:radial-gradient(circle,rgb(var(--lgp-teal) / .42),transparent 66%);
+  opacity:.7;will-change:transform;
+}
+html body .lgp-aurora i:nth-child(1){left:-22%;top:-18%}
+html body .lgp-aurora i:nth-child(2){right:-28%;top:22%;width:70%;background:radial-gradient(circle,rgb(var(--lgp-sky) / .34),transparent 66%)}
+html body .lgp-aurora i:nth-child(3){left:6%;bottom:-30%;width:84%;background:radial-gradient(circle,rgb(var(--lgp-mint) / .36),transparent 66%)}
+@media(prefers-reduced-motion:no-preference){
+  html body:not(.power-save) .lgp-aurora i:nth-child(1){animation:lgp-drift-a 19s ease-in-out infinite alternate}
+  html body:not(.power-save) .lgp-aurora i:nth-child(2){animation:lgp-drift-b 23s ease-in-out infinite alternate}
+  html body:not(.power-save) .lgp-aurora i:nth-child(3){animation:lgp-drift-c 27s ease-in-out infinite alternate}
+}
+@keyframes lgp-drift-a{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(34%,22%,0) scale(1.22)}}
+@keyframes lgp-drift-b{from{transform:translate3d(0,0,0) scale(1.1)}to{transform:translate3d(-30%,-16%,0) scale(.9)}}
+@keyframes lgp-drift-c{from{transform:translate3d(0,0,0) scale(.95)}to{transform:translate3d(24%,-26%,0) scale(1.18)}}
+
+/* ───────── Brand + header ───────── */
+html body .brand-mark{
+  position:relative;
+  box-shadow:0 0 0 1.5px rgba(255,255,255,.85),0 0 0 3px rgb(var(--lgp-teal) / .20),0 8px 18px -8px rgba(2,65,61,.55);
+  transition:transform .55s var(--lgp-liquid),box-shadow .3s;
+}
+html body .brand-mark::after{
+  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(145deg,rgba(255,255,255,.55),transparent 42%,rgba(0,60,56,.18));
+  mix-blend-mode:soft-light;
+}
+@media(hover:hover){html body .brand:hover .brand-mark{transform:rotate(-7deg) scale(1.08)}}
+html body .brand-word span{
+  background:linear-gradient(120deg,#0ea5a0,#38bdf8,#0ea5a0);background-size:200% 100%;
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;
+}
+html body .panel-intro h1 em{
+  background:linear-gradient(100deg,#087f78 10%,#14b8a6 38%,#38bdf8 60%,#087f78 90%);background-size:220% 100%;
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;
+}
+@media(prefers-reduced-motion:no-preference){
+  html body:not(.power-save) .brand-word span{animation:lgp-text-flow 7s ease-in-out infinite alternate}
+  html body:not(.power-save) .panel-intro h1 em{animation:lgp-text-flow 9s ease-in-out infinite alternate}
+  html body .eyebrow-line{transform-origin:left;animation:lgp-grow-x .9s .35s var(--lgp-out) both}
+}
+@keyframes lgp-text-flow{from{background-position:0 50%}to{background-position:100% 50%}}
+@keyframes lgp-grow-x{from{scale:0 1;opacity:0}to{scale:1 1;opacity:1}}
+
+/* Live status: glass pill with a radiating beacon */
+html body .live-state i{position:relative}
+html body .live-state i::after{
+  content:"";position:absolute;inset:-3px;border-radius:50%;border:1.5px solid currentColor;color:#079b79;opacity:0;
+}
+html body .live-state.error i::after{color:#d9423a}
+html body .live-state.stale i::after{color:#d98a0b}
+@media(prefers-reduced-motion:no-preference){
+  html body:not(.power-save) .live-state i::after{animation:lgp-beacon 2.4s ease-out infinite}
+}
+@keyframes lgp-beacon{0%{transform:scale(.7);opacity:.75}100%{transform:scale(2.5);opacity:0}}
+html body .source-pulse{position:relative}
+html body .source-pulse::after{content:"";position:absolute;inset:0;border-radius:50%;background:var(--live);opacity:0}
+@media(prefers-reduced-motion:no-preference){
+  html body:not(.power-save) .source-pulse::after{animation:lgp-beacon 2.8s ease-out infinite}
+}
+
+/* ───────── Metrics ───────── */
+html body .metric{
+  border-radius:14px;
+  box-shadow:inset 0 1.5px 0 rgba(255,255,255,.95),inset 0 -8px 12px -10px rgba(3,87,81,.22),0 6px 16px -10px rgba(2,65,61,.28);
+}
+html body .metric-main{overflow:hidden}
+html body .metric-main::before{
+  content:"";position:absolute;inset:0;z-index:0;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.62) 50%,transparent 65%);
+  transform:translateX(-130%);
+}
+html body .metric.lgp-tick{box-shadow:inset 0 1.5px 0 rgba(255,255,255,.98),0 0 0 3px rgb(var(--lgp-teal) / .22),0 8px 22px -8px rgb(var(--lgp-teal) / .55)}
+html body .metric strong{transition:color .3s}
+@media(prefers-reduced-motion:no-preference){
+  html body:not(.power-save) .metric-main::before{animation:lgp-sweep 7s 2s ease-in-out infinite}
+  html body .metrics .metric{animation:lgp-rise .8s var(--lgp-out) backwards}
+  html body .metrics .metric:nth-child(1){animation-delay:.10s}
+  html body .metrics .metric:nth-child(2){animation-delay:.16s}
+  html body .metrics .metric:nth-child(3){animation-delay:.22s}
+  html body .metrics .metric:nth-child(4){animation-delay:.28s}
+  html body .metrics .metric:nth-child(5){animation-delay:.34s}
+  html body .panel-intro{animation:lgp-rise .8s .02s var(--lgp-out) backwards}
+  html body .tools-row{animation:lgp-rise .8s .40s var(--lgp-out) backwards}
+  html body .filter-row{animation:lgp-rise .8s .46s var(--lgp-out) backwards}
+  html body .list-head{animation:lgp-rise .8s .52s var(--lgp-out) backwards}
+}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+  html body .metric:hover{transform:translateY(-2px)}
+}
+@keyframes lgp-sweep{0%,55%{transform:translateX(-130%)}100%{transform:translateX(130%)}}
+@keyframes lgp-rise{from{opacity:0;transform:translate3d(0,14px,0) scale(.98)}to{opacity:1;transform:none}}
+
+/* ───────── Search ───────── */
+html body .search-box{border-radius:14px}
+html body .search-box svg{transition:stroke .25s,transform .45s var(--lgp-liquid)}
+html body .search-box:focus-within{
+  border-color:rgb(var(--lgp-teal) / .70)!important;
+  box-shadow:0 0 0 4px rgb(var(--lgp-teal) / .16),0 10px 26px -12px rgb(var(--lgp-teal) / .65),inset 0 1.5px 0 rgba(255,255,255,.98)!important;
+}
+html body .search-box:focus-within svg{stroke:#0b948a;transform:scale(1.14) rotate(-8deg)}
+
+/* ───────── Mode filters: one liquid glass lens slides between choices ───────── */
+html body .filter-row{position:relative}
+html body .filter-row .filter{position:relative;z-index:1}
+html body .lgp-lens{
+  position:absolute;left:0;top:0;z-index:0;width:0;height:0;border-radius:99px;pointer-events:none;opacity:0;
+  background:linear-gradient(150deg,rgba(255,255,255,.88),rgba(110,231,214,.48) 55%,rgba(8,127,120,.30));
+  border:1px solid rgba(255,255,255,.95);
+  box-shadow:
+    inset 0 1.5px 1px rgba(255,255,255,.98),
+    inset 0 -2px 5px rgba(2,75,70,.26),
+    inset 1px 0 1px -1px rgba(120,255,240,.7),
+    0 8px 20px -8px rgba(5,105,99,.55);
+  transition:transform .58s var(--lgp-liquid),width .5s var(--lgp-liquid),height .3s,opacity .25s,scale .45s var(--lgp-liquid);
+}
+html body .lgp-lens.is-instant{transition:none}
+html body .lgp-lens.is-moving{scale:1.07 .93}
+html body .filter-row.has-lens .filter.active,
+html body .filter-row.has-lens .filter[aria-pressed="true"]{
+  background:transparent!important;border-color:transparent!important;box-shadow:none!important;
+}
+html body .filter.active{font-weight:800}
+html body .filter .dot{transition:transform .4s var(--lgp-liquid)}
+html body .filter.active .dot{transform:scale(1.25)}
+
+/* ───────── Vehicle list ───────── */
+html body .vehicle-list{
+  -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 12px,#000 calc(100% - 22px),transparent 100%);
+  mask-image:linear-gradient(180deg,transparent 0,#000 12px,#000 calc(100% - 22px),transparent 100%);
+  padding-top:6px;scrollbar-color:rgb(var(--lgp-teal) / .45) transparent;
+}
+html body .vehicle-list::-webkit-scrollbar{width:8px}
+html body .vehicle-list::-webkit-scrollbar-thumb{
+  border-radius:99px;border:2px solid transparent;background-clip:padding-box;
+  background-image:linear-gradient(180deg,rgba(255,255,255,.7),rgb(var(--lgp-teal) / .55));
+}
+html body .vehicle-row{
+  border:1px solid transparent;
+  transition:background-color .2s,border-color .2s,box-shadow .3s,transform .35s var(--lgp-spring);
+}
+html body .vehicle-row:hover{
+  background:linear-gradient(145deg,rgba(255,255,255,.58),rgb(var(--lgp-teal) / .10))!important;
+  border-color:rgba(255,255,255,.82);
+  box-shadow:inset 0 1.5px 0 rgba(255,255,255,.95),0 8px 18px -12px rgba(2,65,61,.35);
+}
+html body .vehicle-row.selected{
+  background:linear-gradient(120deg,rgb(var(--lgp-teal) / .26),rgba(255,255,255,.34) 70%,rgb(var(--lgp-sky) / .12))!important;
+  border-color:rgba(255,255,255,.9);
+  box-shadow:inset 0 1.5px 0 rgba(255,255,255,.98),inset 0 -6px 10px -8px rgba(3,87,81,.25),0 10px 24px -12px rgb(var(--lgp-teal) / .7);
+}
+html body .vehicle-row.selected::before{box-shadow:0 0 12px rgb(var(--lgp-teal) / .9)}
+html body .row-mode{
+  position:relative;border:1px solid rgba(255,255,255,.8);
+  box-shadow:inset 0 1.5px 0 rgba(255,255,255,.95),inset 0 -5px 8px -6px rgba(3,87,81,.25),0 4px 10px -6px rgba(2,65,61,.35);
+  transition:transform .45s var(--lgp-liquid);
+}
+@media(hover:hover){html body .vehicle-row:hover .row-mode{transform:scale(1.08) rotate(-4deg)}}
+
+/* Cascade (class toggled by glass-fx.js on first load and when a filter changes) */
+@media(prefers-reduced-motion:no-preference){
+  html body .vehicle-list.lgp-stagger .vehicle-row{animation:lgp-row-in .7s var(--lgp-out) backwards}
+  html body .vehicle-list.lgp-stagger .vehicle-row:nth-child(n+15){animation-delay:.5s}
+  html body .vehicle-list.lgp-stagger .vehicle-row:nth-child(1){animation-delay:0ms}
+  html body .vehicle-list.lgp-stagger .vehicle-row:nth-child(2){animation-delay:38ms}
+  html body .vehicle-list.lgp-stagger .vehicle-row:nth-child(3){animation-delay:76ms}
+  html body .vehicle-list.lgp-stagger .vehicle-row:nth-child(4){animation-delay:114ms}
+  html body .vehicle-list.lgp-stagger .vehicle-row:nth-child(5){animation-delay:152ms}
+  html body .vehicle-list.lgp-stagger .vehicle-row:nth-child(6){animation-delay:190ms}
+  html body .vehicle-list.lgp-stagger .vehicle-row:nth-child(7){animation-delay:228ms}
+  html body .vehicle-list.lgp-stagger .vehicle-row:nth-child(8){animation-delay:266ms}
+  html body .vehicle-list.lgp-stagger .vehicle-row:nth-child(9){animation-delay:304ms}
+  html body .vehicle-list.lgp-stagger .vehicle-row:nth-child(10){animation-delay:342ms}
+  html body .vehicle-list.lgp-stagger .vehicle-row:nth-child(11){animation-delay:380ms}
+  html body .vehicle-list.lgp-stagger .vehicle-row:nth-child(12){animation-delay:418ms}
+  html body .vehicle-list.lgp-stagger .vehicle-row:nth-child(13){animation-delay:456ms}
+  html body .vehicle-list.lgp-stagger .vehicle-row:nth-child(14){animation-delay:494ms}
+}
+@keyframes lgp-row-in{from{opacity:0;transform:translate3d(-18px,6px,0) scale(.97)}to{opacity:1;transform:none}}
+
+/* Skeletons: glass shimmer instead of flat grey */
+html body .skeleton-row{
+  background:linear-gradient(145deg,rgba(255,255,255,.55),rgb(var(--lgp-teal) / .08));
+  border-color:rgba(255,255,255,.8);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.9);
+}
+html body .skeleton-row i,html body .skeleton-row b,html body .skeleton-row small,html body .skeleton-row em{background:rgb(var(--lgp-teal) / .12)}
+
+/* ───────── Buttons ───────── */
+html body .focus-vehicle:not(.follow-vehicle):not(.history-vehicle){
+  position:relative;overflow:hidden;color:#fff;
+  background:linear-gradient(160deg,rgba(70,225,205,.96),rgba(8,127,120,.97) 72%)!important;
+  border:1px solid rgba(255,255,255,.6)!important;
+  text-shadow:0 1px 0 rgba(0,60,56,.35);
+  box-shadow:inset 0 1.5px 0 rgba(255,255,255,.7),inset 0 -3px 8px rgba(0,60,56,.38),0 12px 24px -10px rgba(5,105,99,.75)!important;
+}
+html body .focus-vehicle:not(.follow-vehicle):not(.history-vehicle)::after{
+  content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+  background:linear-gradient(105deg,transparent 30%,rgba(255,255,255,.55) 50%,transparent 70%);
+  transform:translateX(-130%);
+}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+  html body .focus-vehicle:not(.follow-vehicle):not(.history-vehicle):hover::after{transform:translateX(130%);transition:transform .85s var(--lgp-out)}
+}
+html body .follow-vehicle,html body .history-vehicle{
+  background:linear-gradient(145deg,rgba(255,255,255,.72),rgb(var(--lgp-teal) / .12))!important;
+  border:1px solid rgba(255,255,255,.88)!important;
+  box-shadow:inset 0 1.5px 0 rgba(255,255,255,.98),0 6px 14px -10px rgba(2,65,61,.4);
+}
+html body .follow-vehicle.is-active{
+  background:linear-gradient(145deg,rgba(190,250,240,.9),rgb(var(--lgp-teal) / .34))!important;
+  border-color:rgb(var(--lgp-teal) / .6)!important;
+  box-shadow:inset 0 1.5px 0 rgba(255,255,255,.98),0 0 0 3px rgb(var(--lgp-teal) / .16),0 8px 18px -8px rgb(var(--lgp-teal) / .7);
+}
+html body .card-close,html body .dialog-x{
+  background:linear-gradient(145deg,rgba(255,255,255,.8),rgb(var(--lgp-teal) / .14))!important;
+  border:1px solid rgba(255,255,255,.9);box-shadow:inset 0 1.5px 0 #fff,0 4px 10px -6px rgba(2,65,61,.4);
+}
+
+/* Dialog close button: an older `.about-dialog>*{position:relative}` rule pulled this form into the flow,
+   parking the × at the top-left and making the dialog scroll. Put it back in the corner. */
+html body .about-dialog>form{position:absolute;right:14px;top:12px;z-index:3}
+/* Reserve the scrollbar strip only when a dialog really scrolls; an always-on empty strip breaks the glass edge. */
+html body .about-dialog{scrollbar-gutter:auto;scrollbar-width:thin;scrollbar-color:rgb(var(--lgp-teal) / .45) transparent}
+
+/* ───────── Detail card: slowly turning rim light while it is open ───────── */
+@media(prefers-reduced-motion:no-preference){
+  html body:not(.power-save) .vehicle-card:not(.hidden)::before{animation:lgp-rim 9s linear infinite}
+  html body .vehicle-card:not(.hidden):not(.is-closing){animation:lgp-card-in .6s var(--lgp-liquid) both}
+  html body .about-dialog[open]{animation:lgp-card-in .6s var(--lgp-liquid) both}
+  html body .about-dialog[open]::backdrop{animation:lgp-fade .35s ease-out both}
+}
+@keyframes lgp-rim{to{--a:495deg}}
+@keyframes lgp-card-in{
+  0%{opacity:0;transform:translate3d(0,22px,0) scale(.93)}
+  100%{opacity:1;transform:none}
+}
+@keyframes lgp-fade{from{opacity:0}to{opacity:1}}
+
+/* ───────── Map pins: a touch of gloss so they read as glass beads ───────── */
+html body .vehicle-pin:not(.metro){
+  background-image:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,0) 52%,rgba(0,0,0,.12));
+  border-color:rgba(255,255,255,.94);
+}
+html body .vehicle-pin.metro{background-image:radial-gradient(circle at 32% 24%,rgba(255,255,255,.40),transparent 52%)}
+html body .vehicle-icon-wrap:hover .vehicle-pin{filter:brightness(1.1) saturate(1.1)}
+
+/* ───────── Loading screen ───────── */
+html body .loading-screen{
+  background:radial-gradient(60% 50% at 50% 40%,rgb(var(--lgp-teal) / .20),rgba(236,250,247,.55))!important;
+  -webkit-backdrop-filter:blur(22px) saturate(1.3);backdrop-filter:blur(22px) saturate(1.3);
+  transition:opacity .7s ease,visibility .7s,backdrop-filter .7s,-webkit-backdrop-filter .7s;
+}
+html body .loading-content{
+  position:relative;overflow:hidden;gap:20px;padding:30px 38px;border-radius:30px;
+  background:linear-gradient(150deg,rgba(255,255,255,.62),rgb(var(--lgp-teal) / .14) 60%,rgba(3,87,81,.12))!important;
+  border:1px solid rgba(255,255,255,.88)!important;
+  box-shadow:inset 0 1.5px 0 #fff,inset 0 -18px 28px -22px rgba(3,87,81,.45),0 30px 70px -24px rgba(2,65,61,.55)!important;
+  transition:transform .7s var(--lgp-out),opacity .5s,filter .7s;
+}
+html body .loading-content::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.55) 50%,transparent 65%);transform:translateX(-130%);
+}
+html body .loading-screen.is-hidden .loading-content{transform:scale(1.12);opacity:0;filter:blur(10px)}
+html body .loading-brand{
+  background:linear-gradient(110deg,#102f30 30%,#0ea5a0 50%,#102f30 70%);background-size:220% 100%;
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+}
+html body .loading-spinner{
+  position:relative;width:54px;height:54px;border:0;
+  background:conic-gradient(from 0deg,rgb(var(--lgp-teal) / 0),rgb(var(--lgp-teal) / .95) 70%,#6ee7d6);
+  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4px));
+  mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4px));
+  filter:drop-shadow(0 0 8px rgb(var(--lgp-teal) / .6));
+}
+@media(prefers-reduced-motion:no-preference){
+  html body .loading-content{animation:lgp-float 3.4s ease-in-out infinite alternate}
+  html body .loading-content::after{animation:lgp-sweep 2.6s .4s ease-in-out infinite}
+  html body .loading-brand{animation:lgp-text-flow 2.4s ease-in-out infinite alternate}
+}
+@keyframes lgp-float{from{translate:0 -4px}to{translate:0 5px}}
+
+/* ───────── Toast ───────── */
+html body .toast.visible,html body .toast.show{
+  color:#0d3b38;
+  box-shadow:inset 0 1.5px 0 rgba(255,255,255,.98),inset 0 -8px 14px -10px rgba(3,87,81,.34),0 16px 34px -14px rgba(2,65,61,.5)!important;
+}
+
+/* ───────── Small screens: lighter material, calmer aurora ───────── */
+@media(max-width:600px){
+  /* the <br> is hidden on phones, so give the two halves of the headline their space back */
+  html body .panel-intro h1 em{margin-left:.26em}
+  html body .lgp-aurora i{opacity:.55}
+  html body .metric:hover{transform:none}
+  html body .vehicle-list{-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 8px,#000 calc(100% - 14px),transparent 100%);mask-image:linear-gradient(180deg,transparent 0,#000 8px,#000 calc(100% - 14px),transparent 100%)}
+}
+
+/* ───────── Accessibility switches ───────── */
+@media(prefers-reduced-motion:reduce){
+  html body .lgp-aurora i,html body .metric-main::before,html body .loading-content,html body .loading-content::after,
+  html body .loading-brand,html body .brand-word span,html body .panel-intro h1 em,
+  html body .live-state i::after,html body .source-pulse::after,html body .vehicle-card::before{animation:none!important}
+  html body .lgp-lens{transition:none!important}
+}
+@media(prefers-reduced-transparency:reduce){
+  html body .lgp-aurora,html body .map-shade{display:none!important}
+}
+html body.power-save .lgp-aurora i,
+html body.power-save .metric-main::before{animation:none!important}
