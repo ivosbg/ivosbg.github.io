@@ -66,3 +66,14 @@ html.lg-refract:root:root body :is(.topbar,.map-action,.zoom-stack,.layer-switch
 /* The refresh icon was white and vanished on clear glass. */
 html:root:root body .map-action.refresh-btn, html:root:root body .map-action.refresh-btn svg{color:#1c3a3a!important}
 html:root[data-theme="dark"]:root body .map-action.refresh-btn, html:root[data-theme="dark"]:root body .map-action.refresh-btn svg{color:#eef7f6!important}
+
+/* Close buttons: one 44px circle, centred icon, always on top and always reachable. */
+html:root:root body .vehicle-card>.card-close{position:absolute!important;z-index:20!important;top:8px;right:8px;width:44px;height:44px}
+html:root:root body .about-dialog>form{position:sticky!important;top:0!important;right:auto!important;z-index:20!important;height:0;margin:0;padding:0;overflow:visible;display:block}
+html:root:root body .about-dialog .dialog-x{position:absolute;top:-4px;right:-6px;width:44px;height:44px;display:grid;place-items:center;padding:0;margin:0;font-size:0;transform:none;background:var(--g-bg)!important;-webkit-backdrop-filter:blur(12px)!important;backdrop-filter:blur(12px)!important;cursor:pointer}
+html:root:root body .about-dialog .dialog-x svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+html:root:root body :is(.dialog-x,.card-close):focus-visible{outline:2px solid var(--g-tint);outline-offset:2px}
+html:root:root body .about-dialog:focus{outline:none}
+@media (max-width:600px){html:root:root body .about-dialog>form{top:8px!important}}
+html:root:root body .leaflet-popup-close-button{width:36px!important;height:36px!important;top:4px!important;right:4px!important;display:grid;place-items:center;font-size:22px!important;line-height:1!important;border-radius:999px;z-index:20}
+html:root:root body .leaflet-popup-content{margin-right:42px}

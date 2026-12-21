@@ -350,3 +350,23 @@
   all('.topbar, .toast', { bezel: 18, scale: 28, blur: 8, colour: true });
   all('.side-panel, .vehicle-card, .about-dialog', { bezel: 24, scale: 36, blur: 14, colour: false });
 })();
+
+/* Close buttons and dialogs. */
+(function () {
+  'use strict';
+  document.querySelectorAll('dialog.about-dialog').forEach(function (dialog) {
+    // Focus the sheet itself on open, so the close button doesn't start with a focus ring.
+    dialog.setAttribute('autofocus', '');
+    dialog.setAttribute('tabindex', '-1');
+    var x = dialog.querySelector('.dialog-x');
+    if (x) x.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+    // A tap that both starts and ends on the dimmed backdrop closes the dialog.
+    var startedOutside = false;
+    function outside(e) {
+      var r = dialog.getBoundingClientRect();
+      return e.target === dialog && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom);
+    }
+    dialog.addEventListener('pointerdown', function (e) { startedOutside = outside(e); });
+    dialog.addEventListener('click', function (e) { if (startedOutside && outside(e)) dialog.close(); });
+  });
+})();
