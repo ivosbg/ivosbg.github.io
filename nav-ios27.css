@@ -52,3 +52,28 @@ html[data-theme="dark"] .tabbar{
 @media (prefers-reduced-motion:reduce){.tabbar,.tabbar *{transition:none!important}}
 /* Real spring curve where supported (Safari 17.2+). */
 @supports (transition-timing-function:linear(0,1)){@media (max-width:600px){.tabbar{--spring:linear(0,0.026,0.093,0.185,0.29,0.4,0.507,0.606,0.696,0.775,0.841,0.896,0.939,0.973,0.998,1.016,1.028,1.035,1.038,1.038,1.037,1.034,1.03,1.026,1.021,1.017,1.014,1.01,1.008,1.005,1.003,1.002,1.001,1,0.999,0.999,0.999,0.999,0.999,0.999,1)}}}
+
+/* Colour dispersion around the lifted lens. Plain CSS, so it also shows on iPhone. */
+@media (max-width:600px){
+.tabbar .liquid-indicator::before{
+  content:"";position:absolute;inset:0;border-radius:inherit;padding:2.5px;opacity:0;transition:opacity .25s;
+  background:conic-gradient(from 0deg,transparent,rgba(255,110,170,.5) 40deg,#4fd8ff 75deg,#8c7bff 100deg,rgba(255,110,150,.7) 125deg,transparent 165deg,rgba(255,209,102,.45) 195deg,transparent 225deg,#7dffb2 255deg,#4fd8ff 285deg,#ffd166 310deg,transparent 345deg);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);
+  filter:blur(1px);
+}
+.tabbar:is(.is-pressed,.is-lifting) .liquid-indicator::before{opacity:.6}
+/* Real edge refraction where backdrop SVG filters work (Chromium). */
+.lg-refract .tabbar:is(.is-pressed,.is-lifting) .liquid-indicator{backdrop-filter:url(#tab-lens)}
+}
+/* app.js springs move and scale the bubble; CSS must not smooth them a second time. */
+@media (max-width:600px){.tabbar .liquid-indicator,.tabbar.is-pressed .liquid-indicator,.tabbar.is-dragging .liquid-indicator{transition:background .2s,box-shadow .2s}}
+/* Polished glass: clear centre, soft specular caps, thin colour fringe. */
+@media (max-width:600px){
+.tabbar .liquid-indicator{border-radius:999px}
+.tabbar:is(.is-pressed,.is-lifting) .liquid-indicator{
+  background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,.02) 32%,transparent 70%,rgba(255,255,255,.1));
+  box-shadow:inset 0 1px .5px var(--rim),inset 0 -1px .5px rgba(255,255,255,.55),inset 0 7px 12px -8px rgba(255,255,255,.7),inset 0 -9px 14px -10px rgba(255,255,255,.45),inset 0 0 14px rgba(255,255,255,.1),0 0 0 .5px var(--edge),0 10px 24px rgba(0,15,25,.28);
+}
+.tabbar:is(.is-pressed,.is-lifting) .liquid-indicator::before{opacity:.45;padding:1.5px;filter:blur(.5px)}
+}

@@ -1635,24 +1635,98 @@
       let pendingNavPoint = null;
       let suppressNavClick = false;
       let navLiftTimer = 0;
-      // Jelly: stretch along the travel, squash back, then settle.
-      const bounceNav = (tab, strength) => {
-        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-        const lens = els.mobileNav.querySelector('.liquid-indicator');
-        const icon = els.mobileNav.querySelector(`button[data-nav="${tab}"] span`);
-        const from = getComputedStyle(lens).scale;
-        const k = (x, y) => `${1 + x * strength} ${1 + y * strength}`;
-        lens.getAnimations().filter((a) => a.id === 'jelly').forEach((a) => a.cancel());
-        lens.animate(
-          [{ scale: from === 'none' ? '1' : from }, { scale: k(0.27, 0.22), offset: 0.28 },
-            { scale: k(-0.05, 0.07), offset: 0.55 }, { scale: k(0.025, -0.02), offset: 0.78 }, { scale: '1' }],
-          { id: 'jelly', duration: 520, easing: 'cubic-bezier(.37,0,.35,1)' },
-        );
-        icon?.animate(
-          [{ scale: '1.1' }, { scale: '1.19', offset: 0.28 }, { scale: '0.95', offset: 0.58 }, { scale: '1.025', offset: 0.8 }, { scale: '1' }],
-          { duration: 500, easing: 'cubic-bezier(.37,0,.35,1)' },
-        );
+      // Lens map: flat in the middle (labels stay readable), bending only near the rim.
+      // Red, green and blue bend by different amounts, which gives the coloured fringe.
+      const buildLens = () => {
+        if (!document.documentElement.classList.contains('lg-refract')) return;
+        const box = els.mobileNav.querySelector('.liquid-indicator');
+        const w = box.offsetWidth; const h = box.offsetHeight;
+        if (!w || !h || document.getElementById('tab-lens')) return;
+        const canvas = document.createElement('canvas');
+        const q = 4; // supersample so the bend has no visible steps
+        canvas.width = w * q; canvas.height = h * q;
+        const ctx = canvas.getContext('2d');
+        const image = ctx.createImageData(w * q, h * q);
+        const r = h / 2; const bezel = 16;
+        for (let y = 0; y < h * q; y += 1) {
+          for (let x = 0; x < w * q; x += 1) {
+            const px = (x + 0.5) / q;
+            const dx = px - Math.max(r, Math.min(w - r, px));
+            const dy = (y + 0.5) / q - r;
+            const dist = Math.hypot(dx, dy) || 1;
+            const t = Math.max(0, Math.min(1, 1 - (r - dist) / bezel));
+            const bend = t * t * (3 - 2 * t) * t; // eases in, like a curved glass edge
+            const i = (y * w * q + x) * 4;
+            image.data.set([128 - (dx / dist) * bend * 127, 128 - (dy / dist) * bend * 127, 128, 255], i);
+          }
+        }
+        ctx.putImageData(image, 0, 0);
+        const channel = (name, scale, matrix) => `<feDisplacementMap in="SourceGraphic" in2="map" scale="${scale}" xChannelSelector="R" yChannelSelector="G"/><feColorMatrix values="${matrix}" result="${name}"/>`;
+        document.body.insertAdjacentHTML('beforeend', `<svg aria-hidden="true" style="position:absolute;width:0;height:0"><filter id="tab-lens" filterUnits="userSpaceOnUse" x="0" y="0" width="${w}" height="${h}" color-interpolation-filters="sRGB"><feImage href="${canvas.toDataURL()}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="map"/>${
+          channel('r', 11, '1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0')}${
+          channel('g', 10, '0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0')}${
+          channel('b', 9, '0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 1 0')}<feBlend in="r" in2="g" mode="screen"/><feBlend in2="b" mode="screen"/><feGaussianBlur stdDeviation="0.3"/></filter></svg>`);
       };
+      // Live springs using Apple's duration/bounce model. They keep their velocity when the
+      // target changes, so a release carries on from the finger's motion without a jerk.
+      const springNav = () => {
+        const nav = els.mobileNav;
+        const lens = nav.querySelector('.liquid-indicator');
+        if (!lens) return;
+        const x = { value: null, speed: 0 };
+        const lift = { value: 0, speed: 0 };
+        const step = (spring, target, duration, bounce, dt) => {
+          const stiffness = (2 * Math.PI / duration) ** 2;
+          const damping = 4 * Math.PI * (1 - bounce) / duration;
+          spring.speed += (stiffness * (target - spring.value) - damping * spring.speed) * dt;
+          spring.value += spring.speed * dt;
+        };
+        let frame = 0;
+        let last = 0;
+        const tick = (now) => {
+          frame = 0;
+          const width = (nav.clientWidth - 8) / 2;
+          const height = nav.clientHeight - 8;
+          if (width <= 0) { x.value = null; return; }
+          const fingerX = parseFloat(nav.style.getPropertyValue('--liquid-x'));
+          const targetX = Number.isFinite(fingerX) ? fingerX : Number(nav.style.getPropertyValue('--liquid-index')) * width;
+          const targetLift = /is-(pressed|lifting|dragging)/.test(nav.className) ? 1 : 0;
+          const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          if (x.value === null || still) { x.value = targetX; x.speed = 0; }
+          if (still) { lift.value = targetLift; lift.speed = 0; }
+          let left = still ? 0 : Math.min(0.064, last ? (now - last) / 1000 : 1 / 60);
+          last = now;
+          const dragging = nav.classList.contains('is-dragging');
+          while (left > 0) {
+            const dt = Math.min(left, 1 / 240);
+            step(x, targetX, dragging ? 0.16 : 0.42, dragging ? 0 : 0.24, dt);
+            step(lift, targetLift, 0.36, 0.34, dt);
+            left -= dt;
+          }
+          // The droplet stretches with speed and thins a little, then recovers as it slows.
+          const stretch = Math.min(0.16, Math.abs(x.speed) / 2600);
+          const w = width * (1 + 0.2 * lift.value + stretch);
+          const h = height * (1 + 0.38 * lift.value - stretch * 0.5);
+          lens.style.width = `${w.toFixed(2)}px`;
+          lens.style.height = `${h.toFixed(2)}px`;
+          lens.style.bottom = 'auto';
+          lens.style.scale = '1';
+          lens.style.transform = `translate3d(${(x.value - (w - width) / 2).toFixed(2)}px,${(-(h - height) / 2).toFixed(2)}px,0)`;
+          document.querySelectorAll('#tab-lens, #tab-lens feImage').forEach((node) => {
+            node.setAttribute('width', w.toFixed(2));
+            node.setAttribute('height', h.toFixed(2));
+          });
+          const settled = Math.abs(targetX - x.value) < 0.1 && Math.abs(x.speed) < 2
+            && Math.abs(targetLift - lift.value) < 0.002 && Math.abs(lift.speed) < 0.02;
+          if (settled) last = 0;
+          else frame = requestAnimationFrame(tick);
+        };
+        const wake = () => { if (!frame) frame = requestAnimationFrame(tick); };
+        new MutationObserver(wake).observe(nav, { attributes: true, attributeFilter: ['class', 'style'] });
+        new ResizeObserver(() => { x.value = null; wake(); }).observe(nav);
+        wake();
+      };
+      springNav();
       const tabAtX = (x) => x < navPointer.rect.left + navPointer.rect.width / 2 ? 'map' : 'stops';
       const setNavLight = (point) => {
         const lens = els.mobileNav.querySelector('.liquid-indicator');
@@ -1719,8 +1793,8 @@
         setNavLight({ x: event.clientX, y: event.clientY });
         navDragged = false;
         pendingNavPoint = null;
+        buildLens();
         clearTimeout(navLiftTimer);
-        els.mobileNav.querySelector('.liquid-indicator')?.getAnimations().filter((a) => a.id === 'jelly').forEach((a) => a.cancel());
         els.mobileNav.classList.remove('is-lifting');
         els.mobileNav.classList.add('is-pressed');
         els.mobileNav.setPointerCapture?.(event.pointerId);
@@ -1772,7 +1846,6 @@
         }
         if (shouldActivate) {
           // Stay lifted while the bubble travels, so a quick tap shows it too.
-          bounceNav(nextTab, wasDragged ? 0.6 : 1);
           if (!wasDragged) {
             els.mobileNav.classList.add('is-lifting');
             navLiftTimer = setTimeout(() => els.mobileNav.classList.remove('is-lifting'), 220);
