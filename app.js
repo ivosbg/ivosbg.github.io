@@ -1652,14 +1652,21 @@
         }
         navDragged = true;
         const tab = tabAtX(point.x);
-        const deltaX = Math.abs(point.x - navPointer.lastX);
+        const distanceX = point.x - navPointer.lastX;
+        const deltaX = Math.abs(distanceX);
+        const sampleTime = Number.isFinite(point.t) ? point.t : performance.now();
+        const elapsed = Math.max(1, sampleTime - navPointer.lastTime);
+        const rawVelocityX = elapsed <= 180 ? distanceX / elapsed : 0;
+        navPointer.velocityX = (navPointer.velocityX || 0) * Math.exp(-elapsed / 85) * 0.55 + rawVelocityX * 0.45;
+        navPointer.lastTime = sampleTime;
         navPointer.lastX = point.x;
         navPointer.tab = tab;
         els.mobileNav.classList.add('is-dragging');
         const maxX = Math.max(0, navPointer.rect.width - 78);
         const fingerX = Math.max(0, Math.min(maxX, point.x - navPointer.rect.left - 39));
         els.mobileNav.style.setProperty('--liquid-x', fingerX.toFixed(1) + 'px');
-        els.mobileNav.style.setProperty('--liquid-stretch', String(Math.min(1.2, 1 + deltaX / 120)));
+        const swipeSpeed = Math.min(1.15, Math.abs(navPointer.velocityX) / 1.45);
+        els.mobileNav.style.setProperty('--liquid-stretch', String(1 + swipeSpeed * 0.26));
         setNavLight(point);
         els.mobileNav.style.setProperty('--liquid-index', tab === 'stops' ? '1' : '0');
         setMobileNavAccent(tab);
@@ -1678,6 +1685,8 @@
           startX: event.clientX,
           startY: event.clientY,
           lastX: event.clientX,
+          lastTime: event.timeStamp,
+          velocityX: 0,
           lastTab: button.dataset.nav,
           tab: button.dataset.nav,
           held: false,
@@ -1700,7 +1709,7 @@
       });
       els.mobileNav.addEventListener('pointermove', (event) => {
         if (!navPointer || event.pointerId !== navPointer.id) return;
-        pendingNavPoint = { x: event.clientX, y: event.clientY };
+        pendingNavPoint = { x: event.clientX, y: event.clientY, t: event.timeStamp };
         if (navMoveFrame) return;
         navMoveFrame = requestAnimationFrame(() => {
           navMoveFrame = 0;
@@ -1716,7 +1725,10 @@
           cancelAnimationFrame(navMoveFrame);
           navMoveFrame = 0;
         }
-        if (completedByUser) updateNavDrag({ x: event.clientX, y: event.clientY });
+        if (completedByUser) updateNavDrag({ x: event.clientX, y: event.clientY, t: event.timeStamp });
+        const swipeSpeed = completedByUser ? Math.min(1, Math.abs(navPointer.velocityX || 0) / 1.35) : 0;
+        els.mobileNav.style.setProperty('--liquid-snap-duration', Math.round(420 + swipeSpeed * 190) + 'ms');
+        els.mobileNav.style.setProperty('--liquid-snap-overshoot', (1.2 + swipeSpeed * 0.5).toFixed(2));
         pendingNavPoint = null;
         const shouldActivate = completedByUser;
         const nextTab = completedByUser ? navPointer.tab : (stopsOn ? 'stops' : 'map');
