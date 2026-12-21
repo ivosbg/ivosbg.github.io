@@ -381,3 +381,19 @@ html[data-theme="dark"] body .mobile-nav button {
   position: relative;
   z-index: 9 !important;
 }
+
+
+/* Faster swipes release with a longer, more elastic spring on the glass lens. */
+@media (prefers-reduced-motion:no-preference) {
+  html[data-theme="dark"] body .mobile-nav .liquid-indicator {
+    transition:
+      transform var(--liquid-snap-duration, 460ms) cubic-bezier(.2, var(--liquid-snap-overshoot, 1.2), .22, 1),
+      scale .32s cubic-bezier(.2,.82,.22,1),
+      translate .32s cubic-bezier(.2,.82,.22,1),
+      border-radius .28s ease,
+      border-color .22s ease,
+      box-shadow .28s ease,
+      --liquid-light-x .24s ease,
+      --liquid-light-y .24s ease !important;
+  }
+}
