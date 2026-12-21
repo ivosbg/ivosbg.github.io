@@ -1,0 +1,17 @@
+/* Performance layer. Live backdrop blur over a moving map is re-computed on every frame,
+   so large panes become nearly solid and small controls use a lighter blur. Tab bar untouched. */
+:root:root:root:root:not(.ux-solid){--g-panel:rgba(246,248,250,.96)}
+:root:root:root:root[data-theme="dark"]:not(.ux-solid){--g-panel:rgba(36,43,47,.96)}
+html:root:root:root:root body :is(.side-panel,.vehicle-card,.about-dialog,.leaflet-popup-content-wrapper,.leaflet-popup-tip,.planner-suggestions),
+html:root:root:root:root body .about-dialog::backdrop{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html:root:root:root:root body :is(.topbar,.toast,.map-action,.zoom-stack,.layer-switch,.map-legend){-webkit-backdrop-filter:blur(8px)!important;backdrop-filter:blur(8px)!important}
+@media (max-width:600px){
+  html:root:root:root:root body :is(.topbar,.toast,.map-action,.zoom-stack,.layer-switch,.map-legend){-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:var(--g-panel)!important}
+}
+/* Endless decorative animations keep the GPU busy even when nothing happens. */
+html body .lgp-aurora{display:none!important}
+html body :is(.brand-word span,.panel-intro h1 em,.live-state i::after,.source-pulse::after,.metric-main::before,.vehicle-card::before,.live-state i,.source-pulse){animation:none!important}
+/* One filter on the tile pane (dark theme) is enough; none per tile. */
+html body .leaflet-tile{filter:none}
+/* Skip layout and paint for list rows that are scrolled out of view. */
+html body .vehicle-row{content-visibility:auto;contain-intrinsic-size:auto 54px}
