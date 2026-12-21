@@ -15,3 +15,9 @@ html body :is(.brand-word span,.panel-intro h1 em,.live-state i::after,.source-p
 html body .leaflet-tile{filter:none}
 /* Skip layout and paint for list rows that are scrolled out of view. */
 html body .vehicle-row{content-visibility:auto;contain-intrinsic-size:auto 54px}
+/* Planner: one field per row, and stop suggestions open in the page flow, pushing the buttons down. */
+html body .route-planner-dialog .planner-fields{display:flex;flex-direction:column;align-items:stretch;gap:8px}
+html body .route-planner-dialog .planner-swap{align-self:flex-end;width:44px;height:36px;margin:0}
+html body .route-planner-dialog .planner-suggestions{position:static;max-height:240px}
+html body .route-planner-dialog .planner-suggestions button{min-height:44px;font-size:15px}
+html body .route-planner-dialog .planner-field input{font-size:16px}
