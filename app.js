@@ -1658,6 +1658,12 @@
         const elapsed = Math.max(1, sampleTime - navPointer.lastTime);
         const rawVelocityX = elapsed <= 180 ? distanceX / elapsed : 0;
         navPointer.velocityX = (navPointer.velocityX || 0) * Math.exp(-elapsed / 85) * 0.55 + rawVelocityX * 0.45;
+        // Keep a short, decaying peak so the release still reflects a quick flick
+        // when the final pointer sample arrives just after the finger has slowed.
+        navPointer.peakVelocityX = Math.max(
+          (navPointer.peakVelocityX || 0) * Math.exp(-elapsed / 220),
+          Math.abs(navPointer.velocityX),
+        );
         navPointer.lastTime = sampleTime;
         navPointer.lastX = point.x;
         navPointer.tab = tab;
@@ -1665,7 +1671,7 @@
         const maxX = Math.max(0, navPointer.rect.width - 78);
         const fingerX = Math.max(0, Math.min(maxX, point.x - navPointer.rect.left - 39));
         els.mobileNav.style.setProperty('--liquid-x', fingerX.toFixed(1) + 'px');
-        const swipeSpeed = Math.min(1.15, Math.abs(navPointer.velocityX) / 1.45);
+        const swipeSpeed = Math.min(1.15, Math.max(Math.abs(navPointer.velocityX), navPointer.peakVelocityX || 0) / 1.45);
         els.mobileNav.style.setProperty('--liquid-stretch', String(1 + swipeSpeed * 0.26));
         setNavLight(point);
         els.mobileNav.style.setProperty('--liquid-index', tab === 'stops' ? '1' : '0');
@@ -1687,6 +1693,7 @@
           lastX: event.clientX,
           lastTime: event.timeStamp,
           velocityX: 0,
+          peakVelocityX: 0,
           lastTab: button.dataset.nav,
           tab: button.dataset.nav,
           held: false,
@@ -1726,7 +1733,8 @@
           navMoveFrame = 0;
         }
         if (completedByUser) updateNavDrag({ x: event.clientX, y: event.clientY, t: event.timeStamp });
-        const swipeSpeed = completedByUser ? Math.min(1, Math.abs(navPointer.velocityX || 0) / 1.35) : 0;
+        const releaseVelocity = Math.max(Math.abs(navPointer.velocityX || 0), navPointer.peakVelocityX || 0);
+        const swipeSpeed = completedByUser ? Math.min(1, releaseVelocity / 1.35) : 0;
         els.mobileNav.style.setProperty('--liquid-snap-duration', Math.round(420 + swipeSpeed * 190) + 'ms');
         els.mobileNav.style.setProperty('--liquid-snap-overshoot', (1.2 + swipeSpeed * 0.5).toFixed(2));
         pendingNavPoint = null;
