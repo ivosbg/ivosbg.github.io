@@ -1612,6 +1612,10 @@
         const button = els.mobileNav.querySelector(`button[data-nav="${tab}"]`);
         if (!button) return;
         syncMobileNavState(tab);
+        // Let the bubble start moving before the heavier map work.
+        requestAnimationFrame(() => setTimeout(() => applyMobileTab(tab), 0));
+      };
+      const applyMobileTab = (tab) => {
         if (tab === 'map') {
           setMobilePanelCollapsed(true);
           selectedVehicle = null; followSelectedVehicle = false; updateFollowButton(); clearSelectedRoute(); closeVehicleCard();
@@ -1726,9 +1730,10 @@
           navMoveFrame = 0;
         }
         if (completedByUser) updateNavDrag({ x: event.clientX, y: event.clientY, t: event.timeStamp });
+        const wasDragged = navDragged;
         const releaseVelocity = Math.max(Math.abs(navPointer.velocityX || 0), navPointer.peakVelocityX || 0);
         const swipeSpeed = completedByUser ? Math.min(1, releaseVelocity / 1.35) : 0;
-        els.mobileNav.style.setProperty('--liquid-snap-duration', Math.round(420 + swipeSpeed * 190) + 'ms');
+        els.mobileNav.style.setProperty('--liquid-snap-duration', Math.round(260 + swipeSpeed * 80) + 'ms');
         pendingNavPoint = null;
         const shouldActivate = completedByUser;
         const nextTab = completedByUser ? navPointer.tab : (stopsOn ? 'stops' : 'map');
@@ -1748,8 +1753,10 @@
         }
         if (shouldActivate) {
           // Stay lifted while the bubble travels, so a quick tap shows it too.
-          els.mobileNav.classList.add('is-lifting');
-          navLiftTimer = setTimeout(() => els.mobileNav.classList.remove('is-lifting'), 300);
+          if (!wasDragged) {
+            els.mobileNav.classList.add('is-lifting');
+            navLiftTimer = setTimeout(() => els.mobileNav.classList.remove('is-lifting'), 160);
+          }
           activateMobileTab(nextTab);
           event.preventDefault();
         } else {
