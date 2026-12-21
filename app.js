@@ -1630,6 +1630,7 @@
       let navMoveFrame = 0;
       let pendingNavPoint = null;
       let suppressNavClick = false;
+      let navLiftTimer = 0;
       const tabAtX = (x) => x < navPointer.rect.left + navPointer.rect.width / 2 ? 'map' : 'stops';
       const setNavLight = (point) => {
         const lens = els.mobileNav.querySelector('.liquid-indicator');
@@ -1696,6 +1697,8 @@
         setNavLight({ x: event.clientX, y: event.clientY });
         navDragged = false;
         pendingNavPoint = null;
+        clearTimeout(navLiftTimer);
+        els.mobileNav.classList.remove('is-lifting');
         els.mobileNav.classList.add('is-pressed');
         els.mobileNav.setPointerCapture?.(event.pointerId);
       });
@@ -1744,6 +1747,9 @@
           setTimeout(() => { suppressNavClick = false; }, 0);
         }
         if (shouldActivate) {
+          // Stay lifted while the bubble travels, so a quick tap shows it too.
+          els.mobileNav.classList.add('is-lifting');
+          navLiftTimer = setTimeout(() => els.mobileNav.classList.remove('is-lifting'), 300);
           activateMobileTab(nextTab);
           event.preventDefault();
         } else {

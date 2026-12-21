@@ -21,12 +21,12 @@
   transition:transform var(--liquid-snap-duration,460ms) cubic-bezier(.22,1.28,.36,1),scale .34s cubic-bezier(.2,1.5,.35,1),background .2s,box-shadow .2s;
 }
 /* Held or dragged: the selection lifts into a clear lens. */
-.tabbar.is-pressed .liquid-indicator{
-  z-index:3;scale:1.1 1.16;
+.tabbar:is(.is-pressed,.is-lifting) .liquid-indicator{
+  z-index:3;scale:1.2 1.38;
   background:radial-gradient(70px 46px at var(--liquid-light-x,30%) var(--liquid-light-y,10%),rgba(255,255,255,.22),transparent 70%),rgba(255,255,255,.06);
   box-shadow:inset 0 1px 1px var(--rim),inset 0 -1px 1px rgba(255,255,255,.6),inset 3px 0 6px -3px rgba(80,210,255,.55),inset -3px 0 6px -3px rgba(255,140,190,.45),0 0 0 .5px var(--edge),0 8px 20px rgba(10,30,45,.2);
 }
-.tabbar.is-dragging .liquid-indicator{scale:calc(1.1 * var(--liquid-stretch)) 1.16;transition:scale .12s,background .2s}
+.tabbar.is-dragging .liquid-indicator{scale:calc(1.2 * var(--liquid-stretch)) 1.38;transition:scale .12s,background .2s}
 .tabbar button{
   position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
   min-width:0;padding:0;border:0;border-radius:27px;background:transparent;color:var(--ink-tab);cursor:pointer;
@@ -39,7 +39,7 @@
 .tabbar svg{display:block;width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tabbar button.active svg{fill:color-mix(in srgb,currentColor 18%,transparent);stroke-width:2.1}
 .tabbar small{font-size:inherit}
-.tabbar.is-pressed button.active span{scale:1.14}
+.tabbar:is(.is-pressed,.is-lifting) button.active span{scale:1.2}
 html[data-theme="dark"] .tabbar{
   --glass:rgba(48,56,60,.68);--rim:rgba(255,255,255,.3);--edge:rgba(255,255,255,.18);
   --pill:rgba(0,0,0,.38);--ink-tab:#f3f7f8;--tint:#4fe3d0;
