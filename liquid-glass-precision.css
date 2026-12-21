@@ -459,3 +459,12 @@ html[data-theme="dark"] body .mobile-nav .liquid-indicator::after {
     filter: none !important;
   }
 }
+
+
+/* Keep the live backdrop displacement enhancement after the dark-mode surface tuning. */
+@supports (backdrop-filter:url(#lg-refract)) {
+  html.lg-refract body .mobile-nav .liquid-indicator {
+    -webkit-backdrop-filter: url(#lg-refract) blur(1.5px) saturate(178%) brightness(1.1) !important;
+    backdrop-filter: url(#lg-refract) blur(1.5px) saturate(178%) brightness(1.1) !important;
+  }
+}
