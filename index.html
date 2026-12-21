@@ -52,7 +52,7 @@
   <script defer src="./glass-fx.js?v=perf-20261222"></script>
   <script defer src="./ui-ios27.js?v=20261222"></script>
   <script defer src="./liquid-gl.js?v=ios-lens-soft-20261222"></script>
-  <link rel="stylesheet" href="./perf.css?v=layout2-20261222" />
+  <link rel="stylesheet" href="./perf.css?v=swap-center-20261222" />
 </head>
 <body>
   <div class="loading-screen" id="loadingScreen" role="status" aria-live="polite">
@@ -186,7 +186,7 @@
       <p id="plannerIntro">Choose two stops to find public transport connections across Sofia.</p>
       <div class="planner-fields">
         <label class="planner-field"><span id="plannerFromLabel">From</span><input id="plannerFrom" type="search" autocomplete="off" placeholder="Starting stop" aria-autocomplete="list" aria-controls="plannerFromSuggestions"/><div class="planner-suggestions" id="plannerFromSuggestions"></div></label>
-        <button class="planner-swap" id="plannerSwap" type="button" aria-label="Swap start and destination">↕</button>
+        <button class="planner-swap" id="plannerSwap" type="button" aria-label="Swap start and destination">↕&#xFE0E;</button>
         <label class="planner-field"><span id="plannerToLabel">To</span><input id="plannerTo" type="search" autocomplete="off" placeholder="Destination stop" aria-autocomplete="list" aria-controls="plannerToSuggestions"/><div class="planner-suggestions" id="plannerToSuggestions"></div></label>
       </div>
       <button class="focus-vehicle planner-submit" id="plannerSearch" type="button">Find routes <span>↗</span></button>

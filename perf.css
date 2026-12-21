@@ -17,7 +17,7 @@ html body .leaflet-tile{filter:none}
 html body .vehicle-row{content-visibility:auto;contain-intrinsic-size:auto 54px}
 /* Planner: one field per row, and stop suggestions open in the page flow, pushing the buttons down. */
 html body .route-planner-dialog .planner-fields{display:flex;flex-direction:column;align-items:stretch;gap:8px}
-html body .route-planner-dialog .planner-swap{align-self:flex-end;width:44px;height:36px;margin:0}
+html body .route-planner-dialog .planner-swap{align-self:center;display:grid;place-items:center;width:44px;height:36px;margin:0;padding:0}
 html body .route-planner-dialog .planner-suggestions{position:static;max-height:240px}
 html body .route-planner-dialog .planner-suggestions button{min-height:44px;font-size:15px}
 html body .route-planner-dialog .planner-field input{font-size:16px}
@@ -37,3 +37,6 @@ html:root:root:root body .filter-row{flex-wrap:wrap;overflow:visible}
 html:root:root:root:root body .side-panel .filter-row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
 html:root:root:root:root body .side-panel .filter-row .filter{min-width:0;padding:0 2px;gap:3px;font-size:11px}
 @media (min-width:601px){html body .leaflet-control-scale{margin-bottom:56px!important}}
+/* Sheet titles wrap before they reach the close button. */
+html:root:root:root:root body .about-dialog h2{padding-right:52px;overflow-wrap:break-word}
+@media (max-width:600px){html:root:root:root:root body .about-dialog h2{font-size:25px;line-height:1.2}}
