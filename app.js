@@ -1488,6 +1488,9 @@
       if (alternate && !paths.some(item => item.edges.map(edge => edge.routeId).join('|') === alternate.edges.map(edge => edge.routeId).join('|'))) paths.push(alternate);
     }
     plannerOptions = paths.map(buildPlannerJourney).filter(Boolean);
+    const walk = option => option.legs.reduce((sum, leg) => sum + (leg.mode === 'walk' ? leg.minutes : 0), 0);
+    const rank = { changes: option => option.transfers, walk }[plannerSort] || (option => option.totalMinutes);
+    plannerOptions.sort((x, y) => rank(x) - rank(y) || x.totalMinutes - y.totalMinutes);
     if (!plannerOptions.length) {
       plannerEls.results.innerHTML = '<div class="planner-status">' + (language === 'bg' ? 'Не намерих връзка между тези спирки в публикуваното разписание.' : 'No scheduled connection was found between these stops.') + '</div>';
       return;
@@ -1542,6 +1545,128 @@
     });
   }
 
+  let plannerSort = 'fast';
+
+  function enhancePlanner() {
+    const KEY = 'sofia-motion-recent-trips-v1';
+    const say = (en, bg) => (language === 'bg' ? bg : en);
+    const read = () => { try { const v = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(v) ? v : []; } catch (_) { return []; } };
+    const locate = document.createElement('button');
+    locate.type = 'button';
+    locate.className = 'feature-action planner-locate';
+    const recents = document.createElement('div');
+    recents.className = 'planner-recents';
+    plannerEls.search.before(locate);
+    plannerEls.results.before(recents);
+
+    const setStop = (which, stop) => {
+      if (which === 'from') plannerStartStop = stop; else plannerEndStop = stop;
+      plannerEls[which].value = plannerStopLabel(stop);
+      plannerEls[which + 'Suggestions'].classList.remove('open');
+      plannerEls[which + 'Suggestions'].replaceChildren();
+    };
+    const run = () => { if (plannerStartStop && plannerEndStop) plannerEls.search.click(); };
+
+    const sorts = document.createElement('div');
+    sorts.className = 'planner-sorts';
+    const share = document.createElement('button');
+    share.type = 'button';
+    share.className = 'feature-action';
+    const labels = { fast: ['Fastest', 'Най-бързо'], changes: ['Fewer changes', 'По-малко смени'], walk: ['Less walking', 'По-малко ходене'] };
+    for (const id of Object.keys(labels)) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'feature-action';
+      button.dataset.sort = id;
+      button.addEventListener('click', () => { plannerSort = id; render(); run(); });
+      sorts.append(button);
+    }
+    locate.after(sorts);
+    plannerEls.results.after(share);
+    share.addEventListener('click', async () => {
+      if (!plannerStartStop || !plannerEndStop) { showToast(say('Choose both stops first.', 'Първо изберете двете спирки.')); return; }
+      const url = new URL(location.pathname, location.origin);
+      url.searchParams.set('from', plannerStartStop.id);
+      url.searchParams.set('to', plannerEndStop.id);
+      try {
+        if (navigator.share) await navigator.share({ title: 'Sofia Motion', url: url.href });
+        else { await navigator.clipboard.writeText(url.href); showToast(say('Link copied.', 'Връзката е копирана.')); }
+      } catch (_) {} // closing the share sheet is not an error
+    });
+
+    const render = () => {
+      share.textContent = say('Share this trip', 'Сподели пътуването');
+      sorts.querySelectorAll('button').forEach(button => {
+        const on = button.dataset.sort === plannerSort;
+        button.textContent = labels[button.dataset.sort][language === 'bg' ? 1 : 0];
+        button.classList.toggle('is-active', on);
+        button.setAttribute('aria-pressed', String(on));
+      });
+      locate.textContent = say('Start from my location', 'Тръгни от моето местоположение');
+      recents.replaceChildren();
+      if (!plannerData) return;
+      const byId = new Map(plannerData.stops.map(stop => [String(stop.id), stop]));
+      for (const [a, b] of read()) {
+        const from = byId.get(a), to = byId.get(b);
+        if (!from || !to) continue;
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'feature-action';
+        chip.textContent = from.name + ' → ' + to.name;
+        chip.addEventListener('click', () => { setStop('from', from); setStop('to', to); run(); });
+        recents.append(chip);
+      }
+    };
+
+    locate.addEventListener('click', () => {
+      if (!navigator.geolocation) { showToast(say('Location is not available.', 'Местоположението не е достъпно.')); return; }
+      locate.disabled = true;
+      locate.textContent = say('Finding you…', 'Търсене…');
+      navigator.geolocation.getCurrentPosition(async ({ coords }) => {
+        try {
+          const data = await loadPlannerData();
+          const k = Math.cos(coords.latitude * Math.PI / 180);
+          const distance = stop => Math.hypot(stop.lat - coords.latitude, (stop.lon - coords.longitude) * k) * 111320;
+          const nearest = data.stops.reduce((best, stop) => (!best || distance(stop) < distance(best) ? stop : best), null);
+          if (!nearest || distance(nearest) > 2000) showToast(say('No stop within 2 km of you.', 'Няма спирка до 2 км от вас.'));
+          else {
+            setStop('from', nearest);
+            showToast(say('Nearest stop: ', 'Най-близка спирка: ') + nearest.name + ' (' + Math.round(distance(nearest)) + (language === 'bg' ? ' м)' : ' m)'));
+            if (plannerEndStop) run(); else plannerEls.to.focus();
+          }
+        } catch (error) { showToast(error.message); }
+        locate.disabled = false;
+        render();
+      }, () => {
+        locate.disabled = false;
+        render();
+        showToast(say('Could not get your location. Check Safari location permission.', 'Няма достъп до местоположението. Проверете разрешенията.'));
+      }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 });
+    });
+
+    plannerEls.search.addEventListener('click', async () => {
+      try { await loadPlannerData(); } catch (_) { return; }
+      if (!plannerStartStop || !plannerEndStop || !plannerEls.results.querySelector('[data-planner-option]')) return;
+      const trip = [String(plannerStartStop.id), String(plannerEndStop.id)];
+      const list = [trip, ...read().filter(item => item.join('|') !== trip.join('|'))].slice(0, 4);
+      try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (_) {}
+      render();
+    });
+    plannerEls.fromSuggestions.addEventListener('click', run);
+    plannerEls.toSuggestions.addEventListener('click', run);
+    plannerEls.swap.addEventListener('click', run);
+    plannerEls.open?.addEventListener('click', () => { render(); loadPlannerData().then(render).catch(() => {}); });
+    const shared = new URLSearchParams(location.search);
+    if (shared.has('from') && shared.has('to')) {
+      plannerEls.open?.click();
+      loadPlannerData().then(data => {
+        const find = id => data.stops.find(stop => String(stop.id) === id);
+        const from = find(shared.get('from')), to = find(shared.get('to'));
+        if (from && to) { setStop('from', from); setStop('to', to); run(); }
+      }).catch(() => {});
+    }
+  }
+
   function bindEvents() {
     els.refresh.addEventListener('click', () => loadVehicles({ manual: true }));
     if (plannerEls.open) plannerEls.open.addEventListener('click', openRoutePlanner);
@@ -1559,6 +1684,7 @@
     plannerEls.dialog.addEventListener('click', event => {
       if (event.target === plannerEls.dialog) plannerEls.dialog.close();
     });
+    enhancePlanner();
     els.search.addEventListener('input', () => {
       searchTerm = els.search.value.trim().toLowerCase();
       renderList();
