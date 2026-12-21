@@ -107,7 +107,7 @@
   // The body of the glass: a theme tint with a sheen, painted under the icons.
   function paintGlass(w, h) {
     var dark = document.documentElement.dataset.theme === 'dark';
-    tctx.fillStyle = dark ? 'rgba(48,56,60,.42)' : 'rgba(246,248,250,.42)';
+    tctx.fillStyle = dark ? 'rgba(48,56,60,.48)' : 'rgba(246,248,250,.48)';
     tctx.fillRect(0, 0, w, h);
     var sheen = tctx.createLinearGradient(0, 0, 0, h);
     sheen.addColorStop(0, 'rgba(255,255,255,' + (dark ? '.24' : '.55') + ')');
@@ -158,15 +158,15 @@
         if (!drawn) throw new Error('no tiles');
         // Icons first: the same GL canvas is then reused for the map.
         paintInk(box, dpr);
-        bendInto(ink, box, 28, 14, 1.12);
+        bendInto(ink, box, 28, 9, 1.08);
         tctx.clearRect(0, 0, w, h);
         paintGlass(w, h);
         tctx.drawImage(out, 0, 0);
-        bendInto(src, box, 18, 16, 1);
+        bendInto(src, box, 18, 11, 1);
         // Match the theme's CSS filters on the real tiles.
         out.style.filter = [map.querySelector('img.leaflet-tile-loaded'), map.querySelector('.leaflet-tile-pane')]
           .map(function (el) { return el ? getComputedStyle(el).filter : 'none'; })
-          .filter(function (f) { return f !== 'none'; }).concat('blur(1.5px)').join(' '); // light frost
+          .filter(function (f) { return f !== 'none'; }).concat('blur(2.5px)').join(' '); // light frost
         lens.classList.add('lg-gl-on');
       } catch (_) {
         lens.classList.remove('lg-gl-on'); // fall back to the plain glass bubble
