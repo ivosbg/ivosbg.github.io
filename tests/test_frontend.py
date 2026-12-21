@@ -8,7 +8,7 @@ from scripts.build_pages import STATIC_FILES
 
 ROOT = Path(__file__).resolve().parents[1]
 GENERATED_FILES = {"config.js"}
-STYLESHEETS = ("styles.css", "features.css", "liquid-glass.css", "liquid-glass-plus.css", "dark-theme.css")
+STYLESHEETS = ("styles.css", "features.css", "liquid-glass.css", "liquid-glass-plus.css", "dark-theme.css", "nav-ios27.css", "glass-ios27.css")
 
 
 class SiteHTMLParser(HTMLParser):

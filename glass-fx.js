@@ -15,7 +15,7 @@
 
   /* ───────────── 1 · Pointer-lit highlights ───────────── */
   var LIT = [
-    '.side-panel', '.vehicle-card', '.about-dialog', '.topbar', '.mobile-nav',
+    '.side-panel', '.vehicle-card', '.about-dialog', '.topbar', '.tabbar',
     '.map-action', '.layer-switch', '.zoom-stack', '.icon-btn', '.live-state', '.map-legend',
     '.metric', '.search-box', '.focus-vehicle'
   ].join(',');

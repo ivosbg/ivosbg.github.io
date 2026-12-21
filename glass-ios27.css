@@ -1,0 +1,44 @@
+/* One iOS 27-style material for every floating surface. Matches nav-ios27.css.
+   Only paint is set here (no layout). :root:root outranks the older layered themes. */
+:root{--g-bg:rgba(246,248,250,.74);--g-panel:rgba(246,248,250,.85);--g-rim:rgba(255,255,255,.95);--g-edge:rgba(20,35,45,.14);--g-fill:rgba(30,45,60,.07);--g-pill:rgba(30,45,60,.11);--g-tint:#007a70;--g-drop:0 8px 28px rgba(10,30,45,.16)}
+:root[data-theme="dark"]{--g-bg:rgba(48,56,60,.70);--g-panel:rgba(36,43,47,.84);--g-rim:rgba(255,255,255,.28);--g-edge:rgba(255,255,255,.17);--g-fill:rgba(255,255,255,.07);--g-pill:rgba(0,0,0,.38);--g-tint:#4fe3d0;--g-drop:0 8px 28px rgba(0,0,0,.45)}
+
+/* Glass surfaces */
+html:root:root body :is(.topbar,.side-panel,.vehicle-card,.about-dialog,.toast,.map-action,.zoom-stack,.layer-switch,.map-legend,.map-credit,.leaflet-popup-content-wrapper,.leaflet-popup-tip,.planner-suggestions:not(:empty)){
+  background:var(--g-bg)!important;border:.5px solid var(--g-edge)!important;
+  -webkit-backdrop-filter:blur(22px) saturate(180%)!important;backdrop-filter:blur(22px) saturate(180%)!important;
+  box-shadow:inset 0 1px 0 var(--g-rim),inset 0 0 10px rgba(255,255,255,.08),var(--g-drop)!important;
+}
+/* Text-heavy panes are frostier for legibility */
+html:root:root body :is(.side-panel,.about-dialog,.vehicle-card,.leaflet-popup-content-wrapper,.leaflet-popup-tip,.planner-suggestions:not(:empty)){background:var(--g-panel)!important}
+/* Drop the older gloss, glare and pointer-light layers */
+html:root:root body :is(.topbar,.side-panel,.vehicle-card,.about-dialog,.toast,.map-action,.zoom-stack,.layer-switch,.map-legend,.live-state,.icon-btn,.search-box,.metric)::before,
+html:root:root body :is(.topbar,.side-panel,.vehicle-card,.about-dialog,.toast,.map-action,.zoom-stack,.layer-switch,.map-legend,.icon-btn,.search-box,.metric)::after{content:none!important}
+
+/* Shapes: capsules and circles for controls, large soft corners for panes */
+html:root:root body :is(.topbar,.toast,.layer-switch,.map-legend,.map-credit,.zoom-stack){border-radius:999px!important}
+html:root:root body .map-action{border-radius:999px!important}
+html:root:root body :is(.side-panel,.vehicle-card,.about-dialog){border-radius:30px!important}
+html:root:root body .leaflet-popup-content-wrapper{border-radius:22px!important}
+
+/* Controls sitting inside glass: flat fills, never glass on glass */
+html:root:root body :is(.icon-btn,.language-toggle,.live-state,.metric,.search-box,.filter,.source-card,.feature-setting,.feature-action,.card-close,.dialog-x,.focus-vehicle,.planner-field input,.planner-swap){
+  background:var(--g-fill)!important;border:.5px solid var(--g-edge)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.12)!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+html:root:root body :is(.icon-btn,.language-toggle,.live-state,.search-box,.filter,.feature-action,.card-close,.dialog-x,.focus-vehicle,.planner-swap){border-radius:999px!important}
+html:root:root body :is(.metric,.source-card,.feature-setting,.planner-field input){border-radius:18px!important}
+html:root:root body .zoom-stack button{background:transparent!important;box-shadow:none!important}
+
+/* Selection and primary actions */
+html:root:root body :is(.filter.active,.feature-action.is-active,.vehicle-row.selected){background:var(--g-pill)!important;color:var(--g-tint)!important}
+html:root:root body .filter-row>:not(button){background:var(--g-pill)!important;border-radius:999px!important;box-shadow:none!important}
+html:root:root body .filter-row>:not(button)~.filter.active{background:transparent!important}
+html:root:root body .focus-vehicle:not(.follow-vehicle):not(.history-vehicle){background:var(--g-tint)!important;border-color:transparent!important;color:#fff!important}
+html:root[data-theme="dark"]:root body .focus-vehicle:not(.follow-vehicle):not(.history-vehicle){color:#06221f!important}
+
+/* Press: lift like the tab bar */
+html:root:root body :is(.map-action,.icon-btn,.language-toggle,.filter,.feature-action,.card-close,.dialog-x,.focus-vehicle):not(:disabled):active{scale:1.07}
+
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){:root{--g-bg:#f3f5f7;--g-panel:#f3f5f7}:root[data-theme="dark"]{--g-bg:#30383c;--g-panel:#242b2f}}
+@media (prefers-reduced-transparency:reduce){:root{--g-bg:#f3f5f7;--g-panel:#f3f5f7}:root[data-theme="dark"]{--g-bg:#30383c;--g-panel:#242b2f}}

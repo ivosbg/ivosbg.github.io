@@ -42,6 +42,8 @@
   let stopsData = null;
   let stopsGroup = null;
   let stopsOn = false;
+  let stopsIntent = 0;
+  let stopsFetch = null;
   let toastTimer = null;
   let refreshTimer = null;
   let lastFeedTimestamp = null;
@@ -1163,23 +1165,15 @@
     }
   }
 
-  function setMobileNavAccent(tab) {
-    if (!els.mobileNav) return;
-    const isStops = tab === 'stops';
-    els.mobileNav.style.setProperty('--liquid-accent-rgb', isStops ? '45 212 191' : '56 189 248');
-    els.mobileNav.style.setProperty('--liquid-edge-rgb', isStops ? '167 139 250' : '45 212 191');
-  }
-
   function syncMobileNavState(tab = stopsOn ? 'stops' : 'map') {
     if (!els.mobileNav) return;
-    setMobileNavAccent(tab);
     els.mobileNav.querySelectorAll('button[data-nav]').forEach((button) => {
       const active = button.dataset.nav === tab;
       button.classList.toggle('active', active);
       button.setAttribute('aria-pressed', String(active));
     });
     els.mobileNav.style.setProperty('--liquid-index', tab === 'stops' ? '1' : '0');
-    els.mobileNav.style.setProperty('--liquid-x', tab === 'stops' ? '73px' : '0px');
+    els.mobileNav.style.removeProperty('--liquid-x');
   }
 
   async function toggleStopsLayer({ silent = false } = {}) {
@@ -1195,15 +1189,22 @@
       if (!silent) showToast('Stops hidden');
       return;
     }
+    const intent = ++stopsIntent;
     try {
       if (!stopsData) {
-        const response = await fetch(apiUrl('stops'), { cache: 'no-store' });
-        const data = await response.json();
-        if (!response.ok || data.error) throw new Error(data.error || `HTTP ${response.status}`);
-        if (!Array.isArray(data.stops)) throw new Error('unexpected stops format');
-        stopsData = data.stops;
-        document.dispatchEvent(new CustomEvent('sofia-motion:stops', { detail: { stops: stopsData } }));
+        // Share one request between quick repeat taps.
+        stopsFetch ||= (async () => {
+          const response = await fetch(apiUrl('stops'), { cache: 'no-store' });
+          const data = await response.json();
+          if (!response.ok || data.error) throw new Error(data.error || `HTTP ${response.status}`);
+          if (!Array.isArray(data.stops)) throw new Error('unexpected stops format');
+          stopsData = data.stops;
+          document.dispatchEvent(new CustomEvent('sofia-motion:stops', { detail: { stops: stopsData } }));
+        })().finally(() => { stopsFetch = null; });
+        await stopsFetch;
       }
+      // The person chose Map (or tapped again) while this was loading.
+      if (intent !== stopsIntent) return;
       if (!stopsGroup) stopsGroup = L.layerGroup().addTo(map);
       stopsOn = true;
       renderStops();
@@ -1614,6 +1615,7 @@
         if (tab === 'map') {
           setMobilePanelCollapsed(true);
           selectedVehicle = null; followSelectedVehicle = false; updateFollowButton(); clearSelectedRoute(); closeVehicleCard();
+          stopsIntent += 1;
           if (stopsOn) toggleStopsLayer();
         }
         if (tab === 'stops') {
@@ -1625,7 +1627,6 @@
       const navButtons = Array.from(els.mobileNav.querySelectorAll('button[data-nav]'));
       let navPointer = null;
       let navDragged = false;
-      let navHoldTimer = null;
       let navMoveFrame = 0;
       let pendingNavPoint = null;
       let suppressNavClick = false;
@@ -1645,11 +1646,6 @@
         const dx = point.x - navPointer.startX;
         const dy = point.y - navPointer.startY;
         if (!navDragged && Math.abs(dx) < 7 && Math.abs(dy) < 7) return;
-        if (!navDragged) {
-          clearTimeout(navHoldTimer);
-          navHoldTimer = null;
-          if (!navPointer.held) els.mobileNav.classList.remove('is-holding');
-        }
         navDragged = true;
         const tab = tabAtX(point.x);
         const distanceX = point.x - navPointer.lastX;
@@ -1668,14 +1664,13 @@
         navPointer.lastX = point.x;
         navPointer.tab = tab;
         els.mobileNav.classList.add('is-dragging');
-        const maxX = Math.max(0, navPointer.rect.width - 78);
-        const fingerX = Math.max(0, Math.min(maxX, point.x - navPointer.rect.left - 39));
+        const lensWidth = (navPointer.rect.width - 8) / 2;
+        const fingerX = Math.max(0, Math.min(lensWidth, point.x - navPointer.rect.left - 4 - lensWidth / 2));
         els.mobileNav.style.setProperty('--liquid-x', fingerX.toFixed(1) + 'px');
         const swipeSpeed = Math.min(1.15, Math.max(Math.abs(navPointer.velocityX), navPointer.peakVelocityX || 0) / 1.45);
-        els.mobileNav.style.setProperty('--liquid-stretch', String(1 + swipeSpeed * 0.26));
+        els.mobileNav.style.setProperty('--liquid-stretch', String(1 + swipeSpeed * 0.16));
         setNavLight(point);
         els.mobileNav.style.setProperty('--liquid-index', tab === 'stops' ? '1' : '0');
-        setMobileNavAccent(tab);
         if (navPointer.lastTab !== tab) {
           navPointer.lastTab = tab;
           navButtons.forEach((button) => button.classList.toggle('active', button.dataset.nav === tab));
@@ -1696,21 +1691,11 @@
           peakVelocityX: 0,
           lastTab: button.dataset.nav,
           tab: button.dataset.nav,
-          held: false,
           rect,
         };
-        els.mobileNav.style.setProperty('--liquid-x', button.dataset.nav === 'stops' ? '73px' : '0px');
         setNavLight({ x: event.clientX, y: event.clientY });
         navDragged = false;
         pendingNavPoint = null;
-        els.mobileNav.classList.remove('is-holding');
-        clearTimeout(navHoldTimer);
-        navHoldTimer = setTimeout(() => {
-          if (navPointer && !navDragged) {
-            navPointer.held = true;
-            els.mobileNav.classList.add('is-holding');
-          }
-        }, 380);
         els.mobileNav.classList.add('is-pressed');
         els.mobileNav.setPointerCapture?.(event.pointerId);
       });
@@ -1727,7 +1712,12 @@
       });
       const finishNavPointer = (event) => {
         if (!navPointer || event.pointerId !== navPointer.id) return;
-        const completedByUser = event.type === 'pointerup';
+        // Touch starts captured on the button; moving capture to the bar must not end the drag.
+        if (event.type === 'lostpointercapture' && event.target !== els.mobileNav) return;
+        const { rect } = navPointer;
+        // Sliding well away from the bar before letting go cancels, as on iOS.
+        const completedByUser = event.type === 'pointerup'
+          && event.clientY > rect.top - 60 && event.clientY < rect.bottom + 60;
         if (navMoveFrame) {
           cancelAnimationFrame(navMoveFrame);
           navMoveFrame = 0;
@@ -1736,30 +1726,29 @@
         const releaseVelocity = Math.max(Math.abs(navPointer.velocityX || 0), navPointer.peakVelocityX || 0);
         const swipeSpeed = completedByUser ? Math.min(1, releaseVelocity / 1.35) : 0;
         els.mobileNav.style.setProperty('--liquid-snap-duration', Math.round(420 + swipeSpeed * 190) + 'ms');
-        els.mobileNav.style.setProperty('--liquid-snap-overshoot', (1.2 + swipeSpeed * 0.5).toFixed(2));
         pendingNavPoint = null;
         const shouldActivate = completedByUser;
         const nextTab = completedByUser ? navPointer.tab : (stopsOn ? 'stops' : 'map');
-        clearTimeout(navHoldTimer);
-        navHoldTimer = null;
         navPointer = null;
         navDragged = false;
-        els.mobileNav.classList.remove('is-pressed', 'is-dragging', 'is-holding');
+        els.mobileNav.classList.remove('is-pressed', 'is-dragging');
         els.mobileNav.style.setProperty('--liquid-stretch', '1');
         const navLens = els.mobileNav.querySelector('.liquid-indicator');
         if (navLens) {
           navLens.style.setProperty('--liquid-light-x', '28%');
           navLens.style.setProperty('--liquid-light-y', '8%');
         }
+        // A press released away from the bar must not fall through to a click.
+        if (event.type === 'pointerup') {
+          suppressNavClick = true;
+          setTimeout(() => { suppressNavClick = false; }, 0);
+        }
         if (shouldActivate) {
           activateMobileTab(nextTab);
-          suppressNavClick = true;
           event.preventDefault();
-          setTimeout(() => { suppressNavClick = false; }, 0);
         } else {
           syncMobileNavState();
         }
-        els.mobileNav.style.setProperty('--liquid-x', nextTab === 'stops' ? '73px' : '0px');
       };
       els.mobileNav.addEventListener('pointerup', finishNavPointer);
       els.mobileNav.addEventListener('pointercancel', finishNavPointer);
