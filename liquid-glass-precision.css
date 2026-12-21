@@ -399,3 +399,63 @@ html[data-theme="dark"] body .mobile-nav button {
       --liquid-light-y .24s ease !important;
   }
 }
+
+
+/* iOS 27's darker rim, clearer surface and more restrained coloured edge. */
+html[data-theme="dark"] body .mobile-nav {
+  background:
+    radial-gradient(110% 100% at 15% 0%, rgba(255,255,255,.22), transparent 59%),
+    linear-gradient(155deg, rgba(111,128,148,.38), rgba(53,66,82,.48) 56%, rgba(20,29,42,.61)) !important;
+  border-color: rgba(247,251,255,.46) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.54),
+    inset 0 -1.5px 0 rgba(0,0,0,.58),
+    inset 1px 0 0 rgb(var(--liquid-accent-rgb) / .16),
+    inset -1px 0 0 rgb(var(--liquid-edge-rgb) / .14),
+    0 0 0 1px rgba(0,0,0,.34),
+    0 16px 38px -18px rgba(0,0,0,.76) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(165%) brightness(1.1) !important;
+  backdrop-filter: blur(12px) saturate(165%) brightness(1.1) !important;
+}
+html[data-theme="dark"] body .mobile-nav .liquid-indicator {
+  background:
+    radial-gradient(ellipse 52% 76% at var(--liquid-light-x, 28%) var(--liquid-light-y, 8%), rgba(255,255,255,.58), transparent 100%),
+    linear-gradient(165deg, rgba(207,220,234,.20), rgba(71,87,105,.27) 38%, rgba(22,31,44,.46) 73%, rgba(9,17,28,.55)),
+    linear-gradient(100deg, rgb(var(--liquid-accent-rgb) / .12), transparent 36%, transparent 64%, rgb(var(--liquid-edge-rgb) / .14)) !important;
+  border: 1px solid rgba(250,252,255,.72) !important;
+  box-shadow:
+    inset 0 1px .5px rgba(255,255,255,.92),
+    inset 0 -1.5px 1px rgba(0,0,0,.72),
+    inset 0 0 0 1px rgba(7,12,20,.36),
+    inset 1px 0 1px rgb(var(--liquid-accent-rgb) / .38),
+    inset -1px 0 1px rgb(var(--liquid-edge-rgb) / .34),
+    0 0 0 1px rgba(0,0,0,.46),
+    0 7px 17px rgba(0,0,0,.36),
+    0 8px 18px -14px rgb(var(--liquid-edge-rgb) / .36) !important;
+  -webkit-backdrop-filter: blur(1.5px) saturate(178%) brightness(1.1) !important;
+  backdrop-filter: blur(1.5px) saturate(178%) brightness(1.1) !important;
+}
+html[data-theme="dark"] body .mobile-nav .liquid-indicator::before {
+  background:
+    linear-gradient(150deg, rgba(255,255,255,.31), transparent 38%, transparent 68%, rgb(var(--liquid-edge-rgb) / .12)),
+    linear-gradient(90deg, rgb(var(--liquid-accent-rgb) / .09), transparent 15%, transparent 84%, rgb(var(--liquid-edge-rgb) / .11)) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.44), inset 0 -1px 0 rgba(0,0,0,.54) !important;
+}
+html[data-theme="dark"] body .mobile-nav .liquid-indicator::after {
+  background:
+    radial-gradient(ellipse 34% 38% at var(--liquid-light-x, 28%) var(--liquid-light-y, 8%), rgba(255,255,255,.82), transparent 100%),
+    linear-gradient(180deg, rgba(255,255,255,.24), transparent 40%, rgba(0,0,0,.12)) !important;
+}
+@media (prefers-reduced-transparency:reduce) {
+  html[data-theme="dark"] body .mobile-nav {
+    background: rgba(25,34,47,.97) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  html[data-theme="dark"] body .mobile-nav .liquid-indicator {
+    background: rgba(45,59,76,.98) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    filter: none !important;
+  }
+}
