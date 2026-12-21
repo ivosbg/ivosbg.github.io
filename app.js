@@ -1644,13 +1644,13 @@
         const k = (x, y) => `${1 + x * strength} ${1 + y * strength}`;
         lens.getAnimations().filter((a) => a.id === 'jelly').forEach((a) => a.cancel());
         lens.animate(
-          [{ scale: from === 'none' ? '1' : from }, { scale: k(0.34, 0.16) }, { scale: k(0.08, 0.34) },
-            { scale: k(-0.07, 0.08) }, { scale: k(0.04, -0.05) }, { scale: '1' }],
-          { id: 'jelly', duration: 560, easing: 'ease-in-out' },
+          [{ scale: from === 'none' ? '1' : from }, { scale: k(0.2, 0.18), offset: 0.3 },
+            { scale: k(-0.02, 0.02), offset: 0.7 }, { scale: '1' }],
+          { id: 'jelly', duration: 520, easing: 'cubic-bezier(.37,0,.35,1)' },
         );
         icon?.animate(
-          [{ scale: '1.16' }, { scale: '1.26' }, { scale: '0.92' }, { scale: '1.05' }, { scale: '1' }],
-          { duration: 520, easing: 'ease-in-out' },
+          [{ scale: '1.1' }, { scale: '1.14', offset: 0.3 }, { scale: '0.98', offset: 0.7 }, { scale: '1' }],
+          { duration: 500, easing: 'cubic-bezier(.37,0,.35,1)' },
         );
       };
       const tabAtX = (x) => x < navPointer.rect.left + navPointer.rect.width / 2 ? 'map' : 'stops';
