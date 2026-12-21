@@ -1635,6 +1635,24 @@
       let pendingNavPoint = null;
       let suppressNavClick = false;
       let navLiftTimer = 0;
+      // Jelly: stretch along the travel, squash back, then settle.
+      const bounceNav = (tab, strength) => {
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        const lens = els.mobileNav.querySelector('.liquid-indicator');
+        const icon = els.mobileNav.querySelector(`button[data-nav="${tab}"] span`);
+        const from = getComputedStyle(lens).scale;
+        const k = (x, y) => `${1 + x * strength} ${1 + y * strength}`;
+        lens.getAnimations().filter((a) => a.id === 'jelly').forEach((a) => a.cancel());
+        lens.animate(
+          [{ scale: from === 'none' ? '1' : from }, { scale: k(0.34, 0.16) }, { scale: k(0.08, 0.34) },
+            { scale: k(-0.07, 0.08) }, { scale: k(0.04, -0.05) }, { scale: '1' }],
+          { id: 'jelly', duration: 560, easing: 'ease-in-out' },
+        );
+        icon?.animate(
+          [{ scale: '1.16' }, { scale: '1.26' }, { scale: '0.92' }, { scale: '1.05' }, { scale: '1' }],
+          { duration: 520, easing: 'ease-in-out' },
+        );
+      };
       const tabAtX = (x) => x < navPointer.rect.left + navPointer.rect.width / 2 ? 'map' : 'stops';
       const setNavLight = (point) => {
         const lens = els.mobileNav.querySelector('.liquid-indicator');
@@ -1702,6 +1720,7 @@
         navDragged = false;
         pendingNavPoint = null;
         clearTimeout(navLiftTimer);
+        els.mobileNav.querySelector('.liquid-indicator')?.getAnimations().filter((a) => a.id === 'jelly').forEach((a) => a.cancel());
         els.mobileNav.classList.remove('is-lifting');
         els.mobileNav.classList.add('is-pressed');
         els.mobileNav.setPointerCapture?.(event.pointerId);
@@ -1733,7 +1752,7 @@
         const wasDragged = navDragged;
         const releaseVelocity = Math.max(Math.abs(navPointer.velocityX || 0), navPointer.peakVelocityX || 0);
         const swipeSpeed = completedByUser ? Math.min(1, releaseVelocity / 1.35) : 0;
-        els.mobileNav.style.setProperty('--liquid-snap-duration', Math.round(260 + swipeSpeed * 80) + 'ms');
+        els.mobileNav.style.setProperty('--liquid-snap-duration', Math.round(440 + swipeSpeed * 100) + 'ms');
         pendingNavPoint = null;
         const shouldActivate = completedByUser;
         const nextTab = completedByUser ? navPointer.tab : (stopsOn ? 'stops' : 'map');
@@ -1753,9 +1772,10 @@
         }
         if (shouldActivate) {
           // Stay lifted while the bubble travels, so a quick tap shows it too.
+          bounceNav(nextTab, wasDragged ? 0.6 : 1);
           if (!wasDragged) {
             els.mobileNav.classList.add('is-lifting');
-            navLiftTimer = setTimeout(() => els.mobileNav.classList.remove('is-lifting'), 160);
+            navLiftTimer = setTimeout(() => els.mobileNav.classList.remove('is-lifting'), 220);
           }
           activateMobileTab(nextTab);
           event.preventDefault();

@@ -3,6 +3,7 @@
 @media (max-width:600px){
 .tabbar{
   --liquid-index:0;--liquid-stretch:1;
+  --spring:cubic-bezier(.2,1.4,.35,1);
   --glass:rgba(246,248,250,.72);--rim:rgba(255,255,255,.95);--edge:rgba(20,35,45,.14);
   --pill:rgba(30,45,60,.09);--ink-tab:#1c252c;--tint:#007a70;
   position:absolute;z-index:720;left:50%;bottom:calc(10px + env(safe-area-inset-bottom,0px));translate:-50% 0;
@@ -11,14 +12,14 @@
   -webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);
   box-shadow:inset 0 1px 0 var(--rim),inset 0 -1px 0 rgba(255,255,255,.35),inset 0 0 10px rgba(255,255,255,.22),0 8px 28px rgba(10,30,45,.18);
   touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
-  transition:scale .35s cubic-bezier(.2,1.4,.35,1);
+  transition:scale .45s var(--spring);
 }
 .tabbar.is-pressed{scale:1.035}
 .tabbar .liquid-indicator{
   position:absolute;z-index:1;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:27px;pointer-events:none;
   background:var(--pill);
   transform:translate3d(var(--liquid-x,calc(var(--liquid-index) * 100%)),0,0);
-  transition:transform var(--liquid-snap-duration,280ms) cubic-bezier(.2,1.15,.3,1),scale .22s cubic-bezier(.2,1.3,.35,1),background .2s,box-shadow .2s;
+  transition:transform var(--liquid-snap-duration,460ms) var(--spring),scale .45s var(--spring),background .2s,box-shadow .2s;
 }
 /* Held or dragged: the selection lifts into a clear lens. */
 .tabbar:is(.is-pressed,.is-lifting) .liquid-indicator{
@@ -26,7 +27,7 @@
   background:radial-gradient(70px 46px at var(--liquid-light-x,30%) var(--liquid-light-y,10%),rgba(255,255,255,.22),transparent 70%),rgba(255,255,255,.06);
   box-shadow:inset 0 1px 1px var(--rim),inset 0 -1px 1px rgba(255,255,255,.6),inset 3px 0 6px -3px rgba(80,210,255,.55),inset -3px 0 6px -3px rgba(255,140,190,.45),0 0 0 .5px var(--edge),0 8px 20px rgba(10,30,45,.2);
 }
-.tabbar.is-dragging .liquid-indicator{scale:calc(1.2 * var(--liquid-stretch)) 1.38;transition:scale .12s,background .2s}
+.tabbar.is-dragging .liquid-indicator{scale:calc(1.2 * var(--liquid-stretch)) 1.38;transition:transform 70ms linear,scale .18s ease-out,background .2s}
 .tabbar button{
   position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
   min-width:0;padding:0;border:0;border-radius:27px;background:transparent;color:var(--ink-tab);cursor:pointer;
@@ -35,7 +36,7 @@
 }
 .tabbar button.active{color:var(--tint);font-weight:700}
 .tabbar button:focus-visible{outline:2px solid var(--tint);outline-offset:-2px}
-.tabbar button span{display:block;height:25px;transition:scale .3s cubic-bezier(.2,1.5,.35,1)}
+.tabbar button span{display:block;height:25px;transition:scale .45s var(--spring)}
 .tabbar svg{display:block;width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tabbar button.active svg{fill:color-mix(in srgb,currentColor 18%,transparent);stroke-width:2.1}
 .tabbar small{font-size:inherit}
@@ -49,3 +50,5 @@ html[data-theme="dark"] .tabbar{
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.tabbar{--glass:#f3f5f7}html[data-theme="dark"] .tabbar{--glass:#30383c}}
 @media (prefers-reduced-transparency:reduce){.tabbar{--glass:#f3f5f7;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}html[data-theme="dark"] .tabbar{--glass:#30383c}}
 @media (prefers-reduced-motion:reduce){.tabbar,.tabbar *{transition:none!important}}
+/* Real spring curve where supported (Safari 17.2+). */
+@supports (transition-timing-function:linear(0,1)){@media (max-width:600px){.tabbar{--spring:linear(0,0.035,0.125,0.246,0.382,0.519,0.648,0.762,0.858,0.936,0.994,1.036,1.063,1.078,1.083,1.082,1.075,1.065,1.054,1.042,1.031,1.022,1.013,1.006,1.001,0.998,0.995,0.994,0.993,0.993,0.994,0.994,0.995,0.996,0.997,0.998,0.999,0.999,1,1,1)}}}
