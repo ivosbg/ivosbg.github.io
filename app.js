@@ -1644,12 +1644,12 @@
         const k = (x, y) => `${1 + x * strength} ${1 + y * strength}`;
         lens.getAnimations().filter((a) => a.id === 'jelly').forEach((a) => a.cancel());
         lens.animate(
-          [{ scale: from === 'none' ? '1' : from }, { scale: k(0.2, 0.18), offset: 0.3 },
-            { scale: k(-0.02, 0.02), offset: 0.7 }, { scale: '1' }],
+          [{ scale: from === 'none' ? '1' : from }, { scale: k(0.27, 0.22), offset: 0.28 },
+            { scale: k(-0.05, 0.07), offset: 0.55 }, { scale: k(0.025, -0.02), offset: 0.78 }, { scale: '1' }],
           { id: 'jelly', duration: 520, easing: 'cubic-bezier(.37,0,.35,1)' },
         );
         icon?.animate(
-          [{ scale: '1.1' }, { scale: '1.14', offset: 0.3 }, { scale: '0.98', offset: 0.7 }, { scale: '1' }],
+          [{ scale: '1.1' }, { scale: '1.19', offset: 0.28 }, { scale: '0.95', offset: 0.58 }, { scale: '1.025', offset: 0.8 }, { scale: '1' }],
           { duration: 500, easing: 'cubic-bezier(.37,0,.35,1)' },
         );
       };
