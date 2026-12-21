@@ -42,3 +42,27 @@ html:root:root body :is(.map-action,.icon-btn,.language-toggle,.filter,.feature-
 
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){:root{--g-bg:#f3f5f7;--g-panel:#f3f5f7}:root[data-theme="dark"]{--g-bg:#30383c;--g-panel:#242b2f}}
 @media (prefers-reduced-transparency:reduce){:root{--g-bg:#f3f5f7;--g-panel:#f3f5f7}:root[data-theme="dark"]{--g-bg:#30383c;--g-panel:#242b2f}}
+
+/* iOS-style bottom sheets and springy notifications on phones */
+.sheet-grab{display:none}
+@media (max-width:600px){
+  .sheet-grab{display:block;height:24px;margin:-8px 0 0;position:relative;touch-action:none;cursor:grab}
+  .sheet-grab i{position:absolute;left:50%;top:7px;width:38px;height:5px;margin-left:-19px;border-radius:3px;background:currentColor;opacity:.25}
+  .vehicle-card .sheet-grab{height:18px;margin:-10px 40px 0}
+  .vehicle-card .sheet-grab i{top:4px}
+  html:root:root body dialog.about-dialog[open]{margin:auto auto max(8px,env(safe-area-inset-bottom));width:calc(100% - 16px);max-width:none;max-height:86dvh;overflow-y:auto;overscroll-behavior:contain;border-radius:36px!important;animation:sheet-up .5s cubic-bezier(.2,1.1,.3,1) backwards}
+  html:root:root body .toast{transition:opacity .25s,transform .45s cubic-bezier(.2,1.35,.35,1),scale .45s cubic-bezier(.2,1.35,.35,1)}
+  html:root:root body .toast:not(.show):not(.visible){scale:.7}
+}
+@keyframes sheet-up{from{translate:0 100%}}
+@media (prefers-reduced-motion:reduce){html:root:root body dialog.about-dialog[open]{animation:none}}
+
+/* Edge dispersion tint on every surface (this part also shows on iPhone). */
+html:root:root body :is(.topbar,.side-panel,.vehicle-card,.about-dialog,.toast,.map-action,.zoom-stack,.layer-switch,.map-legend,.map-credit){
+  box-shadow:inset 0 1px 0 var(--g-rim),inset 0 -1px 0 rgba(255,255,255,.18),inset 4px 0 7px -5px rgba(80,210,255,.75),inset -4px 0 7px -5px rgba(255,130,180,.65),inset 0 0 12px rgba(255,255,255,.1),var(--g-drop)!important;
+}
+/* Where refraction runs, small controls are clearer so the bend can be seen. */
+html.lg-refract:root:root body :is(.topbar,.map-action,.zoom-stack,.layer-switch,.map-legend,.map-credit){background:color-mix(in srgb,var(--g-bg) 62%,transparent)!important}
+/* The refresh icon was white and vanished on clear glass. */
+html:root:root body .map-action.refresh-btn, html:root:root body .map-action.refresh-btn svg{color:#1c3a3a!important}
+html:root[data-theme="dark"]:root body .map-action.refresh-btn, html:root[data-theme="dark"]:root body .map-action.refresh-btn svg{color:#eef7f6!important}

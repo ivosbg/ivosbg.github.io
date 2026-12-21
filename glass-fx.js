@@ -223,3 +223,130 @@
     if (el) bindCounter(el);
   });
 })();
+
+/* Swipe the grab handle down to close a sheet (phones only; the handle is hidden elsewhere). */
+(function () {
+  'use strict';
+  function addHandle(sheet, close) {
+    if (!sheet) return;
+    var grab = document.createElement('div');
+    grab.className = 'sheet-grab';
+    grab.setAttribute('aria-hidden', 'true');
+    grab.appendChild(document.createElement('i'));
+    sheet.insertBefore(grab, sheet.firstChild);
+    var start = null;
+    var startTime = 0;
+    function end(e) {
+      if (start === null) return;
+      var dy = e.clientY - start;
+      var speed = dy / Math.max(1, e.timeStamp - startTime);
+      start = null;
+      var dismiss = e.type === 'pointerup' && (dy > 90 || (dy > 24 && speed > 0.6));
+      sheet.style.transition = 'translate .35s cubic-bezier(.2,1.1,.3,1)';
+      sheet.style.translate = dismiss ? '0 110%' : '0 0';
+      setTimeout(function () {
+        if (dismiss) close();
+        sheet.style.transition = '';
+        sheet.style.translate = '';
+      }, dismiss ? 220 : 360);
+    }
+    grab.addEventListener('pointerdown', function (e) {
+      start = e.clientY;
+      startTime = e.timeStamp;
+      sheet.style.transition = 'none';
+      grab.setPointerCapture(e.pointerId);
+    });
+    grab.addEventListener('pointermove', function (e) {
+      if (start === null) return;
+      var dy = e.clientY - start;
+      // Pulling upwards meets rubber-band resistance.
+      sheet.style.translate = '0 ' + (dy > 0 ? dy : -Math.sqrt(-dy) * 2) + 'px';
+    });
+    grab.addEventListener('pointerup', end);
+    grab.addEventListener('pointercancel', end);
+  }
+  document.querySelectorAll('dialog.about-dialog').forEach(function (dialog) {
+    addHandle(dialog, function () { dialog.close(); });
+  });
+  var card = document.getElementById('vehicleCard');
+  addHandle(card, function () { document.getElementById('closeCard').click(); });
+})();
+
+/* Edge refraction for glass surfaces. Needs SVG backdrop filters (the .lg-refract class). */
+(function () {
+  'use strict';
+  var root = document.documentElement;
+  if (!root.classList.contains('lg-refract') || !window.ResizeObserver) return;
+  if (window.matchMedia('(prefers-reduced-transparency: reduce)').matches) return;
+  var NS = 'http://www.w3.org/2000/svg';
+  var svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.style.cssText = 'position:absolute;width:0;height:0';
+  document.body.appendChild(svg);
+
+  function lensMap(w, h, r, bezel, q) {
+    var c = document.createElement('canvas');
+    c.width = Math.round(w * q); c.height = Math.round(h * q);
+    var ctx = c.getContext('2d');
+    var img = ctx.createImageData(c.width, c.height);
+    for (var y = 0; y < c.height; y++) {
+      for (var x = 0; x < c.width; x++) {
+        var px = (x + 0.5) / q, py = (y + 0.5) / q;
+        var dx = px - Math.max(r, Math.min(w - r, px));
+        var dy = py - Math.max(r, Math.min(h - r, py));
+        var len = Math.sqrt(dx * dx + dy * dy);
+        var inset = len ? r - len : Math.min(px, w - px, py, h - py);
+        var t = Math.max(0, Math.min(1, 1 - inset / bezel));
+        var bend = t * t * (3 - 2 * t);
+        var nx = len ? dx / len : 0, ny = len ? dy / len : 0;
+        var i = (y * c.width + x) * 4;
+        img.data[i] = 128 - nx * bend * 127;
+        img.data[i + 1] = 128 - ny * bend * 127;
+        img.data[i + 2] = 128;
+        img.data[i + 3] = 255;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    return c.toDataURL();
+  }
+
+  var count = 0;
+  function attach(el, opts) {
+    var id = 'edge-lens-' + (++count);
+    var filter = document.createElementNS(NS, 'filter');
+    svg.appendChild(filter);
+    var key = '';
+    new ResizeObserver(function () {
+      var w = el.offsetWidth, h = el.offsetHeight;
+      if (!w || !h || key === w + 'x' + h) return;
+      key = w + 'x' + h;
+      var r = Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, w / 2, h / 2);
+      var bezel = Math.min(opts.bezel, w / 2, h / 2);
+      var url = lensMap(w, h, r, bezel, w * h < 40000 ? 3 : 1);
+      function bend(scale) {
+        return '<feDisplacementMap in="SourceGraphic" in2="map" scale="' + scale + '" xChannelSelector="R" yChannelSelector="G"/>';
+      }
+      var body = bend(opts.scale);
+      if (opts.colour) {
+        // Red, green and blue bend by slightly different amounts.
+        body = [['r', 1.18, '1 0 0 0 0 0 0 0 0 0 0 0 0 0 0'], ['g', 1, '0 0 0 0 0 0 1 0 0 0 0 0 0 0 0'], ['b', 0.82, '0 0 0 0 0 0 0 0 0 0 0 0 1 0 0']].map(function (p) {
+          return bend(opts.scale * p[1]) + '<feColorMatrix values="' + p[2] + ' 0 0 0 1 0" result="' + p[0] + '"/>';
+        }).join('') + '<feBlend in="r" in2="g" mode="screen"/><feBlend in2="b" mode="screen"/>';
+      }
+      filter.id = id;
+      ['x', 'y'].forEach(function (a) { filter.setAttribute(a, '0'); });
+      filter.setAttribute('width', w); filter.setAttribute('height', h);
+      filter.setAttribute('filterUnits', 'userSpaceOnUse');
+      filter.setAttribute('color-interpolation-filters', 'sRGB');
+      filter.innerHTML = '<feImage href="' + url + '" x="0" y="0" width="' + w + '" height="' + h + '" preserveAspectRatio="none" result="map"/>' + body;
+      var value = 'url(#' + id + ') blur(' + opts.blur + 'px) saturate(170%)';
+      el.style.setProperty('backdrop-filter', value, 'important');
+    }).observe(el);
+  }
+
+  function all(selector, opts) { document.querySelectorAll(selector).forEach(function (el) { attach(el, opts); }); }
+  // Small controls: strong, colourful bend. Text panes: gentler and frostier so they stay readable.
+  all('.map-action, .zoom-stack, .layer-switch, .map-legend, .map-credit', { bezel: 14, scale: 22, blur: 3, colour: true });
+  all('.topbar, .toast', { bezel: 18, scale: 28, blur: 8, colour: true });
+  all('.side-panel, .vehicle-card, .about-dialog', { bezel: 24, scale: 36, blur: 14, colour: false });
+})();
