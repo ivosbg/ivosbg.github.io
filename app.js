@@ -198,6 +198,7 @@
     }).setView(SOFIA, 13);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
+      crossOrigin: 'anonymous',
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>',
     }).addTo(map);
     L.control.scale({ imperial: false, position: 'bottomright', maxWidth: 100 }).addTo(map);
