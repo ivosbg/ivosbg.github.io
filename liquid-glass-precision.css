@@ -111,6 +111,8 @@ html[data-theme="dark"] body .icon-btn {
 html[data-theme="dark"] body .mobile-nav {
   --liquid-accent-rgb: 56 189 248;
   --liquid-edge-rgb: 45 212 191;
+  --liquid-snap-duration: 440ms;
+  --liquid-snap-overshoot: 1.24;
   background:
     radial-gradient(110% 95% at 16% 0%, rgba(255,255,255,.18), transparent 58%),
     linear-gradient(155deg, rgba(48,62,78,.52), rgba(13,20,30,.66) 63%, rgba(5,10,18,.76)) !important;
@@ -387,7 +389,7 @@ html[data-theme="dark"] body .mobile-nav button {
 @media (prefers-reduced-motion:no-preference) {
   html[data-theme="dark"] body .mobile-nav .liquid-indicator {
     transition:
-      transform var(--liquid-snap-duration, 460ms) cubic-bezier(.2, var(--liquid-snap-overshoot, 1.2), .22, 1),
+      transform var(--liquid-snap-duration, 440ms) cubic-bezier(.2, var(--liquid-snap-overshoot, 1.24), .22, 1),
       scale .32s cubic-bezier(.2,.82,.22,1),
       translate .32s cubic-bezier(.2,.82,.22,1),
       border-radius .28s ease,
