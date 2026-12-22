@@ -1007,7 +1007,7 @@
       : (isFavorite ? 'Remove favorite' : 'Add favorite');
     const favoriteButton = `<button type="button" class="stop-favorite-toggle" data-favorite-stop="${escapeHtml(stop[0])}" aria-pressed="${isFavorite}"><span class="fav-star" aria-hidden="true">${isFavorite ? '★' : '☆'}</span> <span class="fav-text">${favoriteLabel}</span></button>`;
     const alightButton = `<button type="button" class="stop-alight" data-alight="${escapeHtml(stop[0])}">${language === 'bg' ? 'Извести ме тук' : 'Alert me here'}</button>`;
-    return `<strong>${escapeHtml(stop[2] || 'Stop')}</strong><br/>${code}${groups}${eta}${favoriteButton}${alightButton}`;
+    return `<strong>${escapeHtml(stop[2] || 'Stop')}</strong><br/>${code}${groups}${eta}${favoriteButton}${alightButton}<button type="button" class="stop-report" data-report="${escapeHtml((stop[2] || '') + ' · ' + (stop[1] || stop[0]))}">${language === 'bg' ? 'Сигнал за грешна спирка' : 'Report a wrong stop'}</button>`;
   }
 
   function renderStops() {
@@ -1519,7 +1519,15 @@
       const leave = first ? '<span class="planner-leave">' + escapeHtml((language === 'bg' ? 'Линия ' : 'Line ') + first.line + (next.length
         ? (language === 'bg' ? ' тръгва след ' : ' leaves in ') + next.join(', ') + (language === 'bg' ? ' мин.' : ' min')
         : (language === 'bg' ? ': няма данни за следващо тръгване' : ': no departure data'))) + '</span>' : '';
-      return '<button type="button" class="planner-option" data-planner-option="' + index + '"><span class="planner-option-head"><strong>' + option.totalMinutes + (language === 'bg' ? ' мин.' : ' min') + '</strong><small>' + (option.transfers ? option.transfers + (language === 'bg' ? ' прекач.' : ' transfers') : (language === 'bg' ? 'Без прекачване' : 'Direct')) + '</small></span><span class="planner-legs">' + legs + '</span>' + leave + '</button>';
+      const due = document.querySelector('.planner-arrive input')?.value;
+      let by = '';
+      if (due) {
+        const [h, m] = due.split(':').map(Number);
+        const at = (h * 60 + m - option.totalMinutes - 10 + 2880) % 1440;
+        const clock = String(Math.floor(at / 60)).padStart(2, '0') + ':' + String(at % 60).padStart(2, '0');
+        by = '<span class="planner-leave">' + (language === 'bg' ? 'Тръгни около ' + clock + ' (приблизително, с 10 мин. запас)' : 'Leave around ' + clock + ' (estimate, 10 min spare)') + '</span>';
+      }
+      return '<button type="button" class="planner-option" data-planner-option="' + index + '"><span class="planner-option-head"><strong>' + option.totalMinutes + (language === 'bg' ? ' мин.' : ' min') + '</strong><small>' + (option.transfers ? option.transfers + (language === 'bg' ? ' прекач.' : ' transfers') : (language === 'bg' ? 'Без прекачване' : 'Direct')) + '</small></span><span class="planner-legs">' + legs + '</span>' + leave + by + '</button>';
     }).join('');
     plannerEls.results.querySelectorAll('[data-planner-option]').forEach(button => {
       button.addEventListener('click', () => showPlannerOption(Number(button.dataset.plannerOption)));
@@ -1610,7 +1618,28 @@
       } catch (_) {} // closing the share sheet is not an error
     });
 
+    const arrive = document.createElement('label');
+    arrive.className = 'planner-arrive';
+    arrive.innerHTML = '<span></span><input type="time">';
+    arrive.querySelector('input').addEventListener('change', run);
+    const walkTo = document.createElement('button');
+    walkTo.type = 'button';
+    walkTo.className = 'feature-action planner-walk';
+    sorts.after(arrive);
+    share.before(walkTo);
+    walkTo.addEventListener('click', () => {
+      const stop = plannerStartStop;
+      if (!stop) { showToast(say('Choose a starting stop first.', 'Първо избери начална спирка.')); return; }
+      // Apple Maps on Apple devices, Google Maps elsewhere.
+      const apple = /iPhone|iPad|Macintosh/.test(navigator.userAgent);
+      window.open(apple
+        ? 'https://maps.apple.com/?dirflg=w&daddr=' + stop.lat + ',' + stop.lon
+        : 'https://www.google.com/maps/dir/?api=1&travelmode=walking&destination=' + stop.lat + ',' + stop.lon, '_blank', 'noopener');
+    });
+
     const render = () => {
+      arrive.querySelector('span').textContent = say('Arrive by', 'Да пристигна до');
+      walkTo.textContent = say('Walk to the start stop', 'Пеша до началната спирка');
       share.textContent = say('Share this trip', 'Сподели пътуването');
       sorts.querySelectorAll('button').forEach(button => {
         const on = button.dataset.sort === plannerSort;

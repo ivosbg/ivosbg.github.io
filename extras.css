@@ -19,3 +19,8 @@ body:has(.leaflet-popup) :is(.layer-switch,.extra-stack),body:has(dialog[open]) 
 .alight-banner[hidden]{display:none}
 .alight-banner.arrived{background:#ffcc00;color:#111;font-size:20px}
 .stop-alight{display:block;width:100%;min-height:44px;margin-top:6px;border:0;border-radius:12px;background:#7ff0de;color:#10201d;font:700 13px -apple-system,sans-serif}
+.planner-arrive{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;font-weight:600}
+.planner-arrive input{min-height:40px;padding:0 10px;font-size:16px;border:1px solid rgba(127,140,148,.4);border-radius:12px;background:transparent;color:inherit}
+html body .route-planner-dialog .planner-walk{width:100%;margin-top:8px}
+.stop-report{display:block;width:100%;min-height:36px;margin-top:4px;border:0;background:none;color:inherit;text-decoration:underline;font-size:12px}
+html:root:root:root body .route-planner-dialog .planner-walk+button{width:100%;margin-top:8px}

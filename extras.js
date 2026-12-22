@@ -168,3 +168,13 @@
     api.renderAll();
   }).observe(follow, { attributes: true, attributeFilter: ['aria-pressed'] });
 })();
+
+/* Report a wrong stop: prepares a message the rider can send to the site owner. */
+document.addEventListener('click', function (event) {
+  var button = event.target instanceof Element && event.target.closest('[data-report]');
+  if (!button) return;
+  var text = 'Sofia Motion: грешна спирка / wrong stop: ' + button.dataset.report;
+  var done = function () { window.SofiaMotion.showToast(/[А-Яа-я]/.test(button.textContent) ? 'Текстът е копиран.' : 'Message copied.'); };
+  if (navigator.share) navigator.share({ text: text }).catch(function () {});
+  else if (navigator.clipboard) navigator.clipboard.writeText(text).then(done).catch(function () {});
+}, true);

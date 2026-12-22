@@ -149,6 +149,12 @@ def line_sort_key(label: str) -> tuple[int, int, str]:
     return (0, int(digits), label) if digits else (1, 0, label)
 
 
+def is_closed_stop(code: str, name: str) -> bool:
+    """Temporary stops that no longer exist but are still in the published GTFS."""
+    text = (name or "").lower()
+    return code in {"6689", "6671"} or ("гробищен парк драгалевци" in text and "временна" in text)
+
+
 def build_stops_data(archive: zipfile.ZipFile) -> dict[str, Any]:
     """Bus, tram and trolleybus stops from static GTFS, with the public line numbers serving each.
 
@@ -167,6 +173,8 @@ def build_stops_data(archive: zipfile.ZipFile) -> dict[str, Any]:
         except (TypeError, ValueError):
             continue
         if not stop_id or not (41.5 <= lat <= 43.8 and 22.0 <= lon <= 24.7):
+            continue
+        if is_closed_stop((row.get("stop_code") or "").strip(), row.get("stop_name") or ""):
             continue
         stops[stop_id] = [stop_id, (row.get("stop_code") or "").strip(), (row.get("stop_name") or "").strip(),
                           round(lat, 6), round(lon, 6)]
@@ -234,7 +242,7 @@ def build_planner_data(archive: zipfile.ZipFile) -> dict[str, Any]:
         except ValueError:
             continue
         name = (row.get("stop_name") or "").strip()
-        if stop_id and name and 41.5 <= lat <= 43.8 and 22.0 <= lon <= 24.7:
+        if stop_id and name and 41.5 <= lat <= 43.8 and 22.0 <= lon <= 24.7 and not is_closed_stop((row.get("stop_code") or "").strip(), name):
             stops[stop_id] = {
                 "id": stop_id, "name": name, "code": (row.get("stop_code") or "").strip(),
                 "lat": round(lat, 6), "lon": round(lon, 6),
