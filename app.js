@@ -1950,15 +1950,22 @@
         };
         let frame = 0;
         let last = 0;
+        // Cached so the frame loop does not force layout or query the page 60+ times a second.
+        const stillQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+        let navWidth = 0;
+        let navHeight = 0;
+        let filterNodes = [];
+        let filterSize = '';
         const tick = (now) => {
           frame = 0;
-          const width = (nav.clientWidth - 8) / 2;
-          const height = nav.clientHeight - 8;
+          if (!navWidth) { navWidth = nav.clientWidth; navHeight = nav.clientHeight; }
+          const width = (navWidth - 8) / 2;
+          const height = navHeight - 8;
           if (width <= 0) { x.value = null; return; }
           const fingerX = parseFloat(nav.style.getPropertyValue('--liquid-x'));
           const targetX = Number.isFinite(fingerX) ? fingerX : Number(nav.style.getPropertyValue('--liquid-index')) * width;
           const targetLift = /is-(pressed|lifting|dragging)/.test(nav.className) ? 1 : 0;
-          const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          const still = stillQuery.matches;
           if (x.value === null || still) { x.value = targetX; x.speed = 0; }
           if (still) { lift.value = targetLift; lift.speed = 0; }
           let left = still ? 0 : Math.min(0.064, last ? (now - last) / 1000 : 1 / 60);
@@ -1979,10 +1986,15 @@
           lens.style.bottom = 'auto';
           lens.style.scale = '1';
           lens.style.transform = `translate3d(${(x.value - (w - width) / 2).toFixed(2)}px,${(-(h - height) / 2).toFixed(2)}px,0)`;
-          document.querySelectorAll('#tab-lens, #tab-lens feImage').forEach((node) => {
-            node.setAttribute('width', w.toFixed(2));
-            node.setAttribute('height', h.toFixed(2));
-          });
+          if (!filterNodes.length) filterNodes = document.querySelectorAll('#tab-lens, #tab-lens feImage');
+          const size = `${w.toFixed(2)} ${h.toFixed(2)}`;
+          if (size !== filterSize && filterNodes.length) {
+            filterSize = size;
+            filterNodes.forEach((node) => {
+              node.setAttribute('width', w.toFixed(2));
+              node.setAttribute('height', h.toFixed(2));
+            });
+          }
           const settled = Math.abs(targetX - x.value) < 0.1 && Math.abs(x.speed) < 2
             && Math.abs(targetLift - lift.value) < 0.002 && Math.abs(lift.speed) < 0.02;
           if (settled) last = 0;
@@ -1990,10 +2002,12 @@
         };
         const wake = () => { if (!frame) frame = requestAnimationFrame(tick); };
         new MutationObserver(wake).observe(nav, { attributes: true, attributeFilter: ['class', 'style'] });
-        new ResizeObserver(() => { x.value = null; wake(); }).observe(nav);
+        new ResizeObserver(() => { x.value = null; navWidth = 0; wake(); }).observe(nav);
         wake();
       };
       springNav();
+      // Build the lens image while the page is idle, not during the first press.
+      (window.requestIdleCallback || ((run) => setTimeout(run, 1500)))(() => buildLens());
       const tabAtX = (x) => x < navPointer.rect.left + navPointer.rect.width / 2 ? 'map' : 'stops';
       const setNavLight = (point) => {
         const lens = els.mobileNav.querySelector('.liquid-indicator');

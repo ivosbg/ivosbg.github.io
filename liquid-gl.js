@@ -134,17 +134,19 @@
   lens.appendChild(top);
 
   var raf = 0;
+  var styles = null; // theme colours and filters, read once per press
   function active() { return nav.matches('.is-pressed, .is-lifting'); }
 
   function draw() {
     raf = 0;
-    if (!active()) { lens.classList.remove('lg-gl-on'); return; }
+    if (!active()) { styles = null; lens.classList.remove('lg-gl-on'); return; }
     var box = lens.getBoundingClientRect();
     var dpr = Math.min(2, window.devicePixelRatio || 1);
     var w = Math.round(box.width * dpr), h = Math.round(box.height * dpr);
     if (w && h) {
       if (src.width !== w || src.height !== h) { src.width = out.width = ink.width = top.width = w; src.height = out.height = ink.height = top.height = h; }
-      sctx.fillStyle = getComputedStyle(map).backgroundColor;
+      if (!styles) styles = { background: getComputedStyle(map).backgroundColor, filter: '' };
+      sctx.fillStyle = styles.background;
       sctx.fillRect(0, 0, w, h);
       var tiles = map.querySelectorAll('img.leaflet-tile-loaded');
       var drawn = 0;
@@ -164,9 +166,10 @@
         tctx.drawImage(out, 0, 0);
         bendInto(src, box, 18, 11, 1);
         // Match the theme's CSS filters on the real tiles.
-        out.style.filter = [map.querySelector('img.leaflet-tile-loaded'), map.querySelector('.leaflet-tile-pane')]
+        if (!styles.filter) styles.filter = [map.querySelector('img.leaflet-tile-loaded'), map.querySelector('.leaflet-tile-pane')]
           .map(function (el) { return el ? getComputedStyle(el).filter : 'none'; })
           .filter(function (f) { return f !== 'none'; }).concat('blur(2.5px)').join(' '); // light frost
+        if (out.style.filter !== styles.filter) out.style.filter = styles.filter;
         lens.classList.add('lg-gl-on');
       } catch (_) {
         lens.classList.remove('lg-gl-on'); // fall back to the plain glass bubble
