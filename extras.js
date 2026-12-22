@@ -3,9 +3,12 @@
   'use strict';
   var box = document.createElement('div');
   box.className = 'extra-stack';
-  box.innerHTML = '<div class="extra-bar"><select aria-label="Line"></select><button type="button">★</button></div><div class="extra-alerts"></div><div class="extra-favs" hidden></div>';
+  box.innerHTML = '<div class="extra-bar"><div class="extra-modes" role="group" aria-label="Vehicle type"><span class="extra-lens" aria-hidden="true"></span>' + ['bus', 'tram', 'trolley'].map(function (m) {
+    var roof = { bus: '', tram: 'M9 6l3-4 3 4M8 2h8', trolley: 'M9 6L5 1M14 6l-4-5' }[m];
+    return '<button type="button" data-type="' + m + '"><svg viewBox="0 0 24 23" aria-hidden="true"><path d="' + roof + 'M6 8a2 2 0 012-2h8a2 2 0 012 2v10H6zM6 13h12"/><path d="M8.5 18v3M15.5 18v3"/></svg><small></small></button>';
+  }).join('') + '</div><button type="button" class="extra-star">★</button></div><div class="extra-alerts"></div><div class="extra-favs" hidden></div>';
   document.body.appendChild(box);
-  var select = box.querySelector('select'), star = box.querySelector('button');
+  var modes = box.querySelectorAll('.extra-modes button'), star = box.querySelector('.extra-star');
   var alertsEl = box.querySelector('.extra-alerts'), favs = box.querySelector('.extra-favs');
   var stops = [], alerts = [], dismissed = {};
   var open = null;
@@ -17,24 +20,16 @@
   function load(name, then) {
     fetch('./data/' + name + '.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(then).catch(function () {});
   }
-  function lines() {
-    var api = window.SofiaMotion, seen = {};
-    api.getVehicles().forEach(function (v) {
-      var line = String(api.lineOf(v));
-      if (/\d|^M/i.test(line)) seen[v.mode + '|' + line] = true;
+  // Vehicle type switch. Buses are shown until another type is picked.
+  function types() {
+    var mode = window.SofiaMotion ? window.SofiaMotion.getMode() : 'bus';
+    box.querySelector('.extra-lens').hidden = !names[mode] || mode === 'metro';
+    modes.forEach(function (b) {
+      b.querySelector('small').textContent = names[b.dataset.type][bg() ? 1 : 0];
+      b.setAttribute('aria-pressed', String(b.dataset.type === mode));
+      // Slide the lens under the chosen type, like the bottom bar does.
+      if (b.dataset.type === mode) b.parentNode.style.setProperty('--i', Array.prototype.indexOf.call(modes, b));
     });
-    if (window.SofiaMotionLine) seen[window.SofiaMotionLine] = true;
-    var keys = Object.keys(seen).sort(function (a, b) { return a.localeCompare(b, undefined, { numeric: true }); });
-    var sig = (bg() ? 'bg' : 'en') + keys.join();
-    // Do not rebuild while the person has the picker open.
-    if (select.dataset.sig === sig || document.activeElement === select) return;
-    select.dataset.sig = sig;
-    select.replaceChildren(new Option(say('All lines', 'Всички линии'), ''));
-    keys.forEach(function (k) {
-      var p = k.split('|');
-      select.add(new Option((names[p[0]] ? names[p[0]][bg() ? 1 : 0] : p[0]) + ' ' + p[1], k));
-    });
-    select.value = window.SofiaMotionLine || '';
   }
   function favourites() {
     var ids = read('sofia-motion-favorite-stops-v1').map(String);
@@ -79,12 +74,18 @@
       return item;
     }));
   }
-  function refresh() { if (window.SofiaMotion) { lines(); favourites(); } }
-  select.addEventListener('change', function () {
-    window.SofiaMotionLine = select.value;
-    select.blur();
-    window.SofiaMotion.renderAll();
+  function refresh() { types(); if (window.SofiaMotion) favourites(); }
+  modes.forEach(function (b) {
+    b.addEventListener('click', function () {
+      if (!window.SofiaMotion) return;
+      window.SofiaMotionLine = '';
+      window.SofiaMotion.setMode(b.dataset.type);
+      // In the Stops tab vehicles are hidden, so go back to the map to show the choice.
+      var mapTab = document.querySelector('#mobileNav button[data-nav="map"]');
+      if (window.innerWidth <= 600 && mapTab && mapTab.getAttribute('aria-pressed') !== 'true') mapTab.click();
+    });
   });
+  document.addEventListener('sofia-motion:mode', types);
   star.addEventListener('click', function () { open = favs.hidden; favourites(); });
   function fetchAll() {
     load('alerts', function (d) { alerts = d.alerts || []; if (window.SofiaMotion) warnings(); });
@@ -162,7 +163,7 @@
     var api = window.SofiaMotion, on = follow.getAttribute('aria-pressed') === 'true';
     var v = api && api.getSelectedVehicle();
     if (on && v) window.SofiaMotionLine = v.mode + '|' + api.lineOf(v);
-    else if (!on && narrowed) window.SofiaMotionLine = document.querySelector('.extra-bar select').value;
+    else if (!on && narrowed) window.SofiaMotionLine = '';
     else return;
     narrowed = on;
     api.renderAll();

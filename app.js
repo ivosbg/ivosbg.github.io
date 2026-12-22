@@ -34,7 +34,7 @@
   let followSelectedVehicle = false;
   let markerById = new Map();
   let selectedVehicle = null;
-  let modeFilter = 'all';
+  let modeFilter = 'bus';
   let searchTerm = '';
   let firstFitDone = false;
   let cyclingLayer = null;
@@ -42,6 +42,7 @@
   let stopsData = null;
   let stopsGroup = null;
   let stopsOn = false;
+  let stopsRenderer = null;
   let stopsIntent = 0;
   let stopsFetch = null;
   let toastTimer = null;
@@ -177,14 +178,40 @@
     return `${Math.round(speedKmh)} km/h`;
   }
 
+  // Official Sofia metro line colours.
+  const METRO_COLORS = { M1: '#e32b25', M2: '#0066b3', M3: '#2e9e48', M4: '#ffd200' };
+
+  // Square "M" badge; a station on several lines is split between their colours.
+  function metroBadge(lines, caption) {
+    const colors = lines.map((line) => METRO_COLORS[String(line).toUpperCase()]).filter(Boolean);
+    if (!colors.length) colors.push('#6b7280');
+    const step = 100 / colors.length;
+    const fill = `linear-gradient(135deg, ${colors.map((c, i) => `${c} ${i * step}% ${(i + 1) * step}%`).join(', ')})`;
+    const onYellow = colors.length === 1 && colors[0] === METRO_COLORS.M4;
+    return `<span class="metro-badge${onYellow ? ' on-light' : ''}" style="--metro-fill:${fill}"><b>M</b>${caption ? `<small>${escapeHtml(caption)}</small>` : ''}</span>`;
+  }
+
+  // Simple pictograms: bus has a plain roof, tram a single pantograph, trolleybus two poles.
+  const VEHICLE_COLORS = { bus: '#16915f', tram: '#e4571b', trolley: '#2467e8', other: '#6b7280' };
+  const ROOF = { bus: '', tram: 'M9 6l3-4 3 4M8 2h8', trolley: 'M9 6L5 1M14 6l-4-5' };
+  const WHEELS = '<circle cx="8.5" cy="20" r="2"/><circle cx="15.5" cy="20" r="2"/>';
+
+  function vehicleBadge(mode, caption) {
+    const roof = ROOF[mode] ? `<path d="${ROOF[mode]}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>` : '';
+    return `<span class="metro-badge" style="--metro-fill:${VEHICLE_COLORS[mode] || VEHICLE_COLORS.other}"><svg viewBox="0 0 24 22" aria-hidden="true" fill="currentColor">${roof}<path d="M5 8a2 2 0 012-2h10a2 2 0 012 2v11H5zM7 9v5h10V9z" fill-rule="evenodd"/>${WHEELS}</svg><small>${escapeHtml(caption)}</small></span>`;
+  }
+
   function createIcon(vehicle) {
     const mode = MODE[vehicle.mode] || MODE.other;
     const label = routeLabel(vehicle) === '—' ? mode.glyph : routeLabel(vehicle);
     const isMetro = vehicle.mode === 'metro';
-    const width = isMetro ? 68 : Math.max(34, Math.min(58, 16 + label.length * 8));
-    const height = isMetro ? 68 : 28;
-    const html = `<span class="vehicle-pin ${vehicle.mode}" aria-label="${escapeHtml(mode.label)} ${escapeHtml(label)}"><i>${escapeHtml(label)}</i></span>`;
-    return L.divIcon({ className: 'vehicle-icon-wrap', html, iconSize: [width, height], iconAnchor: [width / 2, height / 2] });
+    if (isMetro) {
+      const html = `<span class="vehicle-pin metro" aria-label="${escapeHtml(mode.label)} ${escapeHtml(label)}">${metroBadge([label], label === 'M' ? '' : label)}</span>`;
+      return L.divIcon({ className: 'vehicle-icon-wrap', html, iconSize: [36, 36], iconAnchor: [18, 18] });
+    }
+    const width = Math.max(34, Math.min(52, 14 + label.length * 8));
+    const html = `<span class="vehicle-pin badged ${vehicle.mode}" aria-label="${escapeHtml(mode.label)} ${escapeHtml(label)}">${vehicleBadge(vehicle.mode, label)}</span>`;
+    return L.divIcon({ className: 'vehicle-icon-wrap', html, iconSize: [width, 36], iconAnchor: [width / 2, 18] });
   }
 
   function initMap() {
@@ -196,6 +223,12 @@
       zoomAnimation: true, fadeAnimation: false, markerZoomAnimation: false,
       easeLinearity: 0.22,
     }).setView(SOFIA, 13);
+    // Stops get their own canvas, so hiding them never redraws other layers.
+    map.createPane('stopsPane').style.zIndex = 410;
+    stopsRenderer = L.canvas({ pane: 'stopsPane', padding: 0.3 });
+    map.createPane('cyclingPane').style.zIndex = 420;
+    map.createPane('stationsPane').style.zIndex = 590;
+    map.createPane('vehiclesPane').style.zIndex = 600;
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
       crossOrigin: 'anonymous',
@@ -221,6 +254,15 @@
     if (!searchTerm) return true;
     const haystack = `${routeLabel(vehicle)} ${vehicle.routeId} ${vehicle.id} ${vehicle.label} ${vehicle.tripId}`.toLowerCase();
     return haystack.includes(searchTerm);
+  }
+
+  // One place for the vehicle type, shared by the top switch and the panel filters.
+  function setMode(mode) {
+    modeFilter = mode;
+    document.querySelectorAll('.filter').forEach((chip) => chip.classList.toggle('active', chip.dataset.mode === mode));
+    document.dispatchEvent(new CustomEvent('sofia-motion:mode', { detail: { mode } }));
+    renderList();
+    renderMarkers();
   }
 
   function visibleVehicles() {
@@ -337,7 +379,21 @@
     if (markerAnimationFrame === null) markerAnimationFrame = requestAnimationFrame(runMarkerAnimations);
   }
 
+  // Hiding a whole pane keeps its markers built, so switching tabs is cheap.
+  // Done from here, not from a stylesheet, so a stale cached CSS file cannot break it.
+  function applyLayerVisibility() {
+    const stopsOnly = stopsOn && window.matchMedia('(max-width: 600px)').matches;
+    map.getPane('vehiclesPane').style.display = stopsOnly ? 'none' : '';
+    map.getPane('stopsPane').style.display = stopsOn ? '' : 'none';
+    map.getPane('stationsPane').style.display = stopsOn ? '' : 'none';
+    // Vehicle tooltips live in Leaflet's shared tooltip pane.
+    map.getPane('tooltipPane').style.display = stopsOnly ? 'none' : '';
+    return stopsOnly;
+  }
+
   function renderMarkers() {
+    // Hidden vehicles need no updates.
+    if (applyLayerVisibility()) return;
     const visibleIds = new Set();
     // Keep a generous buffer around the viewport so markers do not pop in at the screen edge.
     const markerBounds = map.getBounds().pad(window.innerWidth <= 600 ? 0.45 : 0.65);
@@ -349,7 +405,7 @@
       const iconKey = `${vehicle.mode}:${routeLabel(vehicle)}`;
       const tooltipKey = `${routeLabel(vehicle)} · ${vehicle.label}`;
       if (!marker) {
-        marker = L.marker([vehicle.latitude, vehicle.longitude], { icon: createIcon(vehicle), keyboard: true, title: `${MODE[vehicle.mode]?.label || 'Vehicle'} ${routeLabel(vehicle)} · ${vehicle.label}` });
+        marker = L.marker([vehicle.latitude, vehicle.longitude], { icon: createIcon(vehicle), pane: 'vehiclesPane', keyboard: true, title: `${MODE[vehicle.mode]?.label || 'Vehicle'} ${routeLabel(vehicle)} · ${vehicle.label}` });
         marker._motionIconKey = iconKey;
         marker._motionTooltipKey = tooltipKey;
         marker.bindTooltip(`<strong>${escapeHtml(routeLabel(vehicle))}</strong> · ${escapeHtml(vehicle.label)}`, { direction: 'top', offset: [0, -13], opacity: 0.96, className: 'route-tooltip' });
@@ -954,6 +1010,7 @@
         const data = await response.json();
         if (!response.ok || data.error) throw new Error(data.error || `HTTP ${response.status}`);
         cyclingLayer = L.geoJSON(data.geojson, {
+          renderer: L.svg({ pane: 'cyclingPane' }),
           style: () => ({ color: '#a6e3a1', weight: 4, opacity: 0.86, dashArray: '7 5' }),
           onEachFeature: (feature, layer) => {
             const properties = feature.properties || {};
@@ -1011,10 +1068,14 @@
   }
 
   function renderStops() {
-    if (!stopsGroup || !stopsData) return;
+    applyLayerVisibility();
+    // While off, keep the built markers so turning stops on again is instant.
+    if (!stopsGroup || !stopsData || !stopsOn) return;
     const zoom = map.getZoom();
     const bounds = map.getBounds().pad(0.25);
-    const shouldShow = stopsOn && zoom >= STOPS_MIN_ZOOM;
+    // Phones hide the vehicles in the Stops tab, so stops can stay visible much further out.
+    const minZoom = window.matchMedia('(max-width: 600px)').matches ? 10 : STOPS_MIN_ZOOM;
+    const shouldShow = stopsOn && zoom >= minZoom;
     const visibleStopIds = new Set();
     const newMarkers = [];
 
@@ -1027,14 +1088,16 @@
         if (!bounds.contains(latLng) || isClosedStop(stop[1], stop[2])) continue;
         visibleStopIds.add(stopId);
         const isMetroStop = (stop[8] || []).length > 0;
-        const radius = isMetroStop ? (zoom >= 16 ? 15 : 11) : (zoom >= 16 ? 7 : 5);
+        const radius = isMetroStop ? (zoom >= 16 ? 15 : 11) : (zoom >= 16 ? 7 : zoom >= 14 ? 5 : zoom >= 12 ? 3 : 2);
+        const weight = isMetroStop ? 3 : zoom >= 14 ? 2 : 1;
         let marker = stopMarkersById.get(stopId);
 
         if (!marker) {
-          stopsRenderer ||= L.canvas({ padding: 0.25, tolerance: 8 });
-          marker = L.circleMarker(latLng, {
-            renderer: stopsRenderer,
-            radius, weight: isMetroStop ? 3 : 2, color: '#fff',
+          marker = isMetroStop ? L.marker(latLng, {
+            icon: L.divIcon({ className: 'vehicle-icon-wrap metro-station', html: metroBadge(stop[8]), iconSize: [26, 26], iconAnchor: [13, 13] }),
+            title: stop[2] || 'Metro', pane: 'stationsPane',
+          }).bindPopup(() => stopPopup(stop), { autoPan: false, maxWidth: 300 }) : L.circleMarker(latLng, {
+            radius, weight, color: '#fff', renderer: stopsRenderer,
             fillColor: stopColor(stop), fillOpacity: 0, opacity: 0, className: 'stop-marker',
           }).bindPopup(() => stopPopup(stop), { autoPan: false, maxWidth: 300 });
           marker.on('click', () => {
@@ -1049,8 +1112,10 @@
           marker.addTo(stopsGroup);
           stopMarkersById.set(stopId, marker);
           newMarkers.push([stopId, marker]);
-        } else if (marker.options.radius !== radius || marker.options.opacity !== 1 || marker.options.fillOpacity !== 1) {
-          marker.setStyle({ radius, opacity: 1, fillOpacity: 1 });
+        } else if (isMetroStop) {
+          marker.setOpacity(1);
+        } else if ((marker.options.radius !== radius || marker.options.opacity !== 1 || marker.options.fillOpacity !== 1)) {
+          marker.setStyle({ radius, weight, opacity: 1, fillOpacity: 1 });
         }
       }
     }
@@ -1058,7 +1123,7 @@
     if (newMarkers.length) {
       const reveal = () => {
         for (const [stopId, marker] of newMarkers) {
-          if (stopsOn && stopMarkersById.get(stopId) === marker) marker.setStyle({ opacity: 1, fillOpacity: 1 });
+          if (stopsOn && stopMarkersById.get(stopId) === marker) marker.setStyle?.({ opacity: 1, fillOpacity: 1 });
         }
       };
       if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) reveal();
@@ -1182,19 +1247,6 @@
     els.mobileNav.style.removeProperty('--liquid-x');
   }
 
-  function stopsLoader() {
-    let loader = document.getElementById('stopsLoader');
-    if (!loader) {
-      loader = document.createElement('div');
-      loader.id = 'stopsLoader';
-      loader.setAttribute('role', 'status');
-      loader.setAttribute('aria-label', 'Loading stops');
-      loader.hidden = true;
-      document.body.appendChild(loader);
-    }
-    return loader;
-  }
-
   // The GTFS data lists a shared bus/trolleybus stop once per mode. Records with the
   // same stop code within about 100 m are shown as one stop with all its lines.
   let stopGroups = [];
@@ -1232,7 +1284,17 @@
     }
   }
 
-  async function loadStopsData() {
+  async function toggleStopsLayer({ silent = false } = {}) {
+    if (stopsOn) {
+      stopsOn = false;
+      map.closePopup();
+      renderMarkers();
+      syncMobileNavState('map');
+      if (!silent) showToast('Stops hidden');
+      return;
+    }
+    const intent = ++stopsIntent;
+    try {
       if (!stopsData) {
         // Share one request between quick repeat taps.
         stopsFetch ||= (async () => {
@@ -1246,37 +1308,12 @@
         })().finally(() => { stopsFetch = null; });
         await stopsFetch;
       }
-  }
-
-  // One canvas for all stops is far cheaper than hundreds of SVG elements.
-  let stopsRenderer = null;
-
-  async function toggleStopsLayer({ silent = false } = {}) {
-    if (stopsOn) {
-      stopsOn = false;
-      stopsLoader().hidden = true;
-      stopMarkersById.forEach((marker) => marker.setStyle({ opacity: 0, fillOpacity: 0 }));
-      syncMobileNavState('map');
-      const fadeMs = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 180;
-      if (fadeMs) await new Promise((resolve) => setTimeout(resolve, fadeMs));
-      // A quick reselect during the fade keeps the markers and lets them fade back in.
-      if (stopsOn) return;
-      renderStops();
-      if (!silent) showToast('Stops hidden');
-      return;
-    }
-    const intent = ++stopsIntent;
-    const loader = stopsLoader();
-    loader.hidden = false; // shown at once, before any heavy work
-    try {
-      // Let the loader and the tab bubble paint first.
-      await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 40)));
-      await loadStopsData();
       // The person chose Map (or tapped again) while this was loading.
       if (intent !== stopsIntent) return;
       if (!stopsGroup) stopsGroup = L.layerGroup().addTo(map);
       stopsOn = true;
       renderStops();
+      renderMarkers();
       syncMobileNavState('stops');
       if (!silent && map.getZoom() < 15) map.flyTo(map.getCenter(), 15, { duration: 0.62 });
       if (!silent) showToast(`${stopsData.length} stops on the map`);
@@ -1284,7 +1321,6 @@
       showToast(`Could not load stops: ${error.message}`);
       if (!stopsOn) syncMobileNavState('map');
     } finally {
-      loader.hidden = true;
     }
   }
 
@@ -1784,7 +1820,6 @@
   }
 
   function bindEvents() {
-    setTimeout(() => loadStopsData().catch(() => {}), 3500);
     els.refresh.addEventListener('click', () => loadVehicles({ manual: true }));
     if (plannerEls.open) plannerEls.open.addEventListener('click', openRoutePlanner);
     plannerEls.from.addEventListener('input', () => { plannerStartStop = null; renderPlannerSuggestions('from'); });
@@ -1808,12 +1843,7 @@
       renderMarkers();
     });
     document.querySelectorAll('.filter').forEach(button => {
-      button.addEventListener('click', () => {
-        modeFilter = button.dataset.mode;
-        document.querySelectorAll('.filter').forEach(item => item.classList.toggle('active', item === button));
-        renderList();
-        renderMarkers();
-      });
+      button.addEventListener('click', () => setMode(button.dataset.mode));
     });
     els.closeCard.addEventListener('click', () => {
       selectedVehicle = null;
@@ -2255,6 +2285,8 @@
   window.SofiaMotion = {
     getVehicles: () => vehicleData,
     lineOf: routeLabel,
+    getMode: () => modeFilter,
+    setMode,
     renderAll,
     getStops: () => stopsData || [],
     getSelectedVehicle: () => selectedVehicle,
