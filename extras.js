@@ -179,3 +179,16 @@ document.addEventListener('click', function (event) {
   if (navigator.share) navigator.share({ text: text }).catch(function () {});
   else if (navigator.clipboard) navigator.clipboard.writeText(text).then(done).catch(function () {});
 }, true);
+
+// Let the refresh arrows always finish a full turn, even when the data arrives at once.
+(function () {
+  var button = document.getElementById('refreshBtn');
+  if (!button) return;
+  button.addEventListener('click', function () { button.classList.add('turning'); });
+  button.addEventListener('animationiteration', function () {
+    if (!button.classList.contains('spinning')) button.classList.remove('turning');
+  });
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    button.addEventListener('click', function () { button.classList.remove('turning'); });
+  }
+})();

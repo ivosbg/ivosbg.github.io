@@ -71,3 +71,13 @@ html[data-theme="dark"] .extra-bar .extra-modes button[aria-pressed="true"]{colo
 .extra-bar .extra-modes button{height:34px;flex-direction:row;gap:4px;font-size:12px}
 .extra-modes svg{width:18px;height:18px}
 .extra-bar .extra-star{width:42px;height:42px}
+
+/* Refresh button: blue, round, with a smooth turn */
+html:root:root body #refreshBtn#refreshBtn{width:46px;height:46px;border-radius:50%;border:1px solid rgba(255,255,255,.35)!important;background:linear-gradient(145deg,#3b7bff,#1450d6)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 18px rgba(20,80,214,.42)!important;transition:transform .35s cubic-bezier(.3,1.5,.5,1),box-shadow .3s}
+html:root:root body #refreshBtn#refreshBtn::before{display:none!important}
+html:root:root body #refreshBtn#refreshBtn svg{width:23px;height:23px;color:#fff!important;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;transform-origin:50% 50%}
+html:root:root body #refreshBtn#refreshBtn:active{transform:scale(.88)}
+html:root:root body #refreshBtn#refreshBtn:is(.turning,.spinning){box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 0 0 5px rgba(59,123,255,.22),0 6px 20px rgba(20,80,214,.55)!important}
+html:root:root body #refreshBtn#refreshBtn.turning svg{animation:refresh-turn .9s cubic-bezier(.65,0,.35,1) infinite}
+@keyframes refresh-turn{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){html:root:root body #refreshBtn#refreshBtn.turning svg{animation:none}}
