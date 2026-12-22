@@ -177,12 +177,29 @@
     return `${Math.round(speedKmh)} km/h`;
   }
 
+  // Official Sofia metro line colours.
+  const METRO_COLORS = { M1: '#e32b25', M2: '#0066b3', M3: '#2e9e48', M4: '#ffd200' };
+
+  // Square "M" badge; a station on several lines is split between their colours.
+  function metroBadge(lines, caption) {
+    const colors = lines.map((line) => METRO_COLORS[String(line).toUpperCase()]).filter(Boolean);
+    if (!colors.length) colors.push('#6b7280');
+    const step = 100 / colors.length;
+    const fill = `linear-gradient(135deg, ${colors.map((c, i) => `${c} ${i * step}% ${(i + 1) * step}%`).join(', ')})`;
+    const onYellow = colors.length === 1 && colors[0] === METRO_COLORS.M4;
+    return `<span class="metro-badge${onYellow ? ' on-light' : ''}" style="--metro-fill:${fill}"><b>M</b>${caption ? `<small>${escapeHtml(caption)}</small>` : ''}</span>`;
+  }
+
   function createIcon(vehicle) {
     const mode = MODE[vehicle.mode] || MODE.other;
     const label = routeLabel(vehicle) === '—' ? mode.glyph : routeLabel(vehicle);
     const isMetro = vehicle.mode === 'metro';
-    const width = isMetro ? 68 : Math.max(34, Math.min(58, 16 + label.length * 8));
-    const height = isMetro ? 68 : 28;
+    if (isMetro) {
+      const html = `<span class="vehicle-pin metro" aria-label="${escapeHtml(mode.label)} ${escapeHtml(label)}">${metroBadge([label], label === 'M' ? '' : label)}</span>`;
+      return L.divIcon({ className: 'vehicle-icon-wrap', html, iconSize: [36, 36], iconAnchor: [18, 18] });
+    }
+    const width = Math.max(34, Math.min(58, 16 + label.length * 8));
+    const height = 28;
     const html = `<span class="vehicle-pin ${vehicle.mode}" aria-label="${escapeHtml(mode.label)} ${escapeHtml(label)}"><i>${escapeHtml(label)}</i></span>`;
     return L.divIcon({ className: 'vehicle-icon-wrap', html, iconSize: [width, height], iconAnchor: [width / 2, height / 2] });
   }
@@ -1031,7 +1048,10 @@
         let marker = stopMarkersById.get(stopId);
 
         if (!marker) {
-          marker = L.circleMarker(latLng, {
+          marker = isMetroStop ? L.marker(latLng, {
+            icon: L.divIcon({ className: 'vehicle-icon-wrap metro-station', html: metroBadge(stop[8]), iconSize: [26, 26], iconAnchor: [13, 13] }),
+            title: stop[2] || 'Metro',
+          }).bindPopup(() => stopPopup(stop), { autoPan: false, maxWidth: 300 }) : L.circleMarker(latLng, {
             radius, weight: isMetroStop ? 3 : 2, color: '#fff',
             fillColor: stopColor(stop), fillOpacity: 0, opacity: 0, className: 'stop-marker',
           }).bindPopup(() => stopPopup(stop), { autoPan: false, maxWidth: 300 });
@@ -1047,7 +1067,9 @@
           marker.addTo(stopsGroup);
           stopMarkersById.set(stopId, marker);
           newMarkers.push([stopId, marker]);
-        } else if (marker.options.radius !== radius || marker.options.opacity !== 1 || marker.options.fillOpacity !== 1) {
+        } else if (isMetroStop) {
+          marker.setOpacity(1);
+        } else if ((marker.options.radius !== radius || marker.options.opacity !== 1 || marker.options.fillOpacity !== 1)) {
           marker.setStyle({ radius, opacity: 1, fillOpacity: 1 });
         }
       }
@@ -1056,7 +1078,7 @@
     if (newMarkers.length) {
       const reveal = () => {
         for (const [stopId, marker] of newMarkers) {
-          if (stopsOn && stopMarkersById.get(stopId) === marker) marker.setStyle({ opacity: 1, fillOpacity: 1 });
+          if (stopsOn && stopMarkersById.get(stopId) === marker) marker.setStyle?.({ opacity: 1, fillOpacity: 1 });
         }
       };
       if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) reveal();
@@ -1182,7 +1204,7 @@
   async function toggleStopsLayer({ silent = false } = {}) {
     if (stopsOn) {
       stopsOn = false;
-      stopMarkersById.forEach((marker) => marker.setStyle({ opacity: 0, fillOpacity: 0 }));
+      stopMarkersById.forEach((marker) => marker.setStyle ? marker.setStyle({ opacity: 0, fillOpacity: 0 }) : marker.setOpacity(0));
       syncMobileNavState('map');
       const fadeMs = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 180;
       if (fadeMs) await new Promise((resolve) => setTimeout(resolve, fadeMs));
