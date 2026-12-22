@@ -2285,6 +2285,8 @@
     if(els.mobileNav){const names=bg?['Карта','Спирки']:['Map','Stops'];els.mobileNav.querySelectorAll('small').forEach((el,i)=>el.textContent=names[i]);}
     const about=els.aboutDialog?.querySelector('h2');if(about)about.textContent=t('Sofia, in real time.','София в реално време.');
     const kicker=els.aboutDialog?.querySelector('.dialog-kicker');if(kicker)kicker.textContent=t('OPEN CITY DATA','ОТВОРЕНИ ГРАДСКИ ДАННИ');
+    // An open stop card is rebuilt so it changes language too.
+    map?.eachLayer((layer) => { if (layer.getPopup?.() && layer.isPopupOpen()) layer.getPopup().update(); });
     document.dispatchEvent(new CustomEvent('sofia-motion:language', { detail: { language } }));
   }
   function refreshVisibleData() {

@@ -86,6 +86,8 @@
     });
   });
   document.addEventListener('sofia-motion:mode', types);
+  // Relabel at once when the language changes, after the settings sheet has switched.
+  document.addEventListener('sofia-motion:language', function () { setTimeout(function () { refresh(); if (window.SofiaMotion) warnings(); }, 0); });
   star.addEventListener('click', function () { open = favs.hidden; favourites(); });
   function fetchAll() {
     load('alerts', function (d) { alerts = d.alerts || []; if (window.SofiaMotion) warnings(); });
