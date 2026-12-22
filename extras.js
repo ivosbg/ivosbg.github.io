@@ -39,8 +39,8 @@
   function favourites() {
     var ids = read('sofia-motion-favorite-stops-v1').map(String);
     var mine = stops.filter(function (s) { return ids.indexOf(String(s[0])) >= 0; });
-    // Shown automatically when something is saved, until the person closes it.
-    var show = open === null ? mine.length > 0 : open;
+    // Closed by default on phones; on wide screens it shows when something is saved.
+    var show = open === null ? mine.length > 0 && window.innerWidth > 600 : open;
     favs.hidden = !show;
     star.setAttribute('aria-expanded', String(show));
     if (!show) return;
