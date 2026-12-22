@@ -51,11 +51,23 @@ html body .vehicle-pin.badged{width:100%;height:36px;padding:0;border:0!importan
 
 .vehicle-icon-wrap{contain:layout style}
 
-/* Bus / Tram / Trolley / Metro switch */
+/* Bus / Tram / Trolley switch, shaped like the bottom bar, with a blue lens */
 .extra-stack{width:min(310px,calc(100vw - 76px))}
-.extra-modes{flex:1;min-width:0;display:flex;padding:3px;gap:2px;border:1px solid rgba(127,140,148,.35);border-radius:16px;background:#f6f8fa}
-.extra-bar .extra-modes button{flex:1 1 auto;width:auto;height:34px;padding:0 3px;border:0;border-radius:12px;background:transparent;color:inherit;font:600 12px -apple-system,sans-serif}
-.extra-bar .extra-modes button[aria-pressed="true"]{background:#1450d6;color:#fff}
-html[data-theme="dark"] .extra-modes{background:#242b2f}
-html[data-theme="dark"] .extra-bar .extra-modes button{background:transparent}
-html[data-theme="dark"] .extra-bar .extra-modes button[aria-pressed="true"]{background:#1450d6}
+.extra-bar{align-items:center}
+.extra-modes{position:relative;flex:1;min-width:0;display:grid;grid-template-columns:repeat(3,1fr);height:62px;box-sizing:border-box;padding:4px;border:1px solid rgba(255,255,255,.7);border-radius:31px;background:rgba(255,255,255,.72);-webkit-backdrop-filter:blur(22px) saturate(1.8);backdrop-filter:blur(22px) saturate(1.8);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 8px 28px rgba(20,30,45,.2)}
+.extra-lens{position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px)/3);border-radius:999px;background:#1450d6;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 3px 12px rgba(20,80,214,.45);transform:translateX(calc(var(--i,0)*100%));transition:transform .4s cubic-bezier(.3,1.35,.5,1)}
+.extra-lens[hidden]{display:none}
+.extra-bar .extra-modes button{position:relative;width:auto;height:52px;padding:0;border:0;border-radius:27px;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;color:#1450d6;font:700 10.5px -apple-system,sans-serif}
+.extra-bar .extra-modes button[aria-pressed="true"]{color:#fff}
+.extra-modes svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.extra-bar .extra-star{flex:none;width:48px;height:48px;border-radius:50%}
+html[data-theme="dark"] .extra-modes{background:rgba(48,56,60,.68);border-color:rgba(255,255,255,.18);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 8px 28px rgba(0,0,0,.45)}
+html[data-theme="dark"] .extra-bar .extra-modes button{background:transparent;color:#8fb4ff}
+html[data-theme="dark"] .extra-bar .extra-modes button[aria-pressed="true"]{color:#fff}
+@media (prefers-reduced-motion:reduce){.extra-lens{transition:none}}
+/* Compact height: icon beside the label */
+.extra-modes{height:42px;padding:3px;border-radius:21px}
+.extra-lens{top:3px;bottom:3px;left:3px;width:calc((100% - 6px)/3)}
+.extra-bar .extra-modes button{height:34px;flex-direction:row;gap:4px;font-size:12px}
+.extra-modes svg{width:18px;height:18px}
+.extra-bar .extra-star{width:42px;height:42px}
