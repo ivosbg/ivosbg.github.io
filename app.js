@@ -1042,7 +1042,9 @@
     if (!stopsGroup || !stopsData) return;
     const zoom = map.getZoom();
     const bounds = map.getBounds().pad(0.25);
-    const shouldShow = stopsOn && zoom >= STOPS_MIN_ZOOM;
+    // Phones hide the vehicles in the Stops tab, so stops can stay visible much further out.
+    const minZoom = window.matchMedia('(max-width: 600px)').matches ? 10 : STOPS_MIN_ZOOM;
+    const shouldShow = stopsOn && zoom >= minZoom;
     const visibleStopIds = new Set();
     const newMarkers = [];
 
@@ -1055,7 +1057,8 @@
         if (!bounds.contains(latLng) || isClosedStop(stop[1], stop[2])) continue;
         visibleStopIds.add(stopId);
         const isMetroStop = (stop[8] || []).length > 0;
-        const radius = isMetroStop ? (zoom >= 16 ? 15 : 11) : (zoom >= 16 ? 7 : 5);
+        const radius = isMetroStop ? (zoom >= 16 ? 15 : 11) : (zoom >= 16 ? 7 : zoom >= 14 ? 5 : zoom >= 12 ? 3 : 2);
+        const weight = isMetroStop ? 3 : zoom >= 14 ? 2 : 1;
         let marker = stopMarkersById.get(stopId);
 
         if (!marker) {
@@ -1063,7 +1066,7 @@
             icon: L.divIcon({ className: 'vehicle-icon-wrap metro-station', html: metroBadge(stop[8]), iconSize: [26, 26], iconAnchor: [13, 13] }),
             title: stop[2] || 'Metro',
           }).bindPopup(() => stopPopup(stop), { autoPan: false, maxWidth: 300 }) : L.circleMarker(latLng, {
-            radius, weight: isMetroStop ? 3 : 2, color: '#fff',
+            radius, weight, color: '#fff',
             fillColor: stopColor(stop), fillOpacity: 0, opacity: 0, className: 'stop-marker',
           }).bindPopup(() => stopPopup(stop), { autoPan: false, maxWidth: 300 });
           marker.on('click', () => {
@@ -1081,7 +1084,7 @@
         } else if (isMetroStop) {
           marker.setOpacity(1);
         } else if ((marker.options.radius !== radius || marker.options.opacity !== 1 || marker.options.fillOpacity !== 1)) {
-          marker.setStyle({ radius, opacity: 1, fillOpacity: 1 });
+          marker.setStyle({ radius, weight, opacity: 1, fillOpacity: 1 });
         }
       }
     }
