@@ -93,3 +93,14 @@ html body .stop-arrivals .eta-row span{margin:0;text-align:right;white-space:now
 html body .leaflet-popup-content .stop-arrivals{width:min(264px,calc(100vw - 110px))}
 .eta-row em{font-size:12px}
 @media (max-width:600px){html body.popup-open .map-actions,html body.popup-open .zoom-stack,html body.popup-open .zoom-stack *{visibility:hidden!important}}
+/* Star: the favourites panel springs out of the button and eases back into it */
+html body .extra-stack .extra-favs{transform-origin:top right;border-radius:20px;opacity:1;transform:none;transition:opacity .24s ease,transform .42s cubic-bezier(.3,1.35,.5,1),display .42s allow-discrete}
+html body .extra-stack .extra-favs[hidden]{opacity:0;transform:translateY(-10px) scale(.6);transition:opacity .18s ease,transform .24s cubic-bezier(.4,0,1,1),display .24s allow-discrete;pointer-events:none}
+@starting-style{html body .extra-stack .extra-favs:not([hidden]){opacity:0;transform:translateY(-10px) scale(.6)}}
+.extra-bar .extra-star{transition:transform .45s cubic-bezier(.3,1.6,.5,1),background-color .25s,color .25s}
+.extra-bar .extra-star:active{transform:scale(.86)}
+html body .extra-bar .extra-star[aria-expanded="true"]{transform:rotate(72deg) scale(1.08);background:#1450d6;color:#ffd200}
+@media (prefers-reduced-motion:reduce){html body .extra-stack .extra-favs,.extra-bar .extra-star{transition:none}}
+/* The empty part of the map button column must not swallow taps on the star */
+html body .map-actions{pointer-events:none}
+html body .map-actions>*{pointer-events:auto}
