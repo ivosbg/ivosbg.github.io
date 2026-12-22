@@ -34,7 +34,7 @@
   let followSelectedVehicle = false;
   let markerById = new Map();
   let selectedVehicle = null;
-  let modeFilter = 'all';
+  let modeFilter = 'bus';
   let searchTerm = '';
   let firstFitDone = false;
   let cyclingLayer = null;
@@ -227,6 +227,8 @@
     map.createPane('stopsPane').style.zIndex = 410;
     stopsRenderer = L.canvas({ pane: 'stopsPane', padding: 0.3 });
     map.createPane('cyclingPane').style.zIndex = 420;
+    map.createPane('stationsPane').style.zIndex = 590;
+    map.createPane('vehiclesPane').style.zIndex = 600;
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
       crossOrigin: 'anonymous',
@@ -252,6 +254,15 @@
     if (!searchTerm) return true;
     const haystack = `${routeLabel(vehicle)} ${vehicle.routeId} ${vehicle.id} ${vehicle.label} ${vehicle.tripId}`.toLowerCase();
     return haystack.includes(searchTerm);
+  }
+
+  // One place for the vehicle type, shared by the top switch and the panel filters.
+  function setMode(mode) {
+    modeFilter = mode;
+    document.querySelectorAll('.filter').forEach((chip) => chip.classList.toggle('active', chip.dataset.mode === mode));
+    document.dispatchEvent(new CustomEvent('sofia-motion:mode', { detail: { mode } }));
+    renderList();
+    renderMarkers();
   }
 
   function visibleVehicles() {
@@ -368,12 +379,15 @@
     if (markerAnimationFrame === null) markerAnimationFrame = requestAnimationFrame(runMarkerAnimations);
   }
 
-  // One class flip hides a whole layer; its markers stay built, so switching tabs is cheap.
+  // Hiding a whole pane keeps its markers built, so switching tabs is cheap.
+  // Done from here, not from a stylesheet, so a stale cached CSS file cannot break it.
   function applyLayerVisibility() {
     const stopsOnly = stopsOn && window.matchMedia('(max-width: 600px)').matches;
-    const box = map.getContainer();
-    box.classList.toggle('stops-only', stopsOnly);
-    box.classList.toggle('stops-off', !stopsOn);
+    map.getPane('vehiclesPane').style.display = stopsOnly ? 'none' : '';
+    map.getPane('stopsPane').style.display = stopsOn ? '' : 'none';
+    map.getPane('stationsPane').style.display = stopsOn ? '' : 'none';
+    // Vehicle tooltips live in Leaflet's shared tooltip pane.
+    map.getPane('tooltipPane').style.display = stopsOnly ? 'none' : '';
     return stopsOnly;
   }
 
@@ -391,7 +405,7 @@
       const iconKey = `${vehicle.mode}:${routeLabel(vehicle)}`;
       const tooltipKey = `${routeLabel(vehicle)} · ${vehicle.label}`;
       if (!marker) {
-        marker = L.marker([vehicle.latitude, vehicle.longitude], { icon: createIcon(vehicle), keyboard: true, title: `${MODE[vehicle.mode]?.label || 'Vehicle'} ${routeLabel(vehicle)} · ${vehicle.label}` });
+        marker = L.marker([vehicle.latitude, vehicle.longitude], { icon: createIcon(vehicle), pane: 'vehiclesPane', keyboard: true, title: `${MODE[vehicle.mode]?.label || 'Vehicle'} ${routeLabel(vehicle)} · ${vehicle.label}` });
         marker._motionIconKey = iconKey;
         marker._motionTooltipKey = tooltipKey;
         marker.bindTooltip(`<strong>${escapeHtml(routeLabel(vehicle))}</strong> · ${escapeHtml(vehicle.label)}`, { direction: 'top', offset: [0, -13], opacity: 0.96, className: 'route-tooltip' });
@@ -1081,7 +1095,7 @@
         if (!marker) {
           marker = isMetroStop ? L.marker(latLng, {
             icon: L.divIcon({ className: 'vehicle-icon-wrap metro-station', html: metroBadge(stop[8]), iconSize: [26, 26], iconAnchor: [13, 13] }),
-            title: stop[2] || 'Metro',
+            title: stop[2] || 'Metro', pane: 'stationsPane',
           }).bindPopup(() => stopPopup(stop), { autoPan: false, maxWidth: 300 }) : L.circleMarker(latLng, {
             radius, weight, color: '#fff', renderer: stopsRenderer,
             fillColor: stopColor(stop), fillOpacity: 0, opacity: 0, className: 'stop-marker',
@@ -1790,12 +1804,7 @@
       renderMarkers();
     });
     document.querySelectorAll('.filter').forEach(button => {
-      button.addEventListener('click', () => {
-        modeFilter = button.dataset.mode;
-        document.querySelectorAll('.filter').forEach(item => item.classList.toggle('active', item === button));
-        renderList();
-        renderMarkers();
-      });
+      button.addEventListener('click', () => setMode(button.dataset.mode));
     });
     els.closeCard.addEventListener('click', () => {
       selectedVehicle = null;
@@ -2237,6 +2246,8 @@
   window.SofiaMotion = {
     getVehicles: () => vehicleData,
     lineOf: routeLabel,
+    getMode: () => modeFilter,
+    setMode,
     renderAll,
     getStops: () => stopsData || [],
     getSelectedVehicle: () => selectedVehicle,
