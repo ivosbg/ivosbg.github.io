@@ -190,6 +190,16 @@
     return `<span class="metro-badge${onYellow ? ' on-light' : ''}" style="--metro-fill:${fill}"><b>M</b>${caption ? `<small>${escapeHtml(caption)}</small>` : ''}</span>`;
   }
 
+  // Simple pictograms: bus has a plain roof, tram a single pantograph, trolleybus two poles.
+  const VEHICLE_COLORS = { bus: '#16915f', tram: '#e4571b', trolley: '#2467e8', other: '#6b7280' };
+  const ROOF = { bus: '', tram: 'M9 6l3-4 3 4M8 2h8', trolley: 'M9 6L5 1M14 6l-4-5' };
+  const WHEELS = '<circle cx="8.5" cy="20" r="2"/><circle cx="15.5" cy="20" r="2"/>';
+
+  function vehicleBadge(mode, caption) {
+    const roof = ROOF[mode] ? `<path d="${ROOF[mode]}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>` : '';
+    return `<span class="metro-badge" style="--metro-fill:${VEHICLE_COLORS[mode] || VEHICLE_COLORS.other}"><svg viewBox="0 0 24 22" aria-hidden="true" fill="currentColor">${roof}<path d="M5 8a2 2 0 012-2h10a2 2 0 012 2v11H5zM7 9v5h10V9z" fill-rule="evenodd"/>${WHEELS}</svg><small>${escapeHtml(caption)}</small></span>`;
+  }
+
   function createIcon(vehicle) {
     const mode = MODE[vehicle.mode] || MODE.other;
     const label = routeLabel(vehicle) === '—' ? mode.glyph : routeLabel(vehicle);
@@ -198,10 +208,9 @@
       const html = `<span class="vehicle-pin metro" aria-label="${escapeHtml(mode.label)} ${escapeHtml(label)}">${metroBadge([label], label === 'M' ? '' : label)}</span>`;
       return L.divIcon({ className: 'vehicle-icon-wrap', html, iconSize: [36, 36], iconAnchor: [18, 18] });
     }
-    const width = Math.max(34, Math.min(58, 16 + label.length * 8));
-    const height = 28;
-    const html = `<span class="vehicle-pin ${vehicle.mode}" aria-label="${escapeHtml(mode.label)} ${escapeHtml(label)}"><i>${escapeHtml(label)}</i></span>`;
-    return L.divIcon({ className: 'vehicle-icon-wrap', html, iconSize: [width, height], iconAnchor: [width / 2, height / 2] });
+    const width = Math.max(34, Math.min(52, 14 + label.length * 8));
+    const html = `<span class="vehicle-pin badged ${vehicle.mode}" aria-label="${escapeHtml(mode.label)} ${escapeHtml(label)}">${vehicleBadge(vehicle.mode, label)}</span>`;
+    return L.divIcon({ className: 'vehicle-icon-wrap', html, iconSize: [width, 36], iconAnchor: [width / 2, 18] });
   }
 
   function initMap() {
@@ -358,7 +367,9 @@
     const visibleIds = new Set();
     // Keep a generous buffer around the viewport so markers do not pop in at the screen edge.
     const markerBounds = map.getBounds().pad(window.innerWidth <= 600 ? 0.45 : 0.65);
-    for (const vehicle of visibleVehicles()) {
+    // Phones show one thing at a time: the Stops tab hides the vehicles, the Map tab hides the stops.
+    const stopsOnly = stopsOn && window.matchMedia('(max-width: 600px)').matches;
+    for (const vehicle of stopsOnly ? [] : visibleVehicles()) {
       const isSelectedVehicle = selectedVehicle?.id === vehicle.id;
       if (!isSelectedVehicle && !markerBounds.contains([vehicle.latitude, vehicle.longitude])) continue;
       visibleIds.add(vehicle.id);
@@ -1204,6 +1215,7 @@
   async function toggleStopsLayer({ silent = false } = {}) {
     if (stopsOn) {
       stopsOn = false;
+      renderMarkers();
       stopMarkersById.forEach((marker) => marker.setStyle ? marker.setStyle({ opacity: 0, fillOpacity: 0 }) : marker.setOpacity(0));
       syncMobileNavState('map');
       const fadeMs = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 180;
@@ -1233,6 +1245,7 @@
       if (!stopsGroup) stopsGroup = L.layerGroup().addTo(map);
       stopsOn = true;
       renderStops();
+      renderMarkers();
       syncMobileNavState('stops');
       if (!silent && map.getZoom() < 15) map.flyTo(map.getCenter(), 15, { duration: 0.62 });
       if (!silent) showToast(`${stopsData.length} stops on the map`);
