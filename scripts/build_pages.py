@@ -32,7 +32,7 @@ URLS = {
         "where=1%3D1&outFields=type%2Cposoka%2Clength&outSR=4326&f=geojson"
     ),
 }
-STATIC_FILES = ("index.html", "app.js", "styles.css", "dark-theme.css", "liquid-glass-precision.css", "liquid-glass.css", "liquid-glass-plus.css", "nav-ios27.css", "glass-ios27.css", "glass-fx.js", "liquid-gl.js", "perf.css", "ui-ios27.css", "ui-ios27.js", "features.js", "features.css", "manifest.webmanifest", "sw.js", "favicon.svg", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png", "icons/sofia-motion-logo.jpg", "icons/sofia-motion-192.jpg", "icons/sofia-motion-logo.png")
+STATIC_FILES = ("index.html", "app.js", "styles.css", "dark-theme.css", "liquid-glass-precision.css", "liquid-glass.css", "liquid-glass-plus.css", "nav-ios27.css", "glass-ios27.css", "glass-fx.js", "liquid-gl.js", "perf.css", "extras.js", "extras.css", "ui-ios27.css", "ui-ios27.js", "features.js", "features.css", "manifest.webmanifest", "sw.js", "favicon.svg", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png", "icons/sofia-motion-logo.jpg", "icons/sofia-motion-192.jpg", "icons/sofia-motion-logo.png")
 
 
 def utc_now() -> str:

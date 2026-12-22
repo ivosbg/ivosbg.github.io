@@ -32,3 +32,10 @@ html:root:root:root body .planner-recents button{width:100%;text-align:left;padd
 html:root:root:root body .planner-sorts{display:flex;gap:6px;margin-top:8px}
 html:root:root:root body .planner-sorts button{flex:1;min-width:0;padding:6px;font-size:13px}
 html:root:root:root body .planner-results+button{width:100%;margin-top:8px}
+/* Favourite star */
+html body .stop-favorite-toggle{min-height:44px}
+html body .stop-favorite-toggle .fav-star{display:inline-block;font-size:20px;line-height:1;vertical-align:-2px}
+html body .stop-favorite-toggle[aria-pressed="true"] .fav-star{color:#ffcc00;text-shadow:0 0 8px rgba(255,204,0,.6)}
+html body .stop-favorite-toggle.fav-pop .fav-star{animation:fav-pop .6s cubic-bezier(.3,1.6,.5,1)}
+@keyframes fav-pop{0%{transform:scale(.4) rotate(-40deg)}55%{transform:scale(1.8) rotate(15deg)}100%{transform:none}}
+@media (prefers-reduced-motion:reduce){html body .stop-favorite-toggle.fav-pop .fav-star{animation:none}}

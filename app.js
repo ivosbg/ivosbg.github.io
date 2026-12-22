@@ -217,6 +217,7 @@
   function isVisible(vehicle) {
     const modeMatch = modeFilter === 'all' || vehicle.mode === modeFilter;
     if (!modeMatch) return false;
+    if (window.SofiaMotionLine && `${vehicle.mode}|${routeLabel(vehicle)}` !== window.SofiaMotionLine) return false;
     if (!searchTerm) return true;
     const haystack = `${routeLabel(vehicle)} ${vehicle.routeId} ${vehicle.id} ${vehicle.label} ${vehicle.tripId}`.toLowerCase();
     return haystack.includes(searchTerm);
@@ -1002,10 +1003,11 @@
     const eta = arrivals.length ? '<div class="stop-arrivals"><strong>' + etaTitle + '</strong>' + arrivals.map(item => '<div><b>' + escapeHtml(item.routeNumber || '—') + '</b> · ' + escapeHtml(language === 'bg' ? ({Metro:'Метро',Bus:'Автобус',Tram:'Трамвай',Trolleybus:'Тролейбус'}[item.modeLabel] || item.modeLabel) : item.modeLabel) + (item.fromStopName && item.toStopName ? '<small class="scheduled-direction">' + escapeHtml(item.fromStopName) + ' → ' + escapeHtml(item.toStopName) + '</small>' : '') + (item.scheduled ? '<small class="scheduled-tag">' + (language === 'bg' ? 'по разписание' : 'scheduled') + '</small>' : '') + '<span>' + escapeHtml(item.minutes) + (language === 'bg' ? ' мин.' : ' min') + '</span></div>').join('') + '</div>' : '<div class="stop-arrivals-empty">' + etaEmpty + '</div>';
     const isFavorite = Boolean(window.SofiaMotionFeatures?.isFavoriteStop(stop[0]));
     const favoriteLabel = language === 'bg'
-      ? (isFavorite ? '★ Премахни от любими' : '☆ Добави в любими')
-      : (isFavorite ? '★ Remove favorite' : '☆ Add favorite');
-    const favoriteButton = `<button type="button" class="stop-favorite-toggle" data-favorite-stop="${escapeHtml(stop[0])}" aria-pressed="${isFavorite}">${favoriteLabel}</button>`;
-    return `<strong>${escapeHtml(stop[2] || 'Stop')}</strong><br/>${code}${groups}${eta}${favoriteButton}`;
+      ? (isFavorite ? 'Премахни от любими' : 'Добави в любими')
+      : (isFavorite ? 'Remove favorite' : 'Add favorite');
+    const favoriteButton = `<button type="button" class="stop-favorite-toggle" data-favorite-stop="${escapeHtml(stop[0])}" aria-pressed="${isFavorite}"><span class="fav-star" aria-hidden="true">${isFavorite ? '★' : '☆'}</span> <span class="fav-text">${favoriteLabel}</span></button>`;
+    const alightButton = `<button type="button" class="stop-alight" data-alight="${escapeHtml(stop[0])}">${language === 'bg' ? 'Извести ме тук' : 'Alert me here'}</button>`;
+    return `<strong>${escapeHtml(stop[2] || 'Stop')}</strong><br/>${code}${groups}${eta}${favoriteButton}${alightButton}`;
   }
 
   function renderStops() {
@@ -1504,7 +1506,12 @@
         const badge = leg.mode === 'walk' ? (language === 'bg' ? 'ПЕШ' : 'WALK') : leg.line;
         return '<div class="planner-leg"><span class="planner-line-badge" style="background:' + color + '">' + escapeHtml(badge) + '</span><span><strong>' + mode + '</strong> · ' + escapeHtml(leg.fromName) + ' → ' + escapeHtml(leg.toName) + '<br/><small>' + Math.max(1, Math.round(leg.minutes)) + (language === 'bg' ? ' мин.' : ' min') + '</small></span></div>';
       }).join('');
-      return '<button type="button" class="planner-option" data-planner-option="' + index + '"><span class="planner-option-head"><strong>' + option.totalMinutes + (language === 'bg' ? ' мин.' : ' min') + '</strong><small>' + (option.transfers ? option.transfers + (language === 'bg' ? ' прекач.' : ' transfers') : (language === 'bg' ? 'Без прекачване' : 'Direct')) + '</small></span><span class="planner-legs">' + legs + '</span></button>';
+      const first = option.legs.find(leg => leg.mode !== 'walk');
+      const next = first ? (arrivalsByStop.get(String(first.from)) || []).filter(item => String(item.routeNumber) === String(first.line)).slice(0, 3).map(item => item.minutes) : [];
+      const leave = first ? '<span class="planner-leave">' + escapeHtml((language === 'bg' ? 'Линия ' : 'Line ') + first.line + (next.length
+        ? (language === 'bg' ? ' тръгва след ' : ' leaves in ') + next.join(', ') + (language === 'bg' ? ' мин.' : ' min')
+        : (language === 'bg' ? ': няма данни за следващо тръгване' : ': no departure data'))) + '</span>' : '';
+      return '<button type="button" class="planner-option" data-planner-option="' + index + '"><span class="planner-option-head"><strong>' + option.totalMinutes + (language === 'bg' ? ' мин.' : ' min') + '</strong><small>' + (option.transfers ? option.transfers + (language === 'bg' ? ' прекач.' : ' transfers') : (language === 'bg' ? 'Без прекачване' : 'Direct')) + '</small></span><span class="planner-legs">' + legs + '</span>' + leave + '</button>';
     }).join('');
     plannerEls.results.querySelectorAll('[data-planner-option]').forEach(button => {
       button.addEventListener('click', () => showPlannerOption(Number(button.dataset.plannerOption)));
@@ -1514,6 +1521,7 @@
   function showPlannerOption(index) {
     const option = plannerOptions[index];
     if (!option || !map) return;
+    try { localStorage.setItem('sofia-motion-my-lines', JSON.stringify(option.legs.filter(leg => leg.mode !== 'walk').map(leg => String(leg.line)))); } catch (_) {}
     if (plannerLayer) map.removeLayer(plannerLayer);
     plannerLayer = L.layerGroup().addTo(map);
     const stopById = new Map(plannerData.stops.map(stop => [stop.id, stop]));
@@ -2137,6 +2145,8 @@
 
   window.SofiaMotion = {
     getVehicles: () => vehicleData,
+    lineOf: routeLabel,
+    renderAll,
     getStops: () => stopsData || [],
     getSelectedVehicle: () => selectedVehicle,
     getArrivalsByStop: () => arrivalsByStop,

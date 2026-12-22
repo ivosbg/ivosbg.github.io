@@ -398,19 +398,27 @@
   if (themeButton) themeButton.addEventListener('click', toggleTheme);
   if (historyButton) historyButton.addEventListener('click', toggleVehicleHistory);
 
+  // Capture phase: Leaflet popups stop clicks from bubbling up to the document.
+  document.addEventListener('click', (event) => {
+    const button = event.target instanceof Element ? event.target.closest('[data-favorite-stop]') : null;
+    if (!button) return;
+    event.preventDefault();
+    const saved = toggleFavoriteStop(button.dataset.favoriteStop);
+    const bg = /[А-Яа-я]/.test(button.textContent);
+    button.setAttribute('aria-pressed', String(saved));
+    button.querySelector('.fav-star').textContent = saved ? '★' : '☆';
+    button.querySelector('.fav-text').textContent = saved
+      ? (bg ? 'Премахни от любими' : 'Remove favorite')
+      : (bg ? 'Добави в любими' : 'Add favorite');
+    button.classList.remove('fav-pop');
+    void button.offsetWidth; // restart the animation on repeated taps
+    if (saved) button.classList.add('fav-pop');
+    toast(saved ? 'Stop added to favorites.' : 'Stop removed from favorites.', saved ? 'Спирката е добавена в любими.' : 'Спирката е премахната от любими.');
+  }, true);
+
   document.addEventListener('click', (event) => {
     const target = event.target instanceof Element ? event.target : null;
     if (!target) return;
-    const favoriteButton = target.closest('[data-favorite-stop]');
-    if (favoriteButton) {
-      event.preventDefault();
-      event.stopPropagation();
-      const id = favoriteButton.dataset.favoriteStop;
-      const saved = toggleFavoriteStop(id);
-      api()?.renderStops();
-      toast(saved ? 'Stop added to favorites.' : 'Stop removed from favorites.', saved ? 'Спирката е добавена в любими.' : 'Спирката е премахната от любими.');
-      return;
-    }
     const focusButton = target.closest('[data-focus-stop]');
     if (focusButton) {
       event.preventDefault();
