@@ -1042,6 +1042,35 @@
     return STOP_COLORS[kinds.length === 1 ? kinds[0] : kinds.length ? 'mixed' : 'none'];
   }
 
+  // The feed can list one physical stop once per vehicle type. On the map, records with the same
+  // stop number that sit next to each other become one stop; record[9] keeps all of their ids.
+  let mergedFrom = null;
+  let mergedStops = [];
+  const mergedId = new Map();
+
+  function mapStops() {
+    if (mergedFrom === stopsData) return mergedStops;
+    mergedFrom = stopsData;
+    mergedStops = [];
+    mergedId.clear();
+    const byCode = new Map();
+    for (const stop of stopsData) {
+      const code = (stop[8] || []).length ? '' : String(stop[1] || '');
+      const near = code && (byCode.get(code) || []).find((other) => Math.abs(other[3] - stop[3]) < 0.0007 && Math.abs(other[4] - stop[4]) < 0.001);
+      if (near) {
+        for (const i of [5, 6, 7]) near[i] = [...new Set([...near[i], ...stop[i]])].sort((a, b) => String(a).localeCompare(String(b), undefined, { numeric: true }));
+        near[9].push(String(stop[0]));
+        mergedId.set(String(stop[0]), String(near[0]));
+        continue;
+      }
+      const record = stop.slice(0, 9);
+      record[9] = [String(stop[0])];
+      mergedStops.push(record);
+      if (code) byCode.set(code, [...(byCode.get(code) || []), record]);
+    }
+    return mergedStops;
+  }
+
   function stopPopup(stop) {
     const labels = language === 'bg'
       ? { Bus: 'Автобус', Tram: 'Трамвай', Trolleybus: 'Тролейбус', Metro: 'Метро' }
@@ -1051,18 +1080,21 @@
       .map(([label, lines]) => `<div><strong>${labels[label]}</strong> ${lines.map(escapeHtml).join(', ')}</div>`)
       .join('');
     const code = stop[1] ? `<small>${language === 'bg' ? 'Спирка' : 'Stop'} ${escapeHtml(stop[1])}</small><br/>` : '';
-    const arrivals = (arrivalsByStop.get(String(stop[0])) || []).slice(0, 4);
+    const ids = stop[9] || [String(stop[0])];
+    const arrivals = ids.flatMap((id) => arrivalsByStop.get(id) || []).sort((a, b) => a.minutes - b.minutes).slice(0, ids.length > 1 ? 6 : 4);
+    // A favourite saved under any of the merged ids still shows as saved.
+    const favoriteId = ids.find((id) => window.SofiaMotionFeatures?.isFavoriteStop(id)) || String(stop[0]);
     const hasScheduledMetro = arrivals.some(item => item.scheduled);
     const etaTitle = language === 'bg'
       ? (hasScheduledMetro ? 'Следващи влакове · по разписание' : 'Следващи пристигания')
       : (hasScheduledMetro ? 'Next trains · scheduled' : 'Next arrivals');
     const etaEmpty = language === 'bg' ? 'Няма налично време за пристигане' : 'No arrival time available';
     const eta = arrivals.length ? '<div class="stop-arrivals"><strong>' + etaTitle + '</strong>' + arrivals.map(item => '<div><b>' + escapeHtml(item.routeNumber || '—') + '</b> · ' + escapeHtml(language === 'bg' ? ({Metro:'Метро',Bus:'Автобус',Tram:'Трамвай',Trolleybus:'Тролейбус'}[item.modeLabel] || item.modeLabel) : item.modeLabel) + (item.fromStopName && item.toStopName ? '<small class="scheduled-direction">' + escapeHtml(item.fromStopName) + ' → ' + escapeHtml(item.toStopName) + '</small>' : '') + (item.scheduled ? '<small class="scheduled-tag">' + (language === 'bg' ? 'по разписание' : 'scheduled') + '</small>' : '') + '<span>' + escapeHtml(item.minutes) + (language === 'bg' ? ' мин.' : ' min') + '</span></div>').join('') + '</div>' : '<div class="stop-arrivals-empty">' + etaEmpty + '</div>';
-    const isFavorite = Boolean(window.SofiaMotionFeatures?.isFavoriteStop(stop[0]));
+    const isFavorite = Boolean(window.SofiaMotionFeatures?.isFavoriteStop(favoriteId));
     const favoriteLabel = language === 'bg'
       ? (isFavorite ? 'Премахни от любими' : 'Добави в любими')
       : (isFavorite ? 'Remove favorite' : 'Add favorite');
-    const favoriteButton = `<button type="button" class="stop-favorite-toggle" data-favorite-stop="${escapeHtml(stop[0])}" aria-pressed="${isFavorite}"><span class="fav-star" aria-hidden="true">${isFavorite ? '★' : '☆'}</span> <span class="fav-text">${favoriteLabel}</span></button>`;
+    const favoriteButton = `<button type="button" class="stop-favorite-toggle" data-favorite-stop="${escapeHtml(favoriteId)}" aria-pressed="${isFavorite}"><span class="fav-star" aria-hidden="true">${isFavorite ? '★' : '☆'}</span> <span class="fav-text">${favoriteLabel}</span></button>`;
     const alightButton = `<button type="button" class="stop-alight" data-alight="${escapeHtml(stop[0])}">${language === 'bg' ? 'Извести ме тук' : 'Alert me here'}</button>`;
     return `<strong>${escapeHtml(stop[2] || 'Stop')}</strong><br/>${code}${groups}${eta}${favoriteButton}${alightButton}<button type="button" class="stop-report" data-report="${escapeHtml((stop[2] || '') + ' · ' + (stop[1] || stop[0]))}">${language === 'bg' ? 'Сигнал за грешна спирка' : 'Report a wrong stop'}</button>`;
   }
@@ -1082,7 +1114,7 @@
     // Diff the visible stops instead of clearing and rebuilding the entire layer
     // on every zoom/pan. This avoids hundreds of unnecessary SVG/DOM operations.
     if (shouldShow) {
-      for (const stop of stopsData) {
+      for (const stop of mapStops()) {
         const stopId = String(stop[0]);
         const latLng = [stop[3], stop[4]];
         if (!bounds.contains(latLng) || isClosedStop(stop[1], stop[2])) continue;
@@ -1195,7 +1227,6 @@
     }
     for (const list of next.values()) list.sort((a, b) => a.arrivalTime - b.arrivalTime);
     arrivalsByStop = next;
-    shareArrivals();
     document.dispatchEvent(new CustomEvent('sofia-motion:arrivals', { detail: { arrivalsByStop } }));
     // Stop popups read arrivals lazily when opened; rebuilding every stop marker
     // on each arrivals refresh only creates needless DOM work.
@@ -1247,43 +1278,6 @@
     els.mobileNav.style.removeProperty('--liquid-x');
   }
 
-  // The GTFS data lists a shared bus/trolleybus stop once per mode. Records with the
-  // same stop code within about 100 m are shown as one stop with all its lines.
-  let stopGroups = [];
-
-  function mergeStops(list) {
-    let saved = [];
-    try { saved = (JSON.parse(localStorage.getItem('sofia-motion-favorite-stops-v1') || '[]') || []).map(String); } catch (_) {}
-    const byCode = new Map();
-    const merged = [];
-    const groups = new Map();
-    // Saved favourites go first, so their id is the one that is kept.
-    const ordered = [...list].sort((a, b) => saved.includes(String(b[0])) - saved.includes(String(a[0])));
-    for (const stop of ordered) {
-      const code = String(stop[1] || '');
-      const near = (byCode.get(code) || []).find(other => Math.abs(other[3] - stop[3]) < 0.0009 && Math.abs(other[4] - stop[4]) < 0.0012);
-      if (!code || !near) {
-        const copy = [...stop];
-        merged.push(copy);
-        if (code) byCode.set(code, [...(byCode.get(code) || []), copy]);
-        continue;
-      }
-      for (const i of [5, 6, 7, 8]) {
-        near[i] = [...new Set([...(near[i] || []), ...(stop[i] || [])])].sort((a, b) => String(a).localeCompare(String(b), undefined, { numeric: true }));
-      }
-      groups.set(near, [...(groups.get(near) || [String(near[0])]), String(stop[0])]);
-    }
-    stopGroups = [...groups.values()];
-    return merged;
-  }
-
-  function shareArrivals() {
-    for (const ids of stopGroups) {
-      const all = [...new Set(ids.flatMap(id => arrivalsByStop.get(id) || []))].sort((a, b) => a.arrivalTime - b.arrivalTime);
-      if (all.length) for (const id of ids) arrivalsByStop.set(id, all);
-    }
-  }
-
   async function toggleStopsLayer({ silent = false } = {}) {
     if (stopsOn) {
       stopsOn = false;
@@ -1302,8 +1296,7 @@
           const data = await response.json();
           if (!response.ok || data.error) throw new Error(data.error || `HTTP ${response.status}`);
           if (!Array.isArray(data.stops)) throw new Error('unexpected stops format');
-          stopsData = mergeStops(data.stops);
-          shareArrivals();
+          stopsData = data.stops;
           document.dispatchEvent(new CustomEvent('sofia-motion:stops', { detail: { stops: stopsData } }));
         })().finally(() => { stopsFetch = null; });
         await stopsFetch;
@@ -2302,7 +2295,7 @@
       }
       map.setView([stop[3], stop[4]], Math.max(map.getZoom(), 16), { animate: false });
       renderStops();
-      const marker = stopMarkersById.get(String(stopId));
+      const marker = stopMarkersById.get(mergedId.get(String(stopId)) || String(stopId));
       if (marker) marker.openPopup();
       return true;
     },
