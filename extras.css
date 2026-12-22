@@ -24,3 +24,16 @@ body:has(.leaflet-popup) :is(.layer-switch,.extra-stack),body:has(dialog[open]) 
 html body .route-planner-dialog .planner-walk{width:100%;margin-top:8px}
 .stop-report{display:block;width:100%;min-height:36px;margin-top:4px;border:0;background:none;color:inherit;text-decoration:underline;font-size:12px}
 html:root:root:root body .route-planner-dialog .planner-walk+button{width:100%;margin-top:8px}
+/* Planner phone grid: swap beside both fields, compact controls, paired actions. */
+html:root:root:root body .route-planner-dialog .planner-fields{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px;align-items:start}
+html:root:root:root body .route-planner-dialog .planner-field{grid-column:1;margin:0}
+html:root:root:root body .route-planner-dialog .planner-swap{grid-column:2;grid-row:1/span 2;align-self:center;width:44px;height:44px;margin:0}
+html:root:root:root body .planner-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+html:root:root:root body .planner-actions button{width:100%;margin:0;padding:8px}
+html:root:root:root body .planner-results:empty+.planner-actions{display:none}
+@media (max-width:600px){
+  html:root:root:root:root body .route-planner-dialog h2{font-size:21px;margin-bottom:4px}
+  html:root:root:root:root body .route-planner-dialog h2~p:first-of-type{margin:0 0 10px}
+  html:root:root:root:root body .route-planner-dialog .planner-locate{margin-top:10px}
+  html:root:root:root:root body .route-planner-dialog .planner-sorts button{min-height:44px;line-height:1.2}
+}

@@ -1627,6 +1627,10 @@
     walkTo.className = 'feature-action planner-walk';
     sorts.after(arrive);
     share.before(walkTo);
+    const actions = document.createElement('div');
+    actions.className = 'planner-actions';
+    actions.append(walkTo, share);
+    plannerEls.results.after(actions);
     walkTo.addEventListener('click', () => {
       const stop = plannerStartStop;
       if (!stop) { showToast(say('Choose a starting stop first.', 'Първо избери начална спирка.')); return; }
