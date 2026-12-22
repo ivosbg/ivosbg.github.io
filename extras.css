@@ -48,3 +48,10 @@ html body .vehicle-pin.metro::before{content:none}
 html body .vehicle-pin.badged{width:100%;height:36px;padding:0;border:0!important;background:none!important;border-radius:8px}
 .vehicle-pin.badged .metro-badge svg{width:19px;height:17px}
 .vehicle-pin.badged .metro-badge small{font-size:11px}
+
+/* Instant Map / Stops switching */
+.leaflet-container.stops-only .vehicle-icon-wrap:not(.metro-station),
+.leaflet-container.stops-only .route-tooltip,
+.leaflet-container.stops-off .leaflet-stops-pane,
+.leaflet-container.stops-off .metro-station{display:none!important}
+.vehicle-icon-wrap{contain:layout style}

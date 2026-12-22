@@ -42,6 +42,7 @@
   let stopsData = null;
   let stopsGroup = null;
   let stopsOn = false;
+  let stopsRenderer = null;
   let stopsIntent = 0;
   let stopsFetch = null;
   let toastTimer = null;
@@ -222,6 +223,10 @@
       zoomAnimation: true, fadeAnimation: false, markerZoomAnimation: false,
       easeLinearity: 0.22,
     }).setView(SOFIA, 13);
+    // Stops get their own canvas, so hiding them never redraws other layers.
+    map.createPane('stopsPane').style.zIndex = 410;
+    stopsRenderer = L.canvas({ pane: 'stopsPane', padding: 0.3 });
+    map.createPane('cyclingPane').style.zIndex = 420;
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
       crossOrigin: 'anonymous',
@@ -363,13 +368,22 @@
     if (markerAnimationFrame === null) markerAnimationFrame = requestAnimationFrame(runMarkerAnimations);
   }
 
+  // One class flip hides a whole layer; its markers stay built, so switching tabs is cheap.
+  function applyLayerVisibility() {
+    const stopsOnly = stopsOn && window.matchMedia('(max-width: 600px)').matches;
+    const box = map.getContainer();
+    box.classList.toggle('stops-only', stopsOnly);
+    box.classList.toggle('stops-off', !stopsOn);
+    return stopsOnly;
+  }
+
   function renderMarkers() {
+    // Hidden vehicles need no updates.
+    if (applyLayerVisibility()) return;
     const visibleIds = new Set();
     // Keep a generous buffer around the viewport so markers do not pop in at the screen edge.
     const markerBounds = map.getBounds().pad(window.innerWidth <= 600 ? 0.45 : 0.65);
-    // Phones show one thing at a time: the Stops tab hides the vehicles, the Map tab hides the stops.
-    const stopsOnly = stopsOn && window.matchMedia('(max-width: 600px)').matches;
-    for (const vehicle of stopsOnly ? [] : visibleVehicles()) {
+    for (const vehicle of visibleVehicles()) {
       const isSelectedVehicle = selectedVehicle?.id === vehicle.id;
       if (!isSelectedVehicle && !markerBounds.contains([vehicle.latitude, vehicle.longitude])) continue;
       visibleIds.add(vehicle.id);
@@ -982,6 +996,7 @@
         const data = await response.json();
         if (!response.ok || data.error) throw new Error(data.error || `HTTP ${response.status}`);
         cyclingLayer = L.geoJSON(data.geojson, {
+          renderer: L.svg({ pane: 'cyclingPane' }),
           style: () => ({ color: '#a6e3a1', weight: 4, opacity: 0.86, dashArray: '7 5' }),
           onEachFeature: (feature, layer) => {
             const properties = feature.properties || {};
@@ -1039,7 +1054,9 @@
   }
 
   function renderStops() {
-    if (!stopsGroup || !stopsData) return;
+    applyLayerVisibility();
+    // While off, keep the built markers so turning stops on again is instant.
+    if (!stopsGroup || !stopsData || !stopsOn) return;
     const zoom = map.getZoom();
     const bounds = map.getBounds().pad(0.25);
     // Phones hide the vehicles in the Stops tab, so stops can stay visible much further out.
@@ -1066,7 +1083,7 @@
             icon: L.divIcon({ className: 'vehicle-icon-wrap metro-station', html: metroBadge(stop[8]), iconSize: [26, 26], iconAnchor: [13, 13] }),
             title: stop[2] || 'Metro',
           }).bindPopup(() => stopPopup(stop), { autoPan: false, maxWidth: 300 }) : L.circleMarker(latLng, {
-            radius, weight, color: '#fff',
+            radius, weight, color: '#fff', renderer: stopsRenderer,
             fillColor: stopColor(stop), fillOpacity: 0, opacity: 0, className: 'stop-marker',
           }).bindPopup(() => stopPopup(stop), { autoPan: false, maxWidth: 300 });
           marker.on('click', () => {
@@ -1218,14 +1235,9 @@
   async function toggleStopsLayer({ silent = false } = {}) {
     if (stopsOn) {
       stopsOn = false;
+      map.closePopup();
       renderMarkers();
-      stopMarkersById.forEach((marker) => marker.setStyle ? marker.setStyle({ opacity: 0, fillOpacity: 0 }) : marker.setOpacity(0));
       syncMobileNavState('map');
-      const fadeMs = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 180;
-      if (fadeMs) await new Promise((resolve) => setTimeout(resolve, fadeMs));
-      // A quick reselect during the fade keeps the markers and lets them fade back in.
-      if (stopsOn) return;
-      renderStops();
       if (!silent) showToast('Stops hidden');
       return;
     }
