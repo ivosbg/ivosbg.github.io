@@ -81,3 +81,15 @@ html:root:root body #refreshBtn#refreshBtn:is(.turning,.spinning){box-shadow:ins
 html:root:root body #refreshBtn#refreshBtn.turning svg{animation:refresh-turn .9s cubic-bezier(.65,0,.35,1) infinite}
 @keyframes refresh-turn{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){html:root:root body #refreshBtn#refreshBtn.turning svg{animation:none}}
+
+/* Stop card arrivals: line | direction | minutes */
+html body .stop-arrivals>div.eta-row{display:grid;grid-template-columns:minmax(30px,max-content) minmax(0,1fr) max-content;column-gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid rgba(127,140,148,.22)}
+html body .stop-arrivals>div.eta-row:last-child{border-bottom:0}
+.eta-row b{font-size:13px}
+.eta-row em{font-style:normal;line-height:1.35;overflow-wrap:break-word}
+.eta-row em small{display:block;opacity:.65}
+html body .stop-arrivals .eta-row span{margin:0;text-align:right;white-space:nowrap;font-weight:800;font-size:13px}
+@media (max-width:600px){body.popup-open .map-actions,body.popup-open .zoom-stack{visibility:hidden}}
+html body .leaflet-popup-content .stop-arrivals{width:min(264px,calc(100vw - 110px))}
+.eta-row em{font-size:12px}
+@media (max-width:600px){html body.popup-open .map-actions,html body.popup-open .zoom-stack,html body.popup-open .zoom-stack *{visibility:hidden!important}}

@@ -234,6 +234,8 @@
       crossOrigin: 'anonymous',
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>',
     }).addTo(map);
+    map.on('popupopen', () => document.body.classList.add('popup-open'));
+    map.on('popupclose', () => document.body.classList.remove('popup-open'));
     L.control.scale({ imperial: false, position: 'bottomright', maxWidth: 100 }).addTo(map);
     setTimeout(() => map.invalidateSize({ pan: false }), 100);
     // Coalesce resize/orientation bursts into one Leaflet layout pass per frame.
@@ -1089,7 +1091,15 @@
       ? (hasScheduledMetro ? 'Следващи влакове · по разписание' : 'Следващи пристигания')
       : (hasScheduledMetro ? 'Next trains · scheduled' : 'Next arrivals');
     const etaEmpty = language === 'bg' ? 'Няма налично време за пристигане' : 'No arrival time available';
-    const eta = arrivals.length ? '<div class="stop-arrivals"><strong>' + etaTitle + '</strong>' + arrivals.map(item => '<div><b>' + escapeHtml(item.routeNumber || '—') + '</b> · ' + escapeHtml(language === 'bg' ? ({Metro:'Метро',Bus:'Автобус',Tram:'Трамвай',Trolleybus:'Тролейбус'}[item.modeLabel] || item.modeLabel) : item.modeLabel) + (item.fromStopName && item.toStopName ? '<small class="scheduled-direction">' + escapeHtml(item.fromStopName) + ' → ' + escapeHtml(item.toStopName) + '</small>' : '') + (item.scheduled ? '<small class="scheduled-tag">' + (language === 'bg' ? 'по разписание' : 'scheduled') + '</small>' : '') + '<span>' + escapeHtml(item.minutes) + (language === 'bg' ? ' мин.' : ' min') + '</span></div>').join('') + '</div>' : '<div class="stop-arrivals-empty">' + etaEmpty + '</div>';
+    const modeName = (label) => (language === 'bg' ? ({ Metro: 'Метро', Bus: 'Автобус', Tram: 'Трамвай', Trolleybus: 'Тролейбус' }[label] || label) : label);
+    // Three columns: line, direction, minutes. "Scheduled" is already in the heading when every row is.
+    const allScheduled = arrivals.every((item) => item.scheduled);
+    const etaRow = (item) => {
+      const direction = item.fromStopName && item.toStopName ? `${item.fromStopName} → ${item.toStopName}` : modeName(item.modeLabel);
+      const tag = item.scheduled && !allScheduled ? `<small>${language === 'bg' ? 'по разписание' : 'scheduled'}</small>` : '';
+      return `<div class="eta-row"><b>${escapeHtml(item.routeNumber || '—')}</b><em>${escapeHtml(direction)}${tag}</em><span>${escapeHtml(item.minutes)}${language === 'bg' ? '\u00a0мин.' : '\u00a0min'}</span></div>`;
+    };
+    const eta = arrivals.length ? `<div class="stop-arrivals"><strong>${etaTitle}</strong>${arrivals.map(etaRow).join('')}</div>` : `<div class="stop-arrivals-empty">${etaEmpty}</div>`;
     const isFavorite = Boolean(window.SofiaMotionFeatures?.isFavoriteStop(favoriteId));
     const favoriteLabel = language === 'bg'
       ? (isFavorite ? 'Премахни от любими' : 'Добави в любими')
@@ -1133,8 +1143,10 @@
             fillColor: stopColor(stop), fillOpacity: 0, opacity: 0, className: 'stop-marker',
           }).bindPopup(() => stopPopup(stop), { autoPan: false, maxWidth: 300 });
           marker.on('click', () => {
-            const target = L.latLng(stop[3], stop[4]);
             const targetZoom = Math.max(map.getZoom(), 16);
+            // On phones the stop goes below the middle, leaving room for its card above.
+            const drop = window.matchMedia('(max-width: 600px)').matches ? map.getSize().y * 0.22 : 0;
+            const target = map.unproject(map.project([stop[3], stop[4]], targetZoom).subtract([0, drop]), targetZoom);
             const needsRecenter = map.getZoom() < 16 || map.getCenter().distanceTo(target) > 8;
             if (needsRecenter) {
               map.once('moveend', () => stopMarkersById.get(stopId)?.openPopup());
