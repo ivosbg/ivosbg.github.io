@@ -104,3 +104,6 @@ html body .extra-bar .extra-star[aria-expanded="true"]{transform:rotate(72deg) s
 /* The empty part of the map button column must not swallow taps on the star */
 html body .map-actions{pointer-events:none}
 html body .map-actions>*{pointer-events:auto}
+/* No double-tap page zoom on iPhone. :where() has zero specificity, so the map's and
+   the bottom bar's own touch rules still win. Pinch zoom and scrolling are unaffected. */
+:where(html,body,body *){touch-action:manipulation}
