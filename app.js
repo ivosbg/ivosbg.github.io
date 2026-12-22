@@ -1024,7 +1024,7 @@
       for (const stop of stopsData) {
         const stopId = String(stop[0]);
         const latLng = [stop[3], stop[4]];
-        if (!bounds.contains(latLng)) continue;
+        if (!bounds.contains(latLng) || isClosedStop(stop[1], stop[2])) continue;
         visibleStopIds.add(stopId);
         const isMetroStop = (stop[8] || []).length > 0;
         const radius = isMetroStop ? (zoom >= 16 ? 15 : 11) : (zoom >= 16 ? 7 : 5);
@@ -1342,6 +1342,13 @@
     return stop ? (stop.name + (stop.code ? ' · ' + stop.code : '')) : '';
   }
 
+  // Temporary stops that no longer exist but are still in the published GTFS data.
+  // Matched by code, or by name so that both directions are covered.
+  function isClosedStop(code, name) {
+    const text = String(name || '').toLocaleLowerCase('bg');
+    return ['6689', '6671'].includes(String(code)) || (text.includes('гробищен парк драгалевци') && text.includes('временна'));
+  }
+
   function renderPlannerSuggestions(which) {
     const input = which === 'from' ? plannerEls.from : plannerEls.to;
     const container = which === 'from' ? plannerEls.fromSuggestions : plannerEls.toSuggestions;
@@ -1353,6 +1360,7 @@
       return;
     }
     const matches = plannerData.stops
+      .filter(stop => !isClosedStop(stop.code, stop.name))
       .filter(stop => (stop.name + ' ' + stop.code).toLocaleLowerCase('bg').includes(query))
       .sort((a, b) => {
         const aStart = a.name.toLocaleLowerCase('bg').startsWith(query) ? 0 : 1;
@@ -1635,7 +1643,7 @@
           const data = await loadPlannerData();
           const k = Math.cos(coords.latitude * Math.PI / 180);
           const distance = stop => Math.hypot(stop.lat - coords.latitude, (stop.lon - coords.longitude) * k) * 111320;
-          const nearest = data.stops.reduce((best, stop) => (!best || distance(stop) < distance(best) ? stop : best), null);
+          const nearest = data.stops.filter(stop => !isClosedStop(stop.code, stop.name)).reduce((best, stop) => (!best || distance(stop) < distance(best) ? stop : best), null);
           if (!nearest || distance(nearest) > 2000) showToast(say('No stop within 2 km of you.', 'Няма спирка до 2 км от вас.'));
           else {
             setStop('from', nearest);
