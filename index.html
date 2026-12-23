@@ -250,10 +250,10 @@
   </aside>
   <style>
     .privacy-notice[hidden]{display:none!important}
-    .privacy-notice{position:fixed;z-index:12000;left:18px;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));width:min(560px,calc(100% - 36px));margin:0 auto;padding:19px 20px;display:flex;align-items:center;gap:22px;border:1px solid rgba(133,205,192,.27);border-radius:22px;background:rgba(9,25,27,.88);color:#effaf7;box-shadow:0 18px 60px rgba(0,0,0,.32),inset 0 1px rgba(255,255,255,.12);-webkit-backdrop-filter:blur(28px) saturate(155%);backdrop-filter:blur(28px) saturate(155%);animation:privacyNoticeIn .42s cubic-bezier(.2,.8,.2,1) both}
-    .privacy-notice-copy{min-width:0;flex:1}.privacy-notice-kicker{font:700 9px/1.3 'DM Mono',monospace;letter-spacing:.16em;color:#83d9c8;margin-bottom:7px}.privacy-notice h2{font:700 16px/1.25 'Manrope',system-ui,sans-serif;margin:0 0 7px;color:inherit}.privacy-notice p{font:500 12px/1.55 'Manrope',system-ui,sans-serif;color:rgba(239,250,247,.76);margin:0 0 8px}.privacy-notice a{font:700 11px/1.4 'Manrope',system-ui,sans-serif;color:#91e4d3;text-decoration:underline;text-underline-offset:3px}.privacy-notice button{flex:none;border:0;border-radius:999px;padding:11px 17px;background:#a0e6d8;color:#08201d;font:800 12px 'Manrope',system-ui,sans-serif;box-shadow:0 4px 18px rgba(95,210,187,.2);cursor:pointer;transition:transform .2s,filter .2s}.privacy-notice button:active{transform:scale(.96)}@keyframes privacyNoticeIn{from{opacity:0;transform:translateY(16px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+    .privacy-notice{position:fixed;z-index:12000;left:18px;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));width:min(560px,calc(100% - 36px));margin:0 auto;padding:19px 20px;display:flex;align-items:center;gap:22px;border:1px solid rgba(133,205,192,.27);border-radius:22px;background:rgba(9,25,27,.88);color:#effaf7;box-shadow:0 18px 60px rgba(0,0,0,.32),inset 0 1px rgba(255,255,255,.12);-webkit-backdrop-filter:blur(28px) saturate(155%);backdrop-filter:blur(28px) saturate(155%);animation:sm-card-in 360ms var(--motion-out, cubic-bezier(.2,.8,.2,1)) both;transform-origin:center}
+    .privacy-notice-copy{min-width:0;flex:1}.privacy-notice-kicker{font:700 9px/1.3 'DM Mono',monospace;letter-spacing:.16em;color:#83d9c8;margin-bottom:7px}.privacy-notice h2{font:700 16px/1.25 'Manrope',system-ui,sans-serif;margin:0 0 7px;color:inherit}.privacy-notice p{font:500 12px/1.55 'Manrope',system-ui,sans-serif;color:rgba(239,250,247,.76);margin:0 0 8px}.privacy-notice a{font:700 11px/1.4 'Manrope',system-ui,sans-serif;color:#91e4d3;text-decoration:underline;text-underline-offset:3px}.privacy-notice button{flex:none;border:0;border-radius:999px;padding:11px 17px;background:#a0e6d8;color:#08201d;font:800 12px 'Manrope',system-ui,sans-serif;box-shadow:0 4px 18px rgba(95,210,187,.2);cursor:pointer;transition:transform .2s,filter .2s}.privacy-notice button:active{transform:scale(.96)}.privacy-notice.is-closing{animation:sm-card-out 240ms cubic-bezier(.4,0,1,1) both;pointer-events:none}
     @media(max-width:520px){.privacy-notice{left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));width:auto;padding:16px;gap:12px;border-radius:19px}.privacy-notice h2{font-size:14px}.privacy-notice p{font-size:11px}.privacy-notice button{padding:10px 13px;font-size:11px}}
-    @media(prefers-reduced-motion:reduce){.privacy-notice{animation:none}.privacy-notice button{transition:none}}
+    @media(prefers-reduced-motion:reduce){.privacy-notice,.privacy-notice.is-closing{animation:none!important}.privacy-notice button{transition:none}}
   </style>
   <script>
     (function () {
@@ -272,8 +272,15 @@
       try { dismissed = localStorage.getItem('sofia-motion-privacy-notice-v1') === 'dismissed'; } catch (_) {}
       if (!dismissed) notice.hidden = false;
       close.addEventListener('click', function () {
-        notice.hidden = true;
+        if (notice.classList.contains('is-closing')) return;
+        notice.classList.add('is-closing');
         try { localStorage.setItem('sofia-motion-privacy-notice-v1', 'dismissed'); } catch (_) {}
+      });
+      notice.addEventListener('animationend', function (event) {
+        if (event.target === notice && notice.classList.contains('is-closing')) {
+          notice.hidden = true;
+          notice.classList.remove('is-closing');
+        }
       });
     })();
   </script>
